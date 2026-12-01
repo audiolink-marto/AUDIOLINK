@@ -3,11 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Despiece · Vistas simultáneas · boceto v0.9</title>
+<title>Despiece · Vistas simultáneas · boceto v0.9.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
 <style>
 /* CHANGELOG
+   v0.9.1 · A) botón "Cargar cajas del motor (.json)": reemplaza las cajas de ejemplo por las que entrega despiece-espacios.js v0.3 (campo `cajas`); el archivo puede traer
+             un diseño ({cajas}) o varios ({nombre:{cajas}}, con selector); el visor NO copia reglas: dibuja lo que llega. Con cajas del motor se bloquean W, H, D, t y los
+             selectores (los cambia el motor), las medidas se leen de las propias cajas, no corre la validación de medidas y el texto de regla de cada pieza dice que la aplica el motor;
+             "Volver al ejemplo" regresa a las cajas de la mesa de noche de este boceto;
+          B) nombre de las piezas con id "e1@2" (entrepaño 1 en la columna 2): antes mostraba "Entrepaño 2"; ahora "Entrepaño 1 (col 2)". Los demás ids se nombran igual que antes.
+          Sin otros cambios (dibujante, orden de caras, giro, zoom, pan, perspectiva, Sólido / Alambre, Color por lado, botones de vista, miniaturas, Desarmar, tema).
    v0.9 · A) pan (desplazar el encuadre): arrastrar con el BOTÓN CENTRAL del mouse; en teléfono, mover los dos dedos juntos al pellizcar (también desplaza);
              solo con zoom mayor a 1× (con 1× o menos el mueble ya cabe), acotado para no sacar el mueble del cuadro; un arrastre central no gira ni selecciona;
              el clic central no abre el autodesplazamiento del navegador; "Restablecer vista" vuelve a 1× y al centro;
@@ -122,7 +128,7 @@ tr.sel td{background:var(--gold-bg);color:var(--gold)}
 <body>
 <div class="top">
   <div><h1>Vistas simultáneas · mesa de noche</h1>
-  <p class="sub">Boceto v0.9 · arrastra la isométrica para girarla (pellizca o usa la rueda para acercar; botón central o dos dedos para mover); toca una pieza en cualquier vista o en los botones. Todo sale de una sola lista de cajas (mm).</p></div>
+  <p class="sub">Boceto v0.9.1 · arrastra la isométrica para girarla (pellizca o usa la rueda para acercar; botón central o dos dedos para mover); toca una pieza en cualquier vista o en los botones. Todo sale de una sola lista de cajas (mm).</p></div>
   <button class="b" id="tema" type="button">Tema</button>
 </div>
 
@@ -136,6 +142,12 @@ tr.sel td{background:var(--gold-bg);color:var(--gold)}
     <label>Perspectiva · <span id="perv">66</span> %<input type="range" id="per" min="0" max="100" step="1" value="66"></label>
   </div>
   <p class="aviso" id="aviso" role="alert" hidden></p>
+  <div class="ctl" id="motor">
+    <label class="b" style="cursor:pointer">Cargar cajas del motor (.json)<input type="file" id="mfile" accept=".json,application/json" hidden></label>
+    <label id="mlab" hidden>Diseño<select id="msel"></select></label>
+    <button class="b" id="mvolver" type="button" hidden>Volver al ejemplo</button>
+  </div>
+  <p class="nota" id="mst" role="status" hidden></p>
 </div>
 
 <div class="escena" id="escena">
@@ -189,6 +201,7 @@ function panPx(dx,dy){if(ZOOM<=1)return;const sv=$('v-is').querySelector('svg');
  const r=sv.getBoundingClientRect(),sd=Math.min(r.width,r.height)||1,k=2.24/(ZOOM*sd),lim=1-1/ZOOM,cl=v=>Math.max(-lim,Math.min(lim,v));
  PAN=[cl(PAN[0]-dx*k),cl(PAN[1]+dy*k)]}
 let ARM=null,COL=false; /* ARM: caja armada de cada pieza y límites exteriores del mueble; COL: casilla "Color por lado" */
+let MOTOR=null,DIS=null; /* cajas cargadas del motor (null = las de ejemplo de este boceto) y los diseños del archivo */
 let SEL=null,VISTA='is'; /* VISTA: botón de vista activo (is/fr/li/la/pl) o null si se giró a mano */
 /* Cámaras en grados: frente/lateral/planta son ortogonales; la isométrica es // ESTIMADO (solo estética) */
 const CAM={is:{yaw:40,pitch:28},fr:{yaw:0,pitch:0},li:{yaw:-90,pitch:0},la:{yaw:90,pitch:0},pl:{yaw:0,pitch:90}};
@@ -198,7 +211,7 @@ const REL={lateral:['tapa','base','fondo'],tapa:['tapa','fondo'],base:['base','f
 const NOM={'lat-izq':'Lateral izquierdo','lat-der':'Lateral derecho',base:'Base',tapa:'Tapa',fondo:'Fondo trasero'};
 const ROLNOM={entrepano:'Entrepaño',division:'División'};
 /* nombre de una caja: el de la lista de la caja; si no está, rol + número del id ("Entrepaño 1"), o rol + id si no hay número */
-const nom=b=>{if(NOM[b.id])return NOM[b.id];const r=ROLNOM[b.rol]||b.rol,m=/(\d+)$/.exec(b.id);return r+(m?' '+m[1]:' ('+b.id+')')};
+const nom=b=>{if(NOM[b.id])return NOM[b.id];const r=ROLNOM[b.rol]||b.rol,m=/(\d+)(?:@(\d+))?$/.exec(b.id);return r+(m?' '+m[1]+(m[2]?' (col '+m[2]+')':''):' ('+b.id+')')};
 
 /* ---- Fuente única: lista de cajas (reglas de la mesa de noche, plan 2.2) ---- */
 function cajas(p){
@@ -307,10 +320,11 @@ function medidasMal(p){const m=[],t2=2*p.t;
 function rotulo(){$('t-is').textContent=TIT[VISTA||'is'];document.querySelectorAll('#vistas [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===VISTA))}
 function pintar(){
  const p={W:num('W'),H:num('H'),D:num('D'),t:num('t'),tapa:$('tapa').value,base:$('base').value,fondo:$('fondo').value};
- const mal=medidasMal(p);$('aviso').hidden=!mal.length;
+ const mal=MOTOR?[]:medidasMal(p);$('aviso').hidden=!mal.length;
  if(mal.length){$('aviso').textContent=mal.join(' ')+' Se conserva el último dibujo válido.';Object.assign(p,ULT)} /* medidas malas: se dibuja con las últimas válidas; los demás controles siguen */
- else ULT={W:p.W,H:p.H,D:p.D,t:p.t};
- const c=cajas(p),v=$('des').checked?desarmar(c,p):c;VIS=v;ARM=armado(c);COL=$('col').checked;$('ley').hidden=!COL;
+ else if(!MOTOR)ULT={W:p.W,H:p.H,D:p.D,t:p.t};
+ const c=MOTOR||cajas(p);if(MOTOR)Object.assign(p,medidasDe(c));
+ const v=$('des').checked?desarmar(c,p):c;VIS=v;ARM=armado(c);COL=$('col').checked;$('ley').hidden=!COL;
  if(SEL&&!c.some(b=>b.id===SEL))SEL=null;
  $('perv').textContent=$('per').value;
  vista($('v-is'),CAM.is,v,false,true,kEf(),ZOOM,ASP,PAN);rotulo();vista($('v-fr'),CAM.fr,v,true);vista($('v-li'),CAM.li,v,true);vista($('v-la'),CAM.la,v,true);vista($('v-pl'),CAM.pl,v,true);
@@ -323,17 +337,17 @@ function pintar(){
 function panel(c,p){
  const b=c.find(q=>q.id===SEL),rel=b?(REL[b.rol]||[]):['tapa','base','fondo'],fF=p.fondo==='fuera';
  ['tapa','base','fondo'].forEach(k=>$('l-'+k).style.display=rel.includes(k)?'':'none');
- $('sels').style.display=rel.length?'':'none';
+ $('sels').style.display=rel.length&&!MOTOR?'':'none';
  if(!b){$('pt').textContent='Toca una pieza';$('ps').textContent='En la isométrica, en una miniatura o en los botones de arriba.';$('pm').textContent='';$('pr').textContent='';return;}
  const a=[b.w,b.h,b.d].sort((x,y)=>y-x);
  $('pt').textContent=nom(b);$('ps').textContent='Pieza de rol '+b.rol+' · posición x '+b.x+', y '+b.y+', z '+b.z;
  $('pm').textContent='Corte '+a[0]+' × '+a[1]+' mm · grosor '+a[2]+' (mayor × menor)';
- const rg=({
+ const rg=MOTOR?'la aplica el motor':({
   lateral:'alto = H'+(p.tapa==='encima'?' − t':'')+(p.base==='fuera'?' − t':'')+' · fondo = D'+(fF?' − t':''),
   tapa:'ancho = '+(p.tapa==='encima'?'W':'W − 2t')+' · fondo = D'+(fF?' − t':''),
   base:'ancho = '+(p.base==='entre'?'W − 2t':'W')+' · fondo = D'+(fF?' − t':''),
   fondo:fF?'ancho = W · alto = H':'ancho = W − 2t · alto = H − 2t'}[b.rol]);
- $('pr').textContent=rg?'Regla: '+rg:'Sus reglas llegan con el motor (entrepaños, divisiones, puertas, cajones y demás).';
+ $('pr').textContent=rg?(MOTOR?'Regla: ':'Regla: ')+rg:'Sus reglas llegan con el motor (entrepaños, divisiones, puertas, cajones y demás).';
 }
 $('escena').addEventListener('click',e=>{if(e.target.closest('#v-is'))return;const g=e.target.closest('[data-id]');if(g)sel(g.dataset.id)});
 /* Giro: arrastre en la isométrica; un toque sin mover (menos de 5 px) selecciona la pieza. Dos dedos: zoom (pellizco) y desplazamiento. Rueda: zoom. Botón central del mouse: desplazamiento */
@@ -366,6 +380,21 @@ $('vistas').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 $('chips').addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)sel(g.dataset.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SEL){SEL=null;pintar()}});
 ['W','H','D','t','tapa','base','fondo','des','per','col'].forEach(id=>$(id).addEventListener('input',pintar));
+/* Cajas del motor: se miden de las propias cajas (sin reglas); W/H/D/t solo alimentan Desarmar y los rótulos */
+function medidasDe(c){const L=c.find(b=>b.id==='lat-izq')||c[0],mx=(k,l)=>Math.max(...c.map(b=>b[k]+b[l])),mn=k=>Math.min(...c.map(b=>b[k]));
+ return{W:mx('x','w')-mn('x'),H:mx('y','h')-mn('y'),D:mx('z','d')-mn('z'),t:L.w}}
+const CTL=['W','H','D','t','tapa','base','fondo'];
+function bloquear(on){CTL.forEach(k=>{$(k).disabled=on});$('mvolver').hidden=!on;$('mlab').hidden=!on||!DIS||Object.keys(DIS).length<2}
+function avisoM(t){$('mst').hidden=!t;$('mst').textContent=t||''}
+const cajasOk=c=>Array.isArray(c)&&c.length>0&&c.every(b=>b&&typeof b.id==='string'&&typeof b.rol==='string'&&['x','y','z','w','h','d'].every(k=>isFinite(b[k]))&&b.w>0&&b.h>0&&b.d>0)&&new Set(c.map(b=>b.id)).size===c.length;
+function usar(nombre){MOTOR=DIS[nombre].cajas;SEL=null;bloquear(true);avisoM('Cajas del motor: '+nombre+' · '+MOTOR.length+' piezas');pintar()}
+$('mfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text()),m=Array.isArray(j.cajas)?{[f.name.replace(/\.json$/i,'')]:j}:j,k=Object.keys(m||{});
+  if(!k.length||!k.every(n=>m[n]&&cajasOk(m[n].cajas)))throw new Error('formato');
+  DIS=m;$('msel').innerHTML=k.map(n=>'<option>'+n.replace(/[&<>"]/g,'')+'</option>').join('');$('msel').value=k[0];usar(k[0])}
+ catch(err){avisoM('No se pudo leer: el archivo debe traer cajas {id, rol, x, y, z, w, h, d} (en mm) con ids únicos. Se conservan las cajas actuales.')}});
+$('msel').addEventListener('change',()=>{const n=Object.keys(DIS).find(k=>k.replace(/[&<>"]/g,'')===$('msel').value);if(n)usar(n)});
+$('mvolver').addEventListener('click',()=>{MOTOR=null;DIS=null;SEL=null;bloquear(false);avisoM('');pintar()});
 $('tema').addEventListener('click',()=>{const r=document.documentElement;r.dataset.tema=r.dataset.tema==='dark'?'light':'dark'});
 pintar();
 </script>

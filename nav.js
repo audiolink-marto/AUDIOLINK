@@ -1,4 +1,12 @@
-/* AUDIOLINK · nav.js · v1.33
+/* AUDIOLINK · nav.js · v1.34
+   V1.34: (a pedido) se suma la hoja despiece.html al menú: ítem nuevo
+   'despiece' (Despiece, grupo Operación, a continuación de Acotador),
+   con ícono SVG de lámina con cortes dibujado en la misma línea hoja
+   técnica (al-k / al-c), y se agrega a idsFueraBottomnav para que la
+   barra inferior móvil conserve sus 4 accesos (queda en el panel "···").
+   despiece.html (v1.7.5) define window.NAV_CONFIG = { activo: 'despiece' },
+   así que el ítem se marca activo. No se tocó ningún otro ítem, id, href,
+   grupo, tema, sesión ni sync. El resto del archivo es idéntico a v1.33.
    V1.33: (a pedido) se suma la hoja acotador.html al menú: ítem nuevo
    'acotador' (Acotador, grupo Operación, a continuación de Ensayo), con
    ícono SVG de foto con línea de cota dibujado en la misma línea hoja
@@ -118,6 +126,7 @@
     { id:'cocina',    href:'cocina.html',    icon:'🍱', label:'Cocina',    grupo:'Operación', svg:'<path class="al-c" d="M12 1.5v21"/><path d="M5 10.5V17a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6.5"/><path d="M3.6 10.5h16.8"/><path d="M5 12.6H2.6M19 12.6h2.4"/><path class="al-k" d="M9.5 7c0-1.2 1-1.4 1-2.6M14 7c0-1.2 1-1.4 1-2.6"/>' },
     { id:'ensayo',    href:'ensayo.html',    icon:'🎼', label:'Ensayo',    grupo:'Operación', svg:'<path class="al-c" d="M12 1.5v21"/><path d="M9.2 3.5h5.6M9.2 3.5 5.5 20.5M14.8 3.5l3.7 17"/><path d="M3.8 20.5h16.4"/><path d="M12 17 15.2 8"/><circle class="al-k" cx="12" cy="17" r="1"/>' },
     { id:'acotador', href:'acotador.html', icon:'📏', label:'Acotador', grupo:'Operación', svg:'<path class="al-c" d="M12 1.5v21"/><rect x="4.5" y="3.5" width="15" height="9.5" rx="1"/><path class="al-k" d="M9 10.6l2.2-2.4 2.8 3.2 1.9-2"/><path class="al-k" d="M4.5 13.6v6.4M19.5 13.6v6.4"/><path d="M4.5 17.6h15"/><path d="M4.5 17.6l2.4-1.3M4.5 17.6l2.4 1.3M19.5 17.6l-2.4-1.3M19.5 17.6l-2.4 1.3"/>' },
+    { id:'despiece', href:'despiece.html', icon:'🪚', label:'Despiece', grupo:'Operación', svg:'<path class="al-c" d="M12 1.5v21"/><rect x="3.5" y="3.5" width="17" height="17" rx="0.8"/><path d="M3.5 10.5h11M14.5 10.5v10"/><path class="al-k" d="M6.5 6.8h4.5M14 6.8h3M6.5 14.2h5M17.5 13.5v3.5"/>' },
     { id:'avatares',  href:'avatares-iconos.html', icon:'🤓', label:'Avatar / Icono', grupo:'Ajustes', svg:'<path class="al-c" d="M12 1.3v21.4M1.3 12h21.4"/><circle cx="12" cy="12" r="8.5"/><path d="M9 10.2h.01M15 10.2h.01"/><path d="M8.7 14.3a4 4 0 0 0 6.6 0"/>' },
     { id:'header-config', href:'header-config.html', icon:'🖼️', label:'Header PDF', grupo:'Ajustes', svg:'<path d="M2.6 4.5h18.8M2.6 19.5h18.8M3.5 3.6v16.8M20.5 3.6v16.8"/><circle class="al-k" cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l4.5-4.5 3.5 3.5 3-3 5 5"/>' }
   ];
@@ -127,7 +136,7 @@
   // listan aparte en el panel "···". Antes solo estaba 'clientes'
   // hardcodeado acá (v1.1); v1.2 lo generaliza a una lista para sumar
   // 'estudios' y 'musicos' sin repetir el mismo condicional 3 veces.
-  const idsFueraBottomnav = ['clientes', 'recordatorios', 'contador', 'estudios', 'musicos', 'egresos', 'equipo-tecnico', 'eventos', 'vacas', 'cocina', 'ensayo', 'acotador', 'avatares', 'cotizador', 'header-config'];
+  const idsFueraBottomnav = ['clientes', 'recordatorios', 'contador', 'estudios', 'musicos', 'egresos', 'equipo-tecnico', 'eventos', 'vacas', 'cocina', 'ensayo', 'acotador', 'despiece', 'avatares', 'cotizador', 'header-config'];
 
   const vu = `<div class="vu"><span></span><span></span><span></span><span></span><span></span></div>`;
   // v1.13: mismo ícono, clase extra para poder cambiarle el color según

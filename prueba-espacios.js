@@ -1,5 +1,9 @@
-/* DESPIECE RH · prueba-espacios.js · v0.2
+/* DESPIECE RH · prueba-espacios.js · v0.3
    CHANGELOG
+   v0.3: se elige el formato B y se descarta A (motor despiece-espacios.js v0.3). Se borran el grupo 8 (lector A), los casos de A del grupo 10 y el
+     cronómetro de A; el grupo 9 (B) pasa a ser el 8 y la comparación pasa a ser el 9 (v0.1 = B y formatos mezclados). Grupo 10 nuevo: salida
+     `cajas` y `cruce` (contrato del visor). Los grupos 1 a 7 y todos los casos de v0.1 y B se conservan sin modificar su valor esperado
+     (excepto: "arbol: {}" sale de la prueba de arreglos vacíos, y se agrega la prueba del id reservado en B).
    v0.2: se agregan los grupos 7 a 10 para el motor de espacios anidados (despiece-espacios.js v0.2): 7) formato v0.1 con valores tomados de la v0.1
      original, 8) lector A (árbol), 9) lector B (lista plana), 10) comparación v0.1 = A = B y formatos mezclados. Los grupos 1 a 6 (las 78
      pruebas de la v0.1) NO se tocaron. Cuando se descarte A o B: borrar su grupo (8 o 9) y los casos de ese formato en el grupo 10.
@@ -114,22 +118,16 @@ console.log('  40 entrepaños × 4 espacios: ' + ms.toFixed(3) + ' ms por cálcu
 prueba('menos de 5 ms por cálculo en Node', ms < 5, ms.toFixed(3));
 
 // ====================== v0.2: ESPACIOS ANIDADOS ======================
-// Los grupos 8 (lector A) y 9 (lector B) y el 10 (comparación) se pueden borrar completos junto con el lector que se descarte.
 const txt = r => r.piezas.slice(4).map(q => q.rol + ' ' + q.largo + ' × ' + q.ancho + ' ×' + q.cantidad).join(' | ');   // sin las 4 piezas de la caja
 const huecos = r => r.espacios.map(s => [s.x, s.y, s.w, s.h].join(',')).join(' ; ');
 const cods = r => r.avisos.map(x => x.codigo).join(',');
-const sinN = lista => JSON.stringify(lista.map(q => [q.rol, q.x, q.y, q.w, q.h]));   // dibujo sin el número de cada panel (v0.1 numera 1, 2; A y B usan c1, c2)
+const sinN = lista => JSON.stringify(lista.map(q => [q.rol, q.x, q.y, q.w, q.h]));   // dibujo sin el número de cada panel (v0.1 numera 1, 2; B usa c1, c2)
 
 // Diseños compartidos. La cajonera NO se puede escribir en v0.1 (allí la división siempre va de piso a tapa).
-const CAJONERA_A = base({ arbol: { corte: { tipo: 'entrepano', pos: 300, retiro: 20 }, abajo: {}, arriba: { corte: { tipo: 'division', pos: 225 }, izquierda: {}, derecha: {} } } });
 const CAJONERA_B = base({ cortes: [{ id: 'c2', tipo: 'division', pos: 225, en: 'c1.arriba' }, { id: 'c1', tipo: 'entrepano', pos: 300, retiro: 20, en: 'raiz' }] });
 const DOS_V01 = base({ divisiones: [{ pos: 200 }], entrepanos: [{ altura: 280, retiro: 20, espacio: 2 }] });
-const DOS_A = base({ arbol: { corte: { tipo: 'division', pos: 200 }, izquierda: {}, derecha: { corte: { tipo: 'entrepano', pos: 280, retiro: 20 }, abajo: {}, arriba: {} } } });
 const DOS_B = base({ cortes: [{ id: 'c1', tipo: 'division', pos: 200, en: 'raiz' }, { id: 'c2', tipo: 'entrepano', pos: 280, retiro: 20, en: 'c1.derecha' }] });
-// 3 niveles: entrepaño 300 → abajo: división 100; arriba: división 225 → derecha: entrepaño 400 retiro 30
-const TRES_A = base({ arbol: { corte: { tipo: 'entrepano', pos: 300, retiro: 20 },
-  abajo: { corte: { tipo: 'division', pos: 100 } },
-  arriba: { corte: { tipo: 'division', pos: 225 }, derecha: { corte: { tipo: 'entrepano', pos: 400, retiro: 30 } } } } });
+// 3 niveles: entrepaño 300 → abajo: división 100; arriba: división 225 → derecha: entrepaño 400 retiro 30 (en B: TRES_B)
 const TRES_B = base({ cortes: [{ id: 'c4', tipo: 'entrepano', pos: 400, retiro: 30, en: 'c3.derecha' }, { id: 'c3', tipo: 'division', pos: 225, en: 'c1.arriba' },
   { id: 'c2', tipo: 'division', pos: 100, en: 'c1.abajo' }, { id: 'c1', tipo: 'entrepano', pos: 300, retiro: 20, en: 'raiz' }] });
 const TRES_PIEZAS = 'entrepano 420 × 365 ×1 | entrepano 180 × 355 ×1 | division 285 × 385 ×1 | division 220 × 385 ×1';
@@ -151,94 +149,11 @@ console.log('7) Formato v0.1 en el motor v0.2 (valores de la v0.1 original)');
   prueba('dos niveles v0.1: piezas', txt(v) === 'entrepano 205 × 365 ×1 | division 520 × 385 ×1', txt(v));
   prueba('dos niveles v0.1: huecos', huecos(v) === '15,15,200,520 ; 230,270,205,265 ; 230,15,205,240', huecos(v));
   prueba('v0.1 no agrega id a los espacios', v.espacios.every(s => !('id' in s)));
-  prueba('arreglos vacíos no cuentan como formato', ES.calcular(base({ entrepanos: [], divisiones: [], cortes: [], arbol: {} })).aplicable);
+  prueba('arreglos vacíos no cuentan como formato', ES.calcular(base({ entrepanos: [], divisiones: [], cortes: [] })).aplicable);
 }
 
-// 8) LECTOR A (árbol anidado) - descartable
-console.log('8) Lector A (árbol anidado)');
-{
-  const r = ES.calcular(CAJONERA_A);
-  prueba('cajonera A: piezas (entrepaño 420 × 365, división de 220 de alto)', txt(r) === 'entrepano 420 × 365 ×1 | division 220 × 385 ×1', txt(r));
-  prueba('cajonera A: 3 espacios con medida y id', huecos(r) === '15,250,420,285 ; 15,15,225,220 ; 255,15,180,220' && r.espacios.map(s => s.id).join(',') === 'c1.abajo,c2.izquierda,c2.derecha', huecos(r) + ' ' + r.espacios.map(s => s.id));
-  prueba('cajonera A: sin avisos y aplicable', r.ok && r.aplicable && r.avisos.length === 0, JSON.stringify(r.avisos));
-  prueba('cajonera A: interior 420 × 520 × 385', r.interior.ancho === 420 && r.interior.alto === 520 && r.interior.fondo === 385);
-  const dv = r.geometria.frontal.find(q => q.rol === 'division');
-  prueba('cajonera A: la división se dibuja solo arriba (x 240, y 15, 15 × 220)', dv && dv.x === 240 && dv.y === 15 && dv.w === 15 && dv.h === 220, JSON.stringify(dv));
-  prueba('cajonera A: columnas = proyección de la división', r.columnas.length === 2 && r.columnas[0].w === 225 && r.columnas[1].x === 255 && r.columnas[1].w === 180, JSON.stringify(r.columnas));
-  const g = PL.generar('mesa_noche', caja, { grosor: 15, descontar: true, tapa: 'encima', base: 'entre', fondo: 'dentro' });
-  prueba('cajonera A: las 4 piezas de la caja = generar()', JSON.stringify(r.piezas.slice(0, 4)) === JSON.stringify(g.piezas));
-
-  const t3 = ES.calcular(TRES_A);
-  prueba('3 niveles A: piezas', txt(t3) === TRES_PIEZAS, txt(t3));
-  prueba('3 niveles A: huecos', huecos(t3) === TRES_HUECOS, huecos(t3));
-  prueba('3 niveles A: aplicable y 5 espacios', t3.aplicable && t3.espacios.length === 5, cods(t3));
-  const t2 = ES.calcular(DOS_A);
-  prueba('2 niveles A: piezas y huecos', txt(t2) === 'entrepano 205 × 365 ×1 | division 520 × 385 ×1' && huecos(t2) === '15,15,200,520 ; 230,270,205,265 ; 230,15,205,240', txt(t2) + ' | ' + huecos(t2));
-
-  // cruce dentro de un espacio anidado
-  let x = ES.calcular(base({ arbol: { corte: { tipo: 'division', pos: 200 }, derecha: { corte: { tipo: 'entrepano', pos: 280, retiro: 20 }, arriba: { corte: { tipo: 'entrepano', pos: 285, retiro: 20 } } } } }));
-  let a = x.avisos.find(q => q.codigo === 'cruce');
-  prueba('cruce anidado: texto con espacio', a && /El entrepaño c3 queda sobre el entrepaño c2: se cruzan 10 mm \(espacio c2\.arriba\)/.test(a.texto), a && a.texto);
-  prueba('cruce anidado: marca (230, 250, 205 × 20) y no aplicable', a && a.marca && a.marca.x === 230 && a.marca.y === 250 && a.marca.w === 205 && a.marca.h === 20 && !x.aplicable, JSON.stringify(a && a.marca));
-  prueba('cruce anidado: las dos piezas se calculan', txt(x) === 'entrepano 205 × 365 ×2 | division 520 × 385 ×1', txt(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 300, retiro: 20 }, arriba: { corte: { tipo: 'entrepano', pos: 295, retiro: 20 } } } }));
-  a = x.avisos.find(q => q.codigo === 'cruce');
-  prueba('entrepaño en el espacio de arriba que se mete bajo el que lo limita: "queda bajo"', a && /El entrepaño c2 queda bajo el entrepaño c1: se cruzan 10 mm \(espacio c1\.arriba\)/.test(a.texto), a && a.texto);
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 300, retiro: 20 }, abajo: { corte: { tipo: 'entrepano', pos: 295, retiro: 20 } } } }));
-  a = x.avisos.find(q => q.codigo === 'cruce');
-  prueba('entrepaño en el espacio de abajo que choca con el de arriba: "queda bajo"', a && /El entrepaño c2 queda bajo el entrepaño c1: se cruzan 10 mm \(espacio c1\.abajo\)\. Baja el entrepaño c2 o sube el c1\./.test(a.texto), a && a.texto);
-
-  // posición fuera del espacio donde está el panel
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 300, retiro: 20 }, abajo: { corte: { tipo: 'entrepano', pos: 500 } } } }));
-  prueba('entrepaño fuera de su espacio (500 dentro de un espacio que llega a 300)', cods(x) === 'entrepano_fuera' && /fuera del espacio c1\.abajo.*entre 15 y 285 mm/.test(x.avisos[0].texto) && !x.aplicable, x.avisos.map(q => q.texto).join(' / '));
-  prueba('el entrepaño fuera no genera pieza', txt(x) === 'entrepano 420 × 365 ×1', txt(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'division', pos: 200 }, derecha: { corte: { tipo: 'division', pos: 100 } } } }));
-  prueba('división fuera de su espacio (100 dentro del espacio que empieza en 215)', cods(x) === 'division_fuera' && /fuera del espacio c1\.derecha.*entre 215 y 405 mm/.test(x.avisos[0].texto), x.avisos.map(q => q.texto).join(' / '));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'division', pos: 200 }, derecha: { corte: { tipo: 'division', pos: 205 } } } }));
-  prueba('división que se cruza con su vecina (10 mm)', cods(x) === 'division_cruce' && /división c2 se cruza con la división c1 \(10 mm\)/.test(x.avisos[0].texto) && txt(x) === 'division 520 × 385 ×2', x.avisos.map(q => q.texto).join(' / ') + ' ' + txt(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 600 } } }));
-  prueba('entrepaño fuera de la caja en la raíz conserva el texto de la v0.1', /queda fuera de la caja: su altura debe estar entre 15 y 520 mm/.test(x.avisos[0].texto), x.avisos[0].texto);
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 100, retiro: 400 } } }));
-  prueba('retiro inválido en A', cods(x) === 'entrepano_retiro');
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: '' } } }));
-  prueba('altura vacía en A', cods(x) === 'entrepano_dato');
-
-  // espacios sin medida
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 15 } } }));
-  prueba('hueco sin altura (entrepaño sobre la base): aviso y espacio con alto 0', cods(x) === 'sin_altura' && x.aplicable && x.espacios.some(s => s.h === 0), cods(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 520 } } }));
-  prueba('hueco de arriba sin altura (entrepaño pegado a la tapa)', cods(x) === 'sin_altura' && x.aplicable && /sobre el último entrepaño/.test(x.avisos[0].texto), cods(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'division', pos: 0 } } }));
-  prueba('espacio sin ancho (división pegada al lateral): aviso y sin espacio', cods(x) === 'sin_ancho' && x.aplicable && x.espacios.length === 1 && /c1\.izquierda/.test(x.avisos[0].texto), cods(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 15 }, abajo: { corte: { tipo: 'division', pos: 100 } } } }));
-  prueba('corte dentro de un espacio sin alto: error sin_medida', cods(x) === 'sin_medida' && !x.aplicable && txt(x) === 'entrepano 420 × 385 ×1', cods(x) + ' ' + txt(x));
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'division', pos: 0 }, izquierda: { corte: { tipo: 'entrepano', pos: 100 } } } }));
-  prueba('entrepaño dentro de un espacio sin ancho: error sin_medida', cods(x) === 'sin_medida' && !x.aplicable, cods(x));
-
-  // forma del árbol
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 300 }, izquierda: { corte: { tipo: 'division', pos: 100 } } } }));
-  prueba('lado que no corresponde al tipo de corte', x.avisos.some(q => q.codigo === 'arbol_forma' && /entrepaño: sus lados son abajo y arriba/.test(q.texto)) && !x.aplicable);
-  x = ES.calcular(base({ arbol: { abajo: { corte: { tipo: 'entrepano', pos: 100 } } } }));
-  prueba('espacios adentro sin corte', cods(x) === 'arbol_forma');
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'cajon', pos: 100 } } }));
-  prueba('tipo de corte desconocido', cods(x) === 'corte_dato' && !x.aplicable);
-  x = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 600 }, abajo: { corte: { tipo: 'division', pos: 100 } } } }));
-  prueba('corte con error: lo de adentro se ignora y se avisa', x.avisos.some(q => q.codigo === 'entrepano_fuera') && x.avisos.some(q => q.codigo === 'corte_ignorado') && txt(x) === '' && x.espacios.length === 1, cods(x) + ' | ' + txt(x));
-  const ent = JSON.stringify(TRES_A);
-  ES.calcular(TRES_A);
-  prueba('A no modifica los datos de entrada', JSON.stringify(TRES_A) === ent);
-  prueba('A: mismo dato → mismo resultado', JSON.stringify(ES.calcular(TRES_A)) === JSON.stringify(ES.calcular(TRES_A)));
-  let prof = {};
-  for (let i = 39; i >= 0; i--) prof = { corte: { tipo: 'entrepano', pos: 20 + i * 12, retiro: 20 }, abajo: {}, arriba: prof };
-  const profundo = base({ arbol: prof }), t1 = process.hrtime.bigint();
-  for (let i = 0; i < 1000; i++) ES.calcular(profundo);
-  const msA = Number(process.hrtime.bigint() - t1) / 1e6 / 1000;
-  console.log('  40 cortes anidados (A): ' + msA.toFixed(3) + ' ms por cálculo');
-  prueba('A: menos de 5 ms por cálculo con 40 cortes anidados', msA < 5, msA.toFixed(3));
-}
-
-// 9) LECTOR B (lista plana de cortes) - descartable
-console.log('9) Lector B (lista plana de cortes)');
+// 8) LECTOR B (lista plana de cortes)
+console.log('8) Lector B (lista plana de cortes)');
 {
   const r = ES.calcular(CAJONERA_B);
   prueba('cajonera B (lista desordenada): piezas', txt(r) === 'entrepano 420 × 365 ×1 | division 220 × 385 ×1', txt(r));
@@ -268,27 +183,24 @@ console.log('9) Lector B (lista plana de cortes)');
   prueba('cruce en B nombra los cortes por su id', x.avisos.some(q => q.codigo === 'cruce' && /entrepaño c3 queda sobre el entrepaño c2.*\(espacio c2\.arriba\)/.test(q.texto)), x.avisos.map(q => q.texto).join(' / '));
   x = ES.calcular(base({ cortes: [{ id: 'c1', tipo: 'entrepano', pos: 300, en: 'raiz' }, { id: 'c2', tipo: 'entrepano', pos: 500, en: 'c1.abajo' }] }));
   prueba('fuera de su espacio en B', cods(x) === 'entrepano_fuera' && /entrepaño c2 queda fuera del espacio c1\.abajo/.test(x.avisos[0].texto));
+  x = ES.calcular(base({ cortes: [{ id: 'base', tipo: 'entrepano', pos: 300, en: 'raiz' }, { id: 'lat-izq', tipo: 'division', pos: 100, en: 'raiz' }, { id: 'c1', tipo: 'entrepano', pos: 200, en: 'raiz' }] }));
+  prueba('ids reservados (base, lat-izq) en B: corte_dato y no se calculan', x.avisos.filter(q => q.codigo === 'corte_dato').length === 2 && txt(x) === 'entrepano 420 × 385 ×1' && !x.aplicable, cods(x) + ' ' + txt(x));
   const ent = JSON.stringify(TRES_B);
   ES.calcular(TRES_B);
   prueba('B no modifica los datos de entrada', JSON.stringify(TRES_B) === ent);
   prueba('B: mismo dato → mismo resultado', JSON.stringify(ES.calcular(TRES_B)) === JSON.stringify(ES.calcular(TRES_B)));
 }
 
-// 10) Comparación v0.1 = A = B, y formatos mezclados (los casos de un formato descartado se borran con él)
-console.log('10) Comparación entre formatos y formatos mezclados');
+// 9) Comparación v0.1 = B, y formatos mezclados
+console.log('9) Comparación entre formatos y formatos mezclados');
 {
-  const v = ES.calcular(DOS_V01), a = ES.calcular(DOS_A), b = ES.calcular(DOS_B);
-  prueba('2 niveles: piezas idénticas en v0.1, A y B', JSON.stringify(v.piezas) === JSON.stringify(a.piezas) && JSON.stringify(v.piezas) === JSON.stringify(b.piezas));
-  prueba('2 niveles: huecos, columnas, interior y aplicable idénticos', [a, b].every(q => huecos(q) === huecos(v) && JSON.stringify(q.columnas) === JSON.stringify(v.columnas) && JSON.stringify(q.interior) === JSON.stringify(v.interior) && q.aplicable === v.aplicable));
-  prueba('2 niveles: dibujo frontal y lateral idénticos (sin los números de panel)', [a, b].every(q => sinN(q.geometria.frontal) === sinN(v.geometria.frontal) && sinN(q.geometria.lateral) === sinN(v.geometria.lateral)));
-  const ca = ES.calcular(CAJONERA_A), cb = ES.calcular(CAJONERA_B);
-  prueba('cajonera: A y B dan exactamente el mismo resultado', JSON.stringify(ca) === JSON.stringify(cb));
-  const ta = ES.calcular(TRES_A), tb = ES.calcular(TRES_B);
-  prueba('3 niveles: A y B dan exactamente el mismo resultado', JSON.stringify(ta) === JSON.stringify(tb));
-  // el mismo mueble de 3 niveles con otra distribución de lados también cuadra entre A y B
-  const A4 = base({ arbol: { corte: { tipo: 'division', pos: 200 }, izquierda: { corte: { tipo: 'entrepano', pos: 150, retiro: 20 } }, derecha: { corte: { tipo: 'entrepano', pos: 280, retiro: 20 }, arriba: { corte: { tipo: 'division', pos: 300 } } } } });
+  const v = ES.calcular(DOS_V01), b = ES.calcular(DOS_B);
+  prueba('2 niveles: piezas idénticas en v0.1 y B', JSON.stringify(v.piezas) === JSON.stringify(b.piezas));
+  prueba('2 niveles: huecos, columnas, interior y aplicable idénticos', [b].every(q => huecos(q) === huecos(v) && JSON.stringify(q.columnas) === JSON.stringify(v.columnas) && JSON.stringify(q.interior) === JSON.stringify(v.interior) && q.aplicable === v.aplicable));
+  prueba('2 niveles: dibujo frontal y lateral idénticos (sin los números de panel)', [b].every(q => sinN(q.geometria.frontal) === sinN(v.geometria.frontal) && sinN(q.geometria.lateral) === sinN(v.geometria.lateral)));
+  // otra distribución de lados en 3 niveles
   const B4 = base({ cortes: [{ id: 'c1', tipo: 'division', pos: 200, en: 'raiz' }, { id: 'c2', tipo: 'entrepano', pos: 150, retiro: 20, en: 'c1.izquierda' }, { id: 'c3', tipo: 'entrepano', pos: 280, retiro: 20, en: 'c1.derecha' }, { id: 'c4', tipo: 'division', pos: 300, en: 'c3.arriba' }] });
-  prueba('otro 3 niveles: A y B idénticos y aplicable', JSON.stringify(ES.calcular(A4)) === JSON.stringify(ES.calcular(B4)) && ES.calcular(A4).aplicable);
+  prueba('otro 3 niveles en B: aplicable, 5 espacios y 8 líneas de piezas (200 y 205 de entrepaño, divisiones 520 y 240)', ES.calcular(B4).aplicable && ES.calcular(B4).espacios.length === 5 && ES.calcular(B4).piezas.map(q => q.largo + '×' + q.ancho).slice(4).join() === '200×365,205×365,520×385,240×385', cods(ES.calcular(B4)) + ' ' + ES.calcular(B4).espacios.length);
 
   // formatos mezclados: avisa y no calcula
   const mezcla = (nombre, d, esperado) => {
@@ -296,13 +208,85 @@ console.log('10) Comparación entre formatos y formatos mezclados');
     prueba('mezcla ' + nombre + ': ok false, un aviso formato_mezclado y sin piezas', !r.ok && !r.aplicable && r.piezas.length === 0 && cods(r) === 'formato_mezclado' && r.avisos[0].texto.indexOf(esperado) >= 0, JSON.stringify(r.avisos));
   };
   mezcla('cortes + entrepanos', base({ cortes: [{ id: 'c1', tipo: 'entrepano', pos: 300, en: 'raiz' }], entrepanos: [{ altura: 100 }] }), 'v0.1 y B');
-  mezcla('arbol + divisiones', base({ arbol: { corte: { tipo: 'entrepano', pos: 300 } }, divisiones: [{ pos: 100 }] }), 'v0.1 y A');
-  mezcla('arbol + cortes', base({ arbol: { corte: { tipo: 'entrepano', pos: 300 } }, cortes: [{ id: 'c1', tipo: 'entrepano', pos: 300, en: 'raiz' }] }), 'A y B');
   const r = ES.calcular(base({ entrepanos: [], divisiones: [], cortes: TRES_B.cortes }));
   prueba('arreglos vacíos de otro formato no cuentan: calcula', r.ok && txt(r) === TRES_PIEZAS);
-  // la caja inválida sigue avisando igual en A y B
-  prueba('caja inválida con A: ok false', !ES.calcular(base({ caja: { ancho: 20, alto: 550, fondo: 400 }, arbol: { corte: { tipo: 'entrepano', pos: 100 } } })).ok);
+  // la caja inválida sigue avisando igual en B
   prueba('caja inválida con B: ok false', !ES.calcular(base({ caja: { ancho: 20, alto: 550, fondo: 400 }, cortes: TRES_B.cortes })).ok);
+}
+
+// 10) CAJAS y CRUCE (contrato del visor, plan de vistas sección 4)
+console.log('10) Cajas 3D y cruce con la lista de corte');
+{
+  const ids = r => r.cajas.map(c => c.id);
+  const dim = (c, a, b) => c[a] + ' × ' + c[b];
+  // 10.1) las 8 combinaciones: las 5 cajas de la caja contra la tabla 2.2 (a mano) y contra las fórmulas del plan de vistas
+  TABLA.forEach(([tapa, bs, fondo, lat, tap, bas, fon]) => {
+    const r = ES.calcular(base({ tapa, base: bs, fondo })), id = tapa + '/' + bs + '/' + fondo;
+    const c = {}; r.cajas.forEach(q => { c[q.id] = q; });
+    prueba(id + ' cajas: 5 con los ids de la caja', ids(r).join(',') === 'lat-izq,lat-der,base,tapa,fondo', ids(r).join(','));
+    prueba(id + ' cajas: medidas de corte = tabla 2.2', dim(c['lat-izq'], 'h', 'd') === lat && dim(c['lat-der'], 'h', 'd') === lat && dim(c.tapa, 'w', 'd') === tap && dim(c.base, 'w', 'd') === bas && dim(c.fondo, 'w', 'h') === fon, JSON.stringify(r.cajas));
+    const W = 450, H = 550, D = 400, t = 15, tE = tapa === 'encima', bF = bs === 'fuera', fF = fondo === 'fuera';
+    const yL = bF ? t : 0, hL = H - (tE ? t : 0) - (bF ? t : 0), dL = fF ? D - t : D;
+    const esp = [['lat-izq', 0, yL, 0, t, hL, dL], ['lat-der', W - t, yL, 0, t, hL, dL], ['base', bF ? 0 : t, 0, 0, bF ? W : W - 2 * t, t, dL],
+      ['tapa', tE ? 0 : t, H - t, 0, tE ? W : W - 2 * t, t, dL], ['fondo', fF ? 0 : t, fF ? 0 : t, D - t, fF ? W : W - 2 * t, fF ? H : H - 2 * t, t]];
+    prueba(id + ' cajas: posiciones y medidas = fórmulas del plan de vistas', esp.every(([k, x, y, z, w, h, d]) => [c[k].x, c[k].y, c[k].z, c[k].w, c[k].h, c[k].d].join() === [x, y, z, w, h, d].join()), JSON.stringify(r.cajas));
+    prueba(id + ' cruce de la caja: 4 líneas, lateral con 2 cajas', r.cruce.length === 4 && r.cruce[0].cajas.join() === 'lat-izq,lat-der' && r.cruce.every((q, i) => q.pieza === i));
+  });
+
+  // 10.2) ids y roles de cada formato
+  const rv = ES.calcular(base({ divisiones: [{ pos: 100 }, { pos: 250 }], entrepanos: [{ altura: 150, retiro: 20 }, { altura: 300, retiro: 0, espacio: 3 }] }));
+  prueba('v0.1: ids e1@1, e1@2, e1@3 (entrepaño "todos" en 3 columnas), e2 y d1, d2', ids(rv).slice(5).join(',') === 'e1@1,e1@2,e1@3,e2,d1,d2', ids(rv).join(','));
+  prueba('v0.1: sin espacioId', rv.cajas.every(q => !('espacioId' in q)));
+  const r1 = ES.calcular(base({ entrepanos: [{ altura: 280, retiro: 20 }] }));
+  prueba('v0.1 con una sola columna: el id es e1 (sin @)', ids(r1).slice(5).join(',') === 'e1', ids(r1).join(','));
+  const rb = ES.calcular(TRES_B);
+  prueba('B: el id de la caja es el id del corte (c1..c4) y los roles son entrepano o division', ids(rb).slice(5).sort().join(',') === 'c1,c2,c3,c4' && rb.cajas.slice(5).every(q => q.rol === (q.id === 'c1' || q.id === 'c4' ? 'entrepano' : 'division')), JSON.stringify(rb.cajas.slice(5)));
+  const eid = {}; rb.cajas.slice(5).forEach(q => { eid[q.id] = q.espacioId; });
+  prueba('B: espacioId = espacio que parte cada corte', eid.c1 === 'raiz' && eid.c2 === 'c1.abajo' && eid.c3 === 'c1.arriba' && eid.c4 === 'c3.derecha', JSON.stringify(eid));
+  [rv, rb, ES.calcular(CAJONERA_B), ES.calcular(DOS_V01)].forEach((r, i) => prueba('ids únicos (diseño ' + (i + 1) + ')', new Set(ids(r)).size === r.cajas.length));
+  prueba('una caja por pieza: cajas = suma de cantidades', [rv, rb, ES.calcular(DOS_V01)].every(r => r.cajas.length === r.piezas.reduce((s, q) => s + q.cantidad, 0)));
+
+  // 10.3) valores de las cajas de panel (a mano: entrepaño 300 retiro 20 y división 225 en 450 × 550 × 400, t = 15)
+  const cb = ES.calcular(CAJONERA_B), e = cb.cajas.find(q => q.id === 'c1'), d = cb.cajas.find(q => q.id === 'c2');
+  prueba('cajonera: entrepaño c1 x 15, y 300, z 20, 420 × 15 × 365', [e.x, e.y, e.z, e.w, e.h, e.d].join() === '15,300,20,420,15,365', JSON.stringify(e));
+  prueba('cajonera: división c2 x 240, y 315, z 0, 15 × 220 × 385 (de la cara de arriba del entrepaño a la tapa)', [d.x, d.y, d.z, d.w, d.h, d.d].join() === '240,315,0,15,220,385', JSON.stringify(d));
+
+  // 10.4) las cajas coinciden con el dibujo 2D (geometria) en 8 combinaciones × 3 diseños
+  let n2d = 0, malos = [];
+  const disenos = [d => d, d => Object.assign(d, { divisiones: [{ pos: 100 }, { pos: 250 }], entrepanos: [{ altura: 150, retiro: 20 }, { altura: 300, espacio: 3 }] }), d => Object.assign(d, { cortes: TRES_B.cortes })];
+  TABLA.forEach(([tapa, bs, fondo]) => disenos.forEach((mk, k) => {
+    const r = ES.calcular(base(mk({ tapa, base: bs, fondo }))), H = 550, tag = tapa + '/' + bs + '/' + fondo + '#' + k;
+    const frontal = r.geometria.frontal, lateral = r.geometria.lateral;
+    const okF = frontal.length === r.cajas.length && frontal.every(f => r.cajas.some(c => c.rol === f.rol && c.x === f.x && H - (c.y + c.h) === f.y && c.w === f.w && c.h === f.h));
+    const okL = lateral.every(l => r.cajas.some(c => c.rol === l.rol && c.z === l.x && H - (c.y + c.h) === l.y && c.d === l.w && c.h === l.h));
+    n2d++; if (!okF || !okL) malos.push(tag + (okF ? '' : ' frontal') + (okL ? '' : ' lateral'));
+  }));
+  prueba('proyección frontal y lateral de las cajas = geometria (' + n2d + ' casos)', malos.length === 0, malos.join('; '));
+
+  // 10.5) cruce: cada línea de piezas une sus cajas (cantidad y medidas)
+  const corte = (c) => c.rol === 'fondo' ? [c.w, c.h] : (c.rol === 'entrepano' || c.rol === 'tapa' || c.rol === 'base') ? [c.w, c.d] : [c.h, c.d];
+  let malosC = [];
+  [rv, rb, cb, ES.calcular(DOS_V01), ...TABLA.map(([tapa, bs, fondo]) => ES.calcular(base({ tapa, base: bs, fondo, cortes: TRES_B.cortes })))].forEach((r, i) => {
+    const todas = [].concat(...r.cruce.map(q => q.cajas)).sort().join();
+    const lineasOk = r.cruce.length === r.piezas.length && r.cruce.every((q, j) => q.pieza === j && q.cajas.length === r.piezas[j].cantidad &&
+      q.cajas.every(id => { const c = r.cajas.find(z => z.id === id); return c && c.rol === r.piezas[j].rol && corte(c).join() === [r.piezas[j].largo, r.piezas[j].ancho].join(); }));
+    if (!lineasOk || todas !== ids(r).sort().join()) malosC.push('#' + i);
+  });
+  prueba('cruce: una línea por pieza, cantidad = nº de cajas, medidas iguales y cada caja en una sola línea', malosC.length === 0, malosC.join(' '));
+  prueba('cruce: la división d1 y d2 de v0.1 comparten línea (520 × 385 ×2)', rv.cruce[rv.cruce.length - 1].cajas.join() === 'd1,d2' && rv.piezas[rv.cruce[rv.cruce.length - 1].pieza].cantidad === 2);
+
+  // 10.6) lo que no debe cambiar
+  const claves = 'rol,matRol,nombre,largo,ancho,cantidad,veta,canto';
+  prueba('piezas de panel: mismos campos de siempre (sin ids de cajas)', [rv, rb].every(r => r.piezas.slice(4).every(q => Object.keys(q).join() === claves)), JSON.stringify(Object.keys(rb.piezas[4])));
+  const malo = ES.calcular(base({ caja: { ancho: 20, alto: 550, fondo: 400 }, cortes: TRES_B.cortes }));
+  prueba('caja inválida: cajas y cruce vacíos', !malo.ok && malo.cajas.length === 0 && malo.cruce.length === 0);
+  const mez = ES.calcular(base({ cortes: TRES_B.cortes, entrepanos: [{ altura: 100 }] }));
+  prueba('formato mezclado: cajas y cruce vacíos', !mez.ok && mez.cajas.length === 0 && mez.cruce.length === 0);
+  const ar = ES.calcular(base({ arbol: { corte: { tipo: 'entrepano', pos: 300 } } }));
+  prueba('la clave "arbol" (formato A descartado) se ignora: solo la caja, sin avisos', ar.ok && ar.aplicable && ar.avisos.length === 0 && ar.piezas.length === 4 && ar.cajas.length === 5, cods(ar));
+  const ent = JSON.stringify(TRES_B); ES.calcular(TRES_B);
+  prueba('cajas no modifica los datos de entrada', JSON.stringify(TRES_B) === ent);
+  prueba('cajas: mismo dato → mismo resultado', JSON.stringify(ES.calcular(TRES_B)) === JSON.stringify(ES.calcular(TRES_B)));
 }
 
 console.log('\n' + ok + ' pruebas bien, ' + mal + ' con falla.');

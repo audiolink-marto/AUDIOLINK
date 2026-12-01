@@ -1,5 +1,18 @@
-/* DESPIECE RH · despiece-espacios.js · v0.2
+/* DESPIECE RH · despiece-espacios.js · v0.3
    CHANGELOG
+   v0.3 (plan v1.8 y plan de vistas v0.3): se elige el formato B (lista plana de cortes con ids fijos) y se descarta el formato A.
+     - Se borran el lector A (presenteA, lectorA), su línea en LECTORES y el aviso arbol_forma. El cálculo NO se tocó: piezas, interior,
+       columnas, espacios, geometria y avisos de los formatos v0.1 y B salen idénticos a los de la v0.2 (comprobado en prueba-espacios.js v0.3).
+     - Un diseño con la clave "arbol" ya no se lee: se ignora (no avisa ni calcula).
+     - Salida nueva `cajas` (contrato del visor, plan de vistas sección 4): una caja por pieza { id, rol, x, y, z, w, h, d } en mm, origen en la
+       esquina frontal inferior izquierda de la caja exterior; x a la derecha, y hacia arriba, z hacia atrás. Las de entrepaño y división llevan
+       además `espacioId` (el espacio que parten) cuando el formato lo tiene (B). No se agrega nada a `piezas` ni a `geometria`.
+     - Salida nueva `cruce`: [{ pieza, cajas }] une cada línea de `piezas` (índice) con los ids de las cajas que representa, porque la lista de
+       corte junta las piezas iguales.
+     - Ids de las cajas: lat-izq, lat-der, base, tapa, fondo; en B el id del corte (c1, c2...); en v0.1 e1, d1 (entrepaño 1, división 1) y, si un
+       entrepaño se repite en varias columnas ("todos"), e1@1, e1@2... (@ = número de columna).
+     - Cambio por necesidad, a revisar: en B los ids lat-izq, lat-der, base, tapa y fondo quedan reservados (error corte_dato), porque chocarían
+       con las cajas de la caja. Antes de esto solo estaba reservado "raiz".
    v0.2 (plan v1.8, sección 5.5, paso 4): espacios anidados. El interior de la caja es el espacio raíz; cada espacio se parte con UN corte
      (entrepaño = horizontal, división = vertical) y cada mitad se puede partir otra vez. Un espacio sin partir es una hoja.
      - Tres formatos de entrada, cada uno con su LECTOR que lo convierte al mismo árbol interno (un solo cálculo para los tres):
@@ -11,7 +24,7 @@
        lateral izquierdo hasta su cara izquierda; no importa lo chico que sea el espacio donde está el panel.
      - El entrepaño toma el ancho del espacio donde está; la división toma el alto del espacio donde está (ya no siempre H − 2t).
      - Avisos nuevos: panel fuera del espacio donde está, cruce con el panel que limita ese espacio, espacio sin medida, y los de A y B
-       (formato_mezclado, id_repetido, en_inexistente, espacio_ocupado, corte_suelto, corte_dato, arbol_forma, corte_ignorado, sin_medida).
+       (formato_mezclado, id_repetido, en_inexistente, espacio_ocupado, corte_suelto, corte_dato, corte_ignorado, sin_medida).
      - Si llegan dos formatos a la vez, avisa (formato_mezclado) y NO calcula (ok = false).
      - Un diseño en formato v0.1 da las mismas piezas que la v0.1. Las 78 pruebas de la v0.1 pasan sin modificarlas.
      - `columnas` pasa a ser la proyección en x de todas las divisiones (para diseños v0.1 es idéntica a la de la v0.1).
@@ -33,24 +46,18 @@
           caja: { ancho, alto, fondo },                        mm
           grosor,                                              mm (espesor de la lámina)
           tapa: 'encima'|'entre', base: 'entre'|'fuera', fondo: 'dentro'|'fuera',     (por defecto encima, entre, dentro)
-          ...y UNO solo de estos tres formatos de cortes (los arreglos vacíos no cuentan):
+          ...y UNO solo de estos dos formatos de cortes (los arreglos vacíos no cuentan):
 
           v0.1:  entrepanos: [{ altura, retiro, espacio }]     altura = desde el piso hasta la cara de ABAJO del entrepaño (ESTIMADO)
                                                                retiro = del frente (por defecto 0) · espacio = 'todos' (por defecto) o 1, 2, 3...
                  divisiones: [{ pos }]                         pos = desde la cara interior del lateral izquierdo hasta la cara
                                                                izquierda de la división (ESTIMADO). De piso a tapa.
 
-          A:     arbol: { corte: { tipo, pos, retiro }, abajo: {...}, arriba: {...} }        (entrepano: lados abajo y arriba)
-                 arbol: { corte: { tipo, pos },         izquierda: {...}, derecha: {...} }   (division: lados izquierda y derecha)
-                        tipo = 'entrepano' | 'division' · pos = altura (entrepano) o posición (division), absolutas (mm)
-                        un espacio sin partir es {} (o se omite). Los cortes se numeran c1, c2... en el orden en que aparecen
-                        (primero el corte, luego sus lados en el orden de arriba: abajo, arriba / izquierda, derecha).
-
           B:     cortes: [{ id, tipo, pos, retiro, en }]       id fijo ('c1', 'c2'... sin puntos; no se reutiliza al borrar)
                         en = 'raiz' o 'cK.lado' (ej. 'c1.arriba', 'c2.derecha'); el orden de la lista no importa
         }
         op (opcional): { cantos: {rol:{l1,l2,a1,a2}}, plantillas: módulo DespiecePlantillas (por si no está en el entorno) }
-        -> { ok, aplicable, avisos, piezas, interior, columnas, espacios, geometria }
+        -> { ok, aplicable, avisos, piezas, interior, columnas, espacios, geometria, cajas, cruce }
            ok          false si la caja no se puede calcular (medidas inválidas) o llegaron dos formatos: entonces solo trae avisos
            aplicable   true si ok y ningún aviso es de nivel 'error' (para habilitar "Aplicar al proyecto")
            avisos      [{ nivel:'error'|'aviso', codigo, texto, marca?:{x,y,w,h} }]  marca = zona a señalar con aro rojo (corte frontal)
@@ -58,21 +65,23 @@
                        las iguales (mismo rol, largo y ancho) se juntan sumando cantidad
            interior    { ancho: W−2t, alto: H−2t, fondo: D−t }
            columnas    [{ n, x, w }]   franjas en x entre las caras de todas las divisiones (x desde la izquierda del mueble)
-           espacios    [{ col, x, y, w, h, altoLibre, id? }]   hojas (espacios sin partir); id solo en A y B ('raiz', 'c1.abajo'...)
+           espacios    [{ col, x, y, w, h, altoLibre, id? }]   hojas (espacios sin partir); id solo en B ('raiz', 'c1.abajo'...)
            geometria   { frontal:[{rol,x,y,w,h,atras?,n?}], lateral:[...] }   x,y desde arriba a la izquierda (frontal) o desde el frente (lateral)
+           cajas       [{ id, rol, x, y, z, w, h, d, espacioId? }]   una por pieza (mm). rol: lateral | base | tapa | fondo | entrepano | division
+           cruce       [{ pieza, cajas:[id...] }]   pieza = índice en `piezas`; cajas = las que esa línea junta (cantidad)
 
    REGLAS (ESTIMADO)
      Interior útil: ancho W−2t, alto H−2t, fondo D−t. Raíz: x de 0 a W−2t (desde el lateral izquierdo), altura de t a H−t (desde el piso).
      Entrepaño: largo = ancho del espacio · fondo = D−t−retiro · canto: frente · veta: respetar.
      División:  alto = alto del espacio · fondo = D−t · canto: frente · veta: respetar.
      Errores: panel fuera del espacio donde está, retiro inválido, cruce con el panel que limita su espacio (se cruzan X mm), espacio
-       inexistente, formato mezclado y los de A y B. Avisos: hueco sin altura útil o espacio sin ancho útil (= 0).
+       inexistente, formato mezclado y los de B. Avisos: hueco sin altura útil o espacio sin ancho útil (= 0).
      Un corte con error se ignora (su espacio queda como hoja); un corte que solo se cruza se calcula y se señala.
      Mínimo útil: no hay; solo avisa con 0. */
 (function (raiz) {
   'use strict';
 
-  const VERSION = '0.2';
+  const VERSION = '0.3';
   const red = v => Math.round(v * 1000) / 1000;
   const num = v => (v === '' || v == null || !isFinite(+v)) ? NaN : +v;
   const L1 = { l1: true, l2: false, a1: false, a2: false };
@@ -80,6 +89,7 @@
   const hay = a => Array.isArray(a) && a.length > 0;
   // Orden en que se entregan los avisos (igual que la v0.1): divisiones, geometría de columnas, entrepaños, geometría de entrepaños.
   const FASE = { division_dato: 1, division_fuera: 1, division_cruce: 2, sin_ancho: 2, entrepano_dato: 3, entrepano_fuera: 3, entrepano_retiro: 3, espacio_inexistente: 3, cruce: 4, sin_altura: 4, corte_ignorado: 5 };
+  const RESERVADOS = ['raiz', 'lat-izq', 'lat-der', 'base', 'tapa', 'fondo'];   // ids de cortes que chocarían con 'raiz' o con las cajas de la caja
 
   function plantillas(op) {
     if (op && op.plantillas) return op.plantillas;
@@ -88,7 +98,7 @@
     return null;
   }
 
-  // ================= REVISIÓN DE UN CORTE DENTRO DE SU ESPACIO (común a los tres formatos) =================
+  // ================= REVISIÓN DE UN CORTE DENTRO DE SU ESPACIO (común a los dos formatos) =================
   // S = espacio: { x0, x1, z0, z1 } con { v, por }: v = valor (mm) y por = corte que lo limita (null = pared de la caja).
   // Devuelve true si el corte se puede calcular (guarda c.p = posición y c.r = retiro). Los cruces se avisan pero el corte vale.
   function revisar(c, S, X, etq) {
@@ -168,39 +178,14 @@
     return nodo;
   }
 
-  // ================= LECTOR A (árbol anidado) - descartable =================
-  const presenteA = d => d.arbol != null && typeof d.arbol === 'object' && Object.keys(d.arbol).length > 0;
-  function lectorA(d, X) {
-    let seq = 0;
-    const con = o => o != null && typeof o === 'object' && o.corte != null;
-    const leer = (a, id) => {
-      const nodo = { corte: null, hijos: null, etq: id === 'raiz' ? '' : id, id };
-      if (a == null || typeof a !== 'object') return nodo;
-      const lleva = ['abajo', 'arriba', 'izquierda', 'derecha'].filter(k => con(a[k]));
-      if (!con(a)) {
-        if (lleva.length) X.av('error', 'arbol_forma', 'El espacio ' + id + ' tiene espacios adentro pero no tiene corte.');
-        return nodo;
-      }
-      const k = a.corte, tipo = k && k.tipo;
-      if (tipo !== 'entrepano' && tipo !== 'division') { X.av('error', 'corte_dato', 'El corte del espacio ' + id + ' no tiene un tipo válido (usa "entrepano" o "division").'); return nodo; }
-      const cid = 'c' + (++seq);
-      const otro = LADOS[tipo === 'entrepano' ? 'division' : 'entrepano'];
-      if (otro.some(l => a[l] != null)) X.av('error', 'arbol_forma', 'El corte ' + cid + ' es ' + (tipo === 'entrepano' ? 'un entrepaño: sus lados son abajo y arriba' : 'una división: sus lados son izquierda y derecha') + '.');
-      nodo.corte = { tipo, pos: k.pos, retiro: k.retiro, n: cid, orden: seq };
-      nodo.hijos = LADOS[tipo].map(l => leer(a[l], cid + '.' + l));
-      return nodo;
-    };
-    return leer(d.arbol, 'raiz');
-  }
-
-  // ================= LECTOR B (lista plana de cortes) - descartable =================
+  // ================= LECTOR B (lista plana de cortes) =================
   const presenteB = d => hay(d.cortes);
   function lectorB(d, X) {
     const porId = {}, ocupa = {}, cortes = [];
     d.cortes.forEach((q, i) => {
       q = q || {};
       const id = q.id == null ? '' : String(q.id);
-      if (!id || id.indexOf('.') >= 0 || id === 'raiz') { X.av('error', 'corte_dato', 'El corte número ' + (i + 1) + ' necesita un identificador (id) sin puntos y distinto de "raiz".'); return; }
+      if (!id || id.indexOf('.') >= 0 || RESERVADOS.indexOf(id) >= 0) { X.av('error', 'corte_dato', 'El corte número ' + (i + 1) + ' necesita un identificador (id) sin puntos y distinto de ' + RESERVADOS.map(r => '"' + r + '"').join(', ') + '.'); return; }
       if (porId[id]) { X.av('error', 'id_repetido', 'El identificador ' + id + ' está repetido: se usa solo el primero.'); return; }
       if (q.tipo !== 'entrepano' && q.tipo !== 'division') { X.av('error', 'corte_dato', 'El corte ' + id + ' no tiene un tipo válido (usa "entrepano" o "division").'); return; }
       porId[id] = { id, tipo: q.tipo, pos: q.pos, retiro: q.retiro, n: id, en: q.en == null ? '' : String(q.en).trim(), orden: 0 };
@@ -231,17 +216,16 @@
     return nodo;
   }
 
-  // Lectores: el primero (v0.1) es permanente y es el que se usa cuando no hay cortes. Para descartar A o B: borrar su bloque y su línea.
+  // Lectores: el primero (v0.1) es el que se usa cuando no hay cortes.
   const LECTORES = [
     { formato: 'v0.1', presente: d => hay(d.entrepanos) || hay(d.divisiones), leer: lectorV01 },
-    { formato: 'A', presente: presenteA, leer: lectorA },
     { formato: 'B', presente: presenteB, leer: lectorB }
   ];
 
-  // ================= CÁLCULO (único para los tres formatos) =================
+  // ================= CÁLCULO (único para los dos formatos) =================
   function calcular(datos, op) {
     op = op || {};
-    const res = { ok: false, aplicable: false, avisos: [], piezas: [], interior: null, columnas: [], espacios: [], geometria: { frontal: [], lateral: [] } };
+    const res = { ok: false, aplicable: false, avisos: [], piezas: [], interior: null, columnas: [], espacios: [], geometria: { frontal: [], lateral: [] }, cajas: [], cruce: [] };
     const av = (nivel, codigo, texto, marca) => { const a = { nivel, codigo, texto }; if (marca) a.marca = marca; res.avisos.push(a); };
     const PL = plantillas(op);
     if (!PL) { av('error', 'sin_plantillas', 'Falta cargar despiece-plantillas.js.'); return res; }
@@ -277,7 +261,7 @@
           if (nodo.hijos.some(q => q.corte)) av('error', 'corte_ignorado', 'Los cortes que están dentro del corte ' + k.n + ' no se calculan porque ese corte tiene un error.');
           return recorrer({ corte: null, hijos: null, etq, id: nodo.id }, S, padre);
         }
-        X.paneles.push({ c: k, x0: S.x0.v, z1: S.z1.v, w, h, orden: (ent ? 0 : 1e12) + k.orden });
+        X.paneles.push({ c: k, x0: S.x0.v, z1: S.z1.v, w, h, orden: (ent ? 0 : 1e12) + k.orden, eid: nodo.id });
         const lados = LADOS[k.tipo], dentro = { v: k.p + X.t, por: k }, fuera = { v: k.p, por: k };
         if (ent) {
           recorrer(nodo.hijos[0], { raiz: false, x0: S.x0, x1: S.x1, z0: S.z0, z1: fuera }, { c: k, lado: lados[0] });
@@ -312,15 +296,25 @@
     X.hojas.forEach(q => { const e = { col: colDe(q.x), x: q.x, y: q.y, w: q.w, h: q.h, altoLibre: q.h }; if (q.id) e.id = q.id; res.espacios.push(e); });
 
     // ---- piezas: caja + entrepaños + divisiones (las iguales se juntan)
-    const juntar = {};
-    const suma = (rol, nombre, largo, ancho) => {
+    const juntar = {}, cruce = {};
+    const suma = (rol, nombre, largo, ancho, id) => {
       const k = rol + '|' + red(largo) + '|' + red(ancho);
-      if (juntar[k]) { juntar[k].cantidad++; return; }
+      if (juntar[k]) { juntar[k].cantidad++; cruce[k].cajas.push(id); return; }
       juntar[k] = { rol, matRol: 'principal', nombre, largo: red(largo), ancho: red(ancho), cantidad: 1, veta: 'respetar', canto: Object.assign({}, (op.cantos && op.cantos[rol]) || L1) };
       res.piezas.push(juntar[k]);
+      cruce[k] = { pieza: res.piezas.length - 1, cajas: [id] };
+      res.cruce.push(cruce[k]);
     };
-    g.piezas.forEach(q => res.piezas.push(q));
-    pan.forEach(q => { if (q.c.tipo === 'entrepano') suma('entrepano', 'Entrepaño', q.w, idp - q.c.r); else suma('division', 'División', q.h, idp); });
+    const DE_CAJA = { lateral: ['lat-izq', 'lat-der'], tapa: ['tapa'], base: ['base'], fondo: ['fondo'] };
+    g.piezas.forEach(q => { res.piezas.push(q); res.cruce.push({ pieza: res.piezas.length - 1, cajas: (DE_CAJA[q.rol] || []).slice() }); });
+    // id de cada panel: B = id del corte; v0.1 = e1 / d1 (y e1@columna si ese entrepaño se repite en varias columnas)
+    const veces = {};
+    pan.forEach(q => { const n = (q.c.tipo === 'entrepano' ? 'e' : 'd') + q.c.n; veces[n] = (veces[n] || 0) + 1; });
+    pan.forEach(q => {
+      const delV01 = typeof q.c.n === 'number', pre = (q.c.tipo === 'entrepano' ? 'e' : 'd') + q.c.n;
+      q.id = !delV01 ? String(q.c.n) : (veces[pre] > 1 ? pre + '@' + colDe(red(t + q.x0)) : pre);
+    });
+    pan.forEach(q => { if (q.c.tipo === 'entrepano') suma('entrepano', 'Entrepaño', q.w, idp - q.c.r, q.id); else suma('division', 'División', q.h, idp, q.id); });
 
     // ---- geometría para dibujar (mm). Frontal: desde arriba a la izquierda. Lateral: desde el frente.
     const pega = fondo === 'fuera', top = tapa === 'encima' ? t : 0, bot = base === 'fuera' ? H - t : H, pf = pega ? D - t : D;
@@ -340,6 +334,19 @@
       if (q.c.tipo !== 'entrepano') return;
       const k = q.c.n + '|' + q.c.r + '|' + q.c.p;
       if (!visto[k]) { visto[k] = true; Lt.push(R('entrepano', q.c.r, H - q.c.p - t, idp - q.c.r, t, { n: q.c.n })); }   // el mismo entrepaño en varias columnas se dibuja una vez
+    });
+
+    // ---- cajas 3D (mm; y desde el piso, z desde el frente). La caja sale de las mismas variables (top, bot, pf) que la geometría.
+    const K = (id, rol, x, y, z, w, h, d, extra) => Object.assign({ id, rol, x: red(x), y: red(y), z: red(z), w: red(w), h: red(h), d: red(d) }, extra);
+    const yLat = H - bot, hLat = bot - top;
+    res.cajas.push(K('lat-izq', 'lateral', 0, yLat, 0, t, hLat, pf), K('lat-der', 'lateral', W - t, yLat, 0, t, hLat, pf));
+    res.cajas.push(K('base', 'base', base === 'fuera' ? 0 : t, 0, 0, base === 'fuera' ? W : iw, t, pf));
+    res.cajas.push(K('tapa', 'tapa', tapa === 'encima' ? 0 : t, H - t, 0, tapa === 'encima' ? W : iw, t, pf));
+    res.cajas.push(pega ? K('fondo', 'fondo', 0, 0, D - t, W, H, t) : K('fondo', 'fondo', t, t, D - t, iw, ih, t));
+    pan.forEach(q => {
+      const extra = q.eid != null ? { espacioId: q.eid } : null;
+      if (q.c.tipo === 'entrepano') res.cajas.push(K(q.id, 'entrepano', t + q.x0, q.c.p, q.c.r, q.w, t, idp - q.c.r, extra));
+      else res.cajas.push(K(q.id, 'division', t + q.c.p, q.z1 - q.h, 0, t, q.h, idp, extra));
     });
 
     res.avisos.sort((a, b) => (FASE[a.codigo] || 0) - (FASE[b.codigo] || 0));
