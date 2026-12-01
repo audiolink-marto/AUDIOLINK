@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audiolink — Acotador</title>
+<link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-claro.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-oscuro.svg" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="500x500" href="logo/transistor/png/audiolink-simbolo-claro-500.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="500x500" href="logo/transistor/png/audiolink-simbolo-oscuro-500.png" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nav.css">
+<!-- AUDIOLINK · acotador.html · v1.6
+     v1.6: INTEGRACION AL ECOSISTEMA (sin tocar el dibujo, la lupa, las cotas, el guardado, el compartir ni la exportacion). (1) Menu: carga
+     nav.css y nav.js (v1.33, ya con el item 'acotador' en Operacion), window.NAV_CONFIG = {activo:'acotador'}, <div id="nav-mount"> y el
+     contenido envuelto en <div class="main-wrap" id="mainWrap">. nav.js llama a auth.signOut() para cerrar sesion: se expone window.auth = AU
+     al iniciar Firebase. (2) Tema: el boton propio (bTema) y su manejador se quitan; el tema se cambia desde el menu (toggleTema de nav.js,
+     misma llave 'audiolink_tema'); la lectura inicial del tema se conserva. (3) Cabecera: favicons transistor claro/oscuro, apple-touch-icon,
+     manifest y Google Fonts, como acotador-portal.html. (4) CSS: el relleno lateral de 14 px pasa del body a header/main (el topbar movil de
+     nav.css va a ancho completo) y main conserva 40 px abajo (en movil nav.css pone 78 px por la barra inferior). NO incluido (pendiente, por
+     no tener una hoja de referencia): exigir sesion de equipo (esStaff / login.html?next=); el Acotador sigue funcionando sin sesion como
+     antes y solo bloquea guardar. Cloud de Cloudinary (mqwgjh3u) sin cambios, pendiente de confirmar.
+     Requiere nav.css, nav.js (>= v1.33), la carpeta logo/ y manifest.webmanifest junto a este archivo.
+     v1.5.1: OPTIMIZACION (sin cambios visibles ni de datos). (1) draw() ya no pinta en cada evento del puntero: agenda UN repintado por
+     cuadro con requestAnimationFrame; la pintura real pasa a pintar(). (2) Mientras se arrastra (drag activo) pintar() NO llama a
+     programa() (evita el JSON.stringify del estado en cada movimiento); al soltar, ui() vuelve a llamar a draw() y programa() corre una
+     vez, asi el autoguardado (2 s) queda igual. NO incluida: lupa con recorte de la foto (aprobada, pero en un banco cairo/node no
+     fue mas rapida y cambiaba pixeles: ~3/255 dentro y hasta ~75/255 junto al borde de la foto; no es navegador real, queda pendiente
+     de decidir con una prueba en el celular). Dibujo de cotas, geometria, margenes, colores, guardado, compartir y exportacion: SIN
+     CAMBIOS. Rotacion/EXIF: no se toco.
+     v1.5: COMPARTIR EL PROYECTO CON EL CLIENTE. Boton "Compartir proyecto" en la tarjeta del proyecto abierto: crea un
+     enlace acotador-portal.html?t=TOKEN (token de 32 caracteres aleatorios) a una COPIA del proyecto en Firestore
+     "acotadorCompartidos/{token}" {nombre, visibleCliente, ids, fotos[{id,titulo,url,w,h,cotas,aj,orden}]}; los
+     documentos reales de acotador_proyectos nunca se exponen. Panel "Compartido": copiar/abrir enlace, Pausar-Reanudar
+     (visibleCliente; en pausa el cliente ni ve ni responde), Revocar (borra la copia Y las respuestas del cliente, y antes
+     avisa cuantas aprobaciones/comentarios se perderian; "Pausar" las conserva) y "Respuestas" (se cargan al abrir un
+     proyecto compartido y con el boton; NO en tiempo real). Cada foto del cliente trae: aprobada (check), nombre y
+     comentario corto (hasta 300). Se ven en el panel y como marcas check/comentario sobre las miniaturas. La COPIA se
+     ACTUALIZA AL GUARDAR: cada guardado de cotas, alta/baja/orden/titulo de fotos o cambio de nombre del proyecto compartido
+     la refresca tras 1,5 s sin cambios (ESTIMADO). Borrar un proyecto compartido borra tambien su copia y respuestas en el
+     MISMO lote. Reglas nuevas: firestore_v2_52.rules (requiere antes la v2.51). El dibujo de las cotas NO se toco ni se
+     extrajo: el visor lleva su propia copia (acordado "duplicar por ahora"). Solo se anaden 6 enganches en codigo de v1.4.1:
+     tocaPR() avisa a la copia, tira() pinta el panel, borProy() limpia la copia, la tarjeta del proyecto y 2 reglas de CSS.
+     v1.4.1: CORRIGE que "Valor / unidad" (ed2) y "Lado largo / Calidad JPG" (persRow) no se ocultaban cuando no aplican: el CSS de .bar
+     (display:flex) ganaba al atributo hidden. Solo se agrega la regla .bar[hidden]{display:none}. Todo lo demas igual que v1.4.
+     v1.4: PROYECTOS CON VARIAS FOTOS. Documento acotador_proyectos/{id} (uid, nombre, fechas, nFotos, portada,
+     ver:2) + subcoleccion fotos/{fotoId} (titulo, foto limpia, cotas, ajustes, orden, fechas). REQUIERE regla de
+     Firestore para la subcoleccion "fotos" (las reglas anidadas no se heredan). Los proyectos de la v1.3 no se
+     muestran (siguen en Firebase). "Cargar foto" con proyecto abierto AGREGA la foto; se guarda con "Guardar foto
+     en el proyecto" y despues se autoguarda. Foto sin guardar: pide confirmacion antes de descartarla. Si el
+     guardado falla NO se cambia de foto ni de proyecto. Boton "Nuevo proyecto". Tira de miniaturas: cambiar,
+     reordenar, titulo y borrar (la ultima foto no se borra sola). Cambiar de foto guarda lo pendiente y reinicia
+     deshacer. Borrar proyecto = lote (todo o nada). Limite de 30 fotos por proyecto (// ESTIMADO). Mientras se
+     abre o cambia de foto el editor queda bloqueado. Dibujo, lupa, margenes, colores, duplicar, calidad y salida,
+     subida de exportaciones, depurador, tema y tope de 4096 px sin cambios respecto a la v1.3.
+     v1.3: (1) GUARDAR Y REABRIR PROYECTOS. Cada proyecto = foto LIMPIA (sin cotas dibujadas) en Cloudinary
+     (carpeta "cotas_base", mismo preset COTASUP) + sus cotas en Firestore (coleccion "acotador_proyectos",
+     un documento por proyecto, con el uid del dueno). Las coordenadas se guardan NORMALIZADAS (fraccion del
+     ancho/alto de la foto; el desplazamiento, fraccion del lado largo), asi no se descuadran por el tope de
+     4096 px ni por cambiar el margen. Tambien se guardan margen, grosor de linea, tamano de texto y unidad.
+     Primer guardado MANUAL ("Guardar proyecto": pide nombre y sube la foto limpia, re-codificada: JPG 0.92, o
+     PNG si el original era PNG; lado largo maximo 4096). Despues se activa el AUTOGUARDADO: guarda cuando hay
+     2 s sin cambios (// ESTIMADO) y solo si algo cambio; indicador "Guardando / Guardado / Error". Tarjeta
+     "Mis proyectos" (miniatura, nombre, n.o de cotas, fecha) con Abrir / Renombrar / Borrar. Abrir baja la foto
+     de Cloudinary, reconstruye las cotas y reinicia el historial de deshacer. Borrar quita el documento de
+     Firebase; la foto SIGUE en Cloudinary y su nombre pasa a la lista local "Por borrar en Cloudinary".
+     Sin sesion de Firebase (o si firebase-config.js no carga) el Acotador funciona como en v1.2: solo se
+     bloquea guardar y "Mis proyectos". Usa firebase-config.js compartido (crearDB()); SDK Firebase compat 10.12.2
+     = // ESTIMADO (debe coincidir con la version que usan tus otros archivos). La subida de EXPORTACIONES
+     ("Subir a Cloudinary", carpeta "cotas") no se toco. (2) DUPLICAR COTA: copia valor, unidad y
+     desplazamiento, la mueve 3 % del lado largo (// ESTIMADO) en la direccion normal a la cota (si ese
+     lado no cabe, al contrario; si ninguno cabe, queda encima), toma el siguiente color de la paleta, queda
+     seleccionada y se puede deshacer. Todo lo demas igual que v1.2 (lupa, margen, colores, dibujo, calidad,
+     tope 4096 px, depurador, tema).
+     v1.2: LUPA al colocar o ajustar puntos. Aparece (1) al arrastrar un extremo de una cota y (2) al
+     colocar los puntos en modo "Cotar": ahora el punto se fija al SOLTAR el dedo (un toque rapido lo
+     coloca igual que antes; si arrastras, afinas viendo la lupa). Circulo con zona ampliada 3x y mira
+     en el centro, sobre el dedo (pasa abajo si no cabe arriba). Muestra la foto, el margen y las cotas.
+     Solo en pantalla: NO entra en la exportacion ni en la vista previa. Tamano (22 % del lado largo de
+     la foto, radio 11 %) y ampliacion (3x) = // ESTIMADO. No se muestra al desplazar la linea ni al
+     mover la cota completa. Todo lo demas igual que v1.1.
+     v1.1: (1) MARGEN EXTRA alrededor de la foto, para que las cotas puedan salir de ella. Selector
+     "Margen": Sin margen / Pequeño 8 % / Medio 15 % (por defecto) / Grande 25 % del lado largo de la
+     foto (porcentajes = // ESTIMADO). Margen blanco. Las coordenadas de las cotas siguen atadas a la
+     foto (cambiar el margen no las mueve); los límites de extremos, desplazamiento y arrastre ahora son
+     el lienzo ampliado. "Sin margen" se comporta igual que la v1.0.2. El tope de 4096 px cubre foto
+     MAS margen: si no cabe, la foto se reduce y las cotas se reescalan junto con ella (también el
+     historial de deshacer). Al reducir el margen, las cotas que quedarían fuera se llevan al borde.
+     La exportación y la vista previa incluyen el margen. (2) COLOR AUTOMATICO por cota: paleta de 8
+     colores que rota (lima, amarillo, cian, magenta, naranja, azul claro, blanco, rosa; // ESTIMADO).
+     El color se guarda dentro de cada cota (q.c) y deshacer lo restaura. El selector de color ahora
+     edita SOLO la cota seleccionada (desactivado si no hay ninguna). Límite conocido: con margen,
+     las zonas transparentes de un PNG se ven blancas. Todo lo demás igual que v1.0.2.
+     v1.0.2: la cota completa (los 2 extremos y los 2 puntos de la línea desplazada) se mantiene
+     DENTRO de la foto, para que nunca quede un extremo fuera del lienzo (sin flecha ni círculo
+     tocable). (1) Extremos: se limitan a la foto; si la línea desplazada ya no cupiera, su
+     desplazamiento se reduce solo lo necesario. (2) Círculo de desplazar: la línea de cota no
+     puede salir de la foto. (3) Mover toda la cota: se frena cuando cualquiera de sus 4 puntos
+     toca el borde. (4) Al crear una cota, la línea nace del lado normal (3,5 %); si ese lado no
+     cabe, nace del lado contrario; si ninguno cabe, con desplazamiento 0. Límite conocido: el
+     grosor de flechas/contorno puede rozar el borde. Todo lo demás igual que v1.0.1.
+     v1.0.1: (1) CORRIGE el rastro de copias al arrastrar una cota sobre PNG con fondo transparente:
+     draw() ahora limpia el lienzo (clearRect) antes de dibujar la foto. (2) Contorno oscuro bajo las
+     líneas y flechas de cada cota (proporcional al grosor, solo lineas y flechas; el texto ya tenía su
+     recuadro). (3) El círculo de desplazar la cota ya no tapa el texto: se dibuja sobre la línea, a un
+     lado del texto (distancia = mitad del ancho del texto + margen; la misma posición se usa para
+     dibujar y para detectar el toque). Valores del contorno (alfa .8, grosor 2.6x) = // ESTIMADO.
+     Sin cambios en: grosor base, exportación, calidad, subida a Cloudinary, depurador, tema.
+     v1.0 (archivo nuevo, no toca ningún otro módulo): cotas manuales tipo CAD sobre una foto (2 toques + valor + unidad; el valor queda tal
+     cual se escribe, sin redondeos). Mover extremos, mover/desplazar la cota, deshacer, borrar.
+     Tamaño de texto, línea y flechas RELATIVO al ancho de la foto (se ve igual de legible en una
+     hoja o en un celular). Vista previa en 3 anchos (carta 624 px, media hoja 312 px, celular
+     360 px). Calidad variable: Original (tope 4096 px de seguridad del canvas), Alta 3000/0.92
+     (por defecto), Media 2000/0.85, Ligera 1200/0.75, Personalizada, y PNG sin pérdida; peso
+     estimado antes de subir. Sube a Cloudinary (cloud mqwgjh3u, preset COTASUP unsigned, carpeta
+     "cotas") con barra de progreso. Registro LOCAL (localStorage 'acotador_subidas_v1') con
+     miniaturas (transformación en la URL) y depurador: "Marcar para borrar" -> lista "Por borrar
+     en Cloudinary" (Copiar nombre / Restaurar / Ya la borré). El archivo SIGUE en Cloudinary hasta
+     que lo borres a mano (borrar exige la clave secreta). Solo se registran las subidas hechas
+     desde esta versión. Tema claro/oscuro (llave 'audiolink_tema'). Sin nav.js (hasta v1.2 tampoco usaba Firebase; desde v1.3 sí).
+     Pendiente (acordado): tutorial; v2.0 escala automática. -->
+<style>
+:root{--bg:#0b0b0d;--surf:#151517;--surf-light:#1d1d20;--brd:#2a2a2e;--gold:#c9a24b;--gold-bg:rgba(201,162,75,.12);--txt:#f0ede6;--muted:#9a978f;--ok:#4caf7d;--err:#d4574a;--T:"Playfair Display",Georgia,serif;--S:"DM Sans","Segoe UI",system-ui,sans-serif}
+:root[data-tema="light"]{--bg:#faf8f4;--surf:#fff;--surf-light:#f3f0e8;--brd:#e2ddd0;--gold:#a8823a;--gold-bg:rgba(168,130,58,.1);--txt:#2a2620;--muted:#7a756a;--ok:#3a8f63;--err:#b8453a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--S);min-height:100vh;padding:0}
+header,main{max-width:880px;margin:0 auto;padding-left:14px;padding-right:14px}
+main{padding-bottom:40px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0 12px}
+h1{font-family:var(--T);color:var(--gold);font-size:1.5rem;font-weight:600}
+h2{font-family:var(--T);color:var(--gold);font-size:1.05rem;font-weight:600;margin-bottom:10px}
+.card{background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:14px;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar[hidden]{display:none}
+.b{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:.9rem;cursor:pointer}
+.b:hover:not(:disabled){border-color:var(--gold)}
+.b:disabled{opacity:.4;cursor:default}
+.b.on,.b.g{background:var(--gold);color:#16130b;border-color:var(--gold);font-weight:600}
+.b.s{min-height:36px;padding:0 10px;font-size:.8rem}
+input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:16px}
+input[type=color]{padding:2px;width:48px}
+input[type=range]{min-height:30px;padding:0;accent-color:var(--gold)}
+input[type=number]{width:96px}
+label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.mu,small{color:var(--muted);font-size:.8rem}
+.wrap{background:#000;border-radius:8px;overflow:hidden;text-align:center}
+canvas{max-width:100%;max-height:70vh;touch-action:none;display:block;margin:0 auto}
+.al-chk{appearance:none;width:40px;height:24px;min-height:0;padding:0;border-radius:12px;background:var(--surf-light);border:1px solid var(--brd);position:relative;cursor:pointer}
+.al-chk::before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.15s}
+.al-chk:checked{background:var(--gold-bg);border-color:var(--gold)}
+.al-chk:checked::before{left:18px;background:var(--gold)}
+.prog{height:6px;background:var(--surf-light);border-radius:3px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--gold)}
+.fl{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--brd)}
+.fl img{width:72px;height:72px;object-fit:cover;border-radius:6px;background:var(--surf-light);flex:none}
+.fi{min-width:0;flex:1}.fi b{display:block;font-size:.85rem;word-break:break-all}
+.bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#msg{margin-top:8px;font-size:.85rem;word-break:break-all}.err{color:var(--err)}.okc{color:var(--ok)}
+dialog{background:var(--surf);color:var(--txt);border:1px solid var(--brd);border-radius:12px;padding:14px;max-width:96vw;width:760px;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.pvb{display:flex;gap:16px;overflow-x:auto;align-items:flex-start;margin-top:10px}
+.pvb figure img{display:block;max-width:none;border:1px solid var(--brd)}
+.pvb figcaption{font-size:.78rem;color:var(--muted);margin-bottom:4px}
+#tira{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.mi{flex:none;width:152px;border:2px solid var(--brd);border-radius:10px;background:var(--surf-light);padding:4px}
+.mi.on{border-color:var(--gold)}
+.mi .ir{display:block;width:100%;border:0;background:none;color:var(--txt);font:inherit;font-size:.78rem;cursor:pointer;padding:0}
+.mi img{display:block;width:100%;height:84px;object-fit:cover;border-radius:6px;background:var(--surf)}
+.mi span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 0}
+.mi .ac{display:flex;gap:3px}.mi .ac .b{flex:1;min-width:0;padding:0}
+.cmpb{border:1px solid var(--brd);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--surf-light)}
+.cmpb input{width:100%;margin:8px 0 0;min-height:40px;font-size:14px}
+.rsp{border-top:1px solid var(--brd);margin-top:8px;padding-top:6px;font-size:.82rem;word-break:break-word}
+.mi .ir{position:relative}
+.mk{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.7);color:#fff;border-radius:10px;padding:1px 6px;font-size:.75rem;font-style:normal}
+</style>
+</head>
+<body>
+<div id="nav-mount"></div>
+<div class="main-wrap" id="mainWrap">
+<header><h1>Acotador</h1></header>
+<main>
+<section class="card">
+  <div class="bar" style="margin:0">
+    <label class="b g" style="justify-content:center;cursor:pointer">📷 Cargar foto<input type="file" id="file" accept="image/*" hidden></label>
+    <button class="b" id="bNew">＋ Nuevo proyecto</button>
+  </div>
+</section>
+<section class="card" id="cProy" hidden>
+  <h2 id="pNom" style="word-break:break-word"></h2>
+  <div id="cmp"></div>
+  <div id="tira"></div>
+</section>
+<section id="ed" hidden>
+  <div class="card">
+    <div class="bar">
+      <button class="b" id="bCot">＋ Cotar</button>
+      <button class="b" id="bUndo">↶ Deshacer</button>
+      <button class="b" id="bDel">🗑 Borrar cota</button>
+      <button class="b" id="bDup">⧉ Duplicar</button>
+    </div>
+    <div class="bar">
+      <button class="b g" id="bSave">💾 Guardar proyecto</button>
+      <span class="mu" id="svEst"></span>
+    </div>
+    <p class="mu" id="hint" style="margin-bottom:8px"></p>
+    <div class="wrap"><canvas id="cv"></canvas></div>
+    <div class="bar" id="ed2" style="margin:10px 0 0" hidden>
+      <input id="val" placeholder="Valor (ej. 80 o 1,20)" inputmode="decimal" style="flex:1;min-width:150px">
+      <select id="un"><option>cm</option><option>mm</option><option>m</option><option value="pulg">pulg</option><option value="pies">pies</option><option value="">(sin unidad)</option></select>
+    </div>
+    <div class="bar" style="margin:10px 0 0">
+      <label>Color <input type="color" id="col" value="#7cfc3a" disabled></label>
+      <label>Línea <input type="range" id="gr" min=".5" max="3" step=".1" value="1"></label>
+      <label>Texto <input type="range" id="tr" min=".6" max="3" step=".1" value="1"></label>
+      <label>Margen <select id="mg"><option value="0">Sin margen</option><option value="p">Pequeño 8 %</option><option value="m" selected>Medio 15 %</option><option value="g">Grande 25 %</option></select></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Calidad y salida</h2>
+    <div class="bar">
+      <select id="cal"><option value="alta">Alta · 3000 px · 0.92</option><option value="media">Media · 2000 px · 0.85</option><option value="lig">Ligera · 1200 px · 0.75</option><option value="orig">Original (tope 4096 px)</option><option value="pers">Personalizada</option></select>
+      <label>PNG sin pérdida <input type="checkbox" class="al-chk" id="png"></label>
+    </div>
+    <div class="bar" id="persRow" hidden>
+      <label>Lado largo (px) <input type="number" id="px" value="2400" min="200" max="4096"></label>
+      <label>Calidad JPG <input type="range" id="qq" min="40" max="100" value="90"></label>
+    </div>
+    <p class="mu" id="peso"></p>
+    <div class="bar" style="margin-top:10px">
+      <button class="b" id="bPv">👁 Vista previa</button>
+      <button class="b" id="bDl">⬇ Descargar</button>
+      <button class="b g" id="bUp">☁ Subir a Cloudinary</button>
+    </div>
+    <div class="prog" id="prog" hidden><i></i></div>
+    <div id="msg"></div>
+  </div>
+</section>
+<section class="card">
+  <h2>Mis proyectos</h2>
+  <p class="mu" id="pAviso"></p>
+  <div id="pMsg" style="margin-top:6px;font-size:.85rem;word-break:break-all"></div>
+  <div id="lPr"></div>
+</section>
+<section class="card">
+  <h2>Mis subidas</h2>
+  <div id="lOk"></div>
+</section>
+<section class="card">
+  <h2>Por borrar en Cloudinary</h2>
+  <p class="mu">Estas fotos siguen en Cloudinary: bórralas a mano allí usando el nombre. Esta lista es local de este navegador.</p>
+  <div class="bar" style="margin-top:8px"><button class="b s" id="bCopL">Copiar lista de nombres</button></div>
+  <div id="lBo"></div>
+</section>
+</main>
+</div>
+<dialog id="pv"><div class="bar" style="justify-content:space-between;margin:0"><b>Vista previa</b><button class="b s" id="pvx">Cerrar</button></div><div class="pvb" id="pvb"></div></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>window.NAV_CONFIG={activo:'acotador'};</script>
+<script src="nav.js"></script>
+<script>
+const CLOUD='mqwgjh3u',PRESET='COTASUP',KEY='acotador_subidas_v1',CAP=4096,COL='acotador_proyectos',CARPB='cotas_base',MAXF=30;/* MAXF = ESTIMADO */
+const CAL={alta:[3000,.92],media:[2000,.85],lig:[1200,.75],orig:[0,.95]};
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let src=null,bmp=null,W=0,H=0,M=0,CW=0,CH=0,base=0,cotas=[],sel=-1,mode='sel',pend=null,hist=[],drag=null,v0='',tPeso=0,nc=0,colSnap=0,lupa=null;
+let proy=null,fotoUp=null,fotoPng=false,ultimo='',tSave=0,guardando=0,again=0,subiendo=0,PR=[],DB=null,AU=null,USER=null,fbErr='';/* v1.3: proyectos */
+let fotos=[],fotoId=null,ocupado=0;/* v1.4: fotos del proyecto abierto, foto activa (null = sin guardar) y bloqueo */
+const S={g:1,t:1,u:'cm'};
+const PAL=['#7cfc3a','#f5c542','#22d3ee','#ff3dcb','#ff8a1f','#4da3ff','#ffffff','#ff8fa3'];/* ESTIMADO */
+const MG={0:0,p:.08,m:.15,g:.25};/* ESTIMADO */
+/* tema */
+(function(){let t=null;try{t=localStorage.getItem('audiolink_tema')}catch(e){}
+ if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+ document.documentElement.dataset.tema=t;})();
+/* carga de foto */
+$('file').onchange=async e=>{const inp=e.target,f=inp.files[0];if(!f)return;
+ await bloquea(true,async()=>{
+  if(proy&&fotos.length>=MAXF){aviso('El proyecto ya tiene '+MAXF+' fotos (límite). Crea otro con “Nuevo proyecto”.');return;}
+  try{const bm=await createImageBitmap(f);if(!await salir(false))return;
+   bmp=bm;W=bm.width;H=bm.height;src=document.createElement('canvas');cotas=[];sel=-1;hist=[];pend=null;mode='sel';nc=0;
+   fotoId=null;fotoUp=null;fotoPng=f.type==='image/png';clearTimeout(tSave);tSave=0;ultimo='';v0='';colSnap=0;drag=null;lupa=null;
+   aplicaMargen();$('ed').hidden=false;msg('');ui();peso();
+   setEst(proy?'Foto sin guardar: pulsa “Guardar foto en el proyecto”.':'');
+  }catch(err){msg('No se pudo abrir esa imagen: '+err.message,1);aviso('No se pudo abrir esa imagen: '+err.message);}});
+ inp.value='';};
+/* geometría */
+function geo(q){const dx=q.b.x-q.a.x,dy=q.b.y-q.a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+ return{ux,uy,nx,ny,A:{x:q.a.x+nx*q.o,y:q.a.y+ny*q.o},B:{x:q.b.x+nx*q.o,y:q.b.y+ny*q.o}};}
+function dseg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1;let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
+/* límites: a, b y sus desplazados A, B dentro de la foto. Devuelve el rango permitido del desplazamiento (o). */
+function rango(q){const g=geo(q);let lo=-1e9,hi=1e9;
+ [[q.a.x,g.nx,-M,W+M],[q.a.y,g.ny,-M,H+M],[q.b.x,g.nx,-M,W+M],[q.b.y,g.ny,-M,H+M]].forEach(([P,n,L,U])=>{if(Math.abs(n)<1e-9)return;
+  const t1=(L-P)/n,t2=(U-P)/n;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));});
+ return{min:lo,max:hi};}
+function aj(q){const r=rango(q);q.o=Math.min(r.max,Math.max(r.min,q.o));}
+/* margen: recalcula foto (tope CAP incluye margen), lienzo y cotas. Las coordenadas de las cotas son de la FOTO (pueden ser negativas o mayores que W/H dentro del margen). */
+function aplicaMargen(){if(!bmp)return;const p=MG[$('mg').value]||0,k=Math.min(1,CAP/(Math.max(bmp.width,bmp.height)*(1+2*p))),nW=Math.round(bmp.width*k),nH=Math.round(bmp.height*k),f=nW/W;
+ if(Math.abs(f-1)>1e-9){const sc=q=>{q.a={x:q.a.x*f,y:q.a.y*f};q.b={x:q.b.x*f,y:q.b.y*f};q.o*=f;return q;};
+  cotas.forEach(sc);hist=hist.map(s=>JSON.stringify(JSON.parse(s).map(sc)));v0='';if(pend)pend={x:pend.x*f,y:pend.y*f};}
+ W=nW;H=nH;base=Math.max(W,H);src.width=W;src.height=H;src.getContext('2d').drawImage(bmp,0,0,W,H);
+ M=Math.round(base*p);CW=W+2*M;CH=H+2*M;cv.width=CW;cv.height=CH;
+ const b4=JSON.stringify(cotas),cl=P=>({x:Math.min(W+M,Math.max(-M,P.x)),y:Math.min(H+M,Math.max(-M,P.y))});
+ cotas.forEach(q=>{q.a=cl(q.a);q.b=cl(q.b);aj(q);});if(pend)pend=cl(pend);
+ if(JSON.stringify(cotas)!==b4)hist.push(b4);}
+/* posición del círculo de desplazar: sobre la línea de cota, a un lado del texto (se usa al dibujar y al tocar) */
+function hm(q){const g=geo(q),m={x:(g.A.x+g.B.x)/2,y:(g.A.y+g.B.y)/2},fs=base*.02*S.t,tx=(q.v?q.v+(q.u?' '+q.u:''):'?');
+ cx.save();cx.font='600 '+fs+'px "DM Sans",system-ui,sans-serif';const w=cx.measureText(tx).width;cx.restore();
+ const d=w/2+fs*.35+base*.009*1.6;return{x:m.x+g.ux*d,y:m.y+g.uy*d};}
+/* dibujo (todo relativo a base = lado largo de la foto) */
+function dib(c,ui){const lw=base*.0026*S.g,fs=base*.02*S.t;
+ cotas.forEach((q,i)=>{const g=geo(q),sg=q.o<0?-1:1,s=lw*7;
+  c.save();c.lineCap='round';c.lineJoin='round';
+  const trz=(col,w,ct)=>{c.strokeStyle=c.fillStyle=col;c.lineWidth=w;
+   c.beginPath();
+   c.moveTo(q.a.x+g.nx*sg*lw*2,q.a.y+g.ny*sg*lw*2);c.lineTo(g.A.x+g.nx*sg*lw*4,g.A.y+g.ny*sg*lw*4);
+   c.moveTo(q.b.x+g.nx*sg*lw*2,q.b.y+g.ny*sg*lw*2);c.lineTo(g.B.x+g.nx*sg*lw*4,g.B.y+g.ny*sg*lw*4);
+   c.moveTo(g.A.x,g.A.y);c.lineTo(g.B.x,g.B.y);c.stroke();
+   [[g.A,1],[g.B,-1]].forEach(([P,d])=>{c.beginPath();c.moveTo(P.x,P.y);
+    c.lineTo(P.x+g.ux*s*d+g.nx*s*.3,P.y+g.uy*s*d+g.ny*s*.3);c.lineTo(P.x+g.ux*s*d-g.nx*s*.3,P.y+g.uy*s*d-g.ny*s*.3);c.closePath();c.fill();
+    if(ct){c.lineWidth=lw*1.6;c.stroke();}});};
+  trz('rgba(0,0,0,.8)',lw*2.6,1);trz(q.c||PAL[0],lw,0);
+  const m={x:(g.A.x+g.B.x)/2,y:(g.A.y+g.B.y)/2};let an=Math.atan2(g.uy,g.ux);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;
+  const tx=(q.v?q.v+(q.u?' '+q.u:''):'?');c.translate(m.x,m.y);c.rotate(an);c.font='600 '+fs+'px "DM Sans",system-ui,sans-serif';
+  const w=c.measureText(tx).width,pd=fs*.35;c.fillStyle='rgba(0,0,0,.62)';c.fillRect(-w/2-pd,-fs/2-pd*.6,w+pd*2,fs+pd*1.2);
+  c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(tx,0,fs*.04);c.restore();
+  if(ui&&i===sel)[q.a,q.b,hm(q)].forEach(P=>{c.beginPath();c.arc(P.x,P.y,base*.009,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=lw*1.2;c.strokeStyle='#c9a24b';c.stroke();});});
+ if(ui&&pend){c.beginPath();c.arc(pend.x,pend.y,base*.009,0,7);c.fillStyle=PAL[nc%PAL.length];c.fill();}}
+let rafD=0;
+function draw(){if(!src||rafD)return;rafD=requestAnimationFrame(()=>{rafD=0;pintar();});}
+function pintar(){if(!src)return;cx.clearRect(0,0,CW,CH);if(M>0){cx.fillStyle='#fff';cx.fillRect(0,0,CW,CH);}cx.drawImage(src,M,M);cx.save();cx.translate(M,M);dib(cx,true);cx.restore();if(lupa)lupaDib();if(!drag)programa();}
+/* lupa: x,y de lupa = punto objetivo en coordenadas de la FOTO; solo pantalla */
+function lupaDib(){const R=base*.11,Z=3,tx=lupa.x+M,ty=lupa.y+M,c=cx;/* ESTIMADO */
+ const lx=Math.min(CW-R,Math.max(R,tx));let ly=ty-R*1.45;if(ly-R<0)ly=ty+R*1.45;ly=Math.min(CH-R,Math.max(R,ly));
+ c.save();c.beginPath();c.arc(lx,ly,R,0,7);c.clip();c.fillStyle='#000';c.fillRect(lx-R,ly-R,2*R,2*R);
+ c.translate(lx,ly);c.scale(Z,Z);c.translate(-tx,-ty);
+ if(M>0){c.fillStyle='#fff';c.fillRect(0,0,CW,CH);}c.drawImage(src,M,M);
+ c.save();c.translate(M,M);dib(c,false);
+ if(pend){c.beginPath();c.arc(pend.x,pend.y,base*.005,0,7);c.fillStyle=PAL[nc%PAL.length];c.fill();c.lineWidth=base*.0012;c.strokeStyle='rgba(0,0,0,.85)';c.stroke();}
+ c.restore();c.restore();
+ c.beginPath();c.arc(lx,ly,R,0,7);c.lineWidth=base*.0045;c.strokeStyle='rgba(0,0,0,.85)';c.stroke();c.lineWidth=base*.0018;c.strokeStyle='#fff';c.stroke();
+ const g=R*.07,l=R*.25;c.beginPath();c.moveTo(lx-g-l,ly);c.lineTo(lx-g,ly);c.moveTo(lx+g,ly);c.lineTo(lx+g+l,ly);c.moveTo(lx,ly-g-l);c.lineTo(lx,ly-g);c.moveTo(lx,ly+g);c.lineTo(lx,ly+g+l);
+ c.lineWidth=base*.0045;c.strokeStyle='rgba(0,0,0,.85)';c.stroke();c.lineWidth=base*.0018;c.strokeStyle='#fff';c.stroke();}
+function ui(){const q=cotas[sel];$('ed2').hidden=!q;$('col').disabled=!q;if(q){$('val').value=q.v;$('un').value=q.u;$('col').value=q.c||PAL[0];}
+ $('bCot').classList.toggle('on',mode==='cotar');$('bUndo').disabled=!hist.length;$('bDel').disabled=!q;$('bDup').disabled=!q;svBtn();
+ $('hint').textContent=mode==='cotar'?(pend?'Toca el segundo punto de la cota (o mantén y arrastra para afinar con la lupa).':'Toca el primer punto de la cota (o mantén y arrastra para afinar con la lupa).'):(cotas.length?'Toca una cota para editarla; arrastra los círculos para ajustarla o desplazarla.':'Pulsa “Cotar” y toca dos puntos de la foto.');draw();}
+function snap(){hist.push(JSON.stringify(cotas));if(hist.length>60)hist.shift();}
+/* interacción */
+function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*CW/r.width-M,y:(e.clientY-r.top)*CH/r.height-M,k:CW/r.width};}
+cv.onpointerdown=e=>{if(!src)return;const p=pt(e),tol=24*p.k;
+ if(mode==='cotar'){const x=Math.min(W+M,Math.max(-M,p.x)),y=Math.min(H+M,Math.max(-M,p.y));
+  drag={t:'new',x,y,tol};cv.setPointerCapture(e.pointerId);lupa={x,y};draw();return;}
+ const q=cotas[sel];
+ if(q){const m=hm(q);
+  const h=Math.hypot(p.x-q.a.x,p.y-q.a.y)<tol?'a':Math.hypot(p.x-q.b.x,p.y-q.b.y)<tol?'b':Math.hypot(p.x-m.x,p.y-m.y)<tol?'o':null;
+  if(h){snap();drag={t:h};cv.setPointerCapture(e.pointerId);lupa=h==='o'?null:{x:q[h].x,y:q[h].y};draw();return;}}
+ let f=-1;for(let i=cotas.length-1;i>=0;i--){const g=geo(cotas[i]);if(dseg(p,g.A,g.B)<tol||dseg(p,cotas[i].a,cotas[i].b)<tol){f=i;break;}}
+ sel=f;if(f>=0){snap();drag={t:'m',x:p.x,y:p.y};cv.setPointerCapture(e.pointerId);}ui();};
+cv.onpointermove=e=>{if(!drag)return;const p=pt(e),q=cotas[sel];drag.moved=1;
+ const px=Math.min(W+M,Math.max(-M,p.x)),py=Math.min(H+M,Math.max(-M,p.y));
+ if(drag.t==='a'){q.a={x:px,y:py};aj(q);}else if(drag.t==='b'){q.b={x:px,y:py};aj(q);}
+ else if(drag.t==='new'){drag.x=px;drag.y=py;}
+ else if(drag.t==='o'){const g=geo(q);q.o=(p.x-(q.a.x+q.b.x)/2)*g.nx+(p.y-(q.a.y+q.b.y)/2)*g.ny;aj(q);}
+ else{const g=geo(q),P=[q.a,q.b,g.A,g.B],xs=P.map(v=>v.x),ys=P.map(v=>v.y);
+  const dx=Math.max(-M-Math.min(...xs),Math.min(W+M-Math.max(...xs),p.x-drag.x)),dy=Math.max(-M-Math.min(...ys),Math.min(H+M-Math.max(...ys),p.y-drag.y));
+  q.a={x:q.a.x+dx,y:q.a.y+dy};q.b={x:q.b.x+dx,y:q.b.y+dy};drag.x+=dx;drag.y+=dy;}
+ lupa=(drag.t==='a'||drag.t==='b'||drag.t==='new')?{x:px,y:py}:null;
+ draw();};
+function colocar(x,y,tol){if(!pend){pend={x,y};ui();return;}
+ if(Math.hypot(x-pend.x,y-pend.y)<tol){ui();return;}
+ const nq={a:pend,b:{x,y},o:0,v:'',u:S.u},o0=base*.035,rg=rango(nq);nq.o=o0<=rg.max?o0:(-o0>=rg.min?-o0:0);
+ snap();nq.c=PAL[nc%PAL.length];nc++;cotas.push(nq);sel=cotas.length-1;pend=null;mode='sel';ui();$('val').focus();}
+cv.onpointerup=cv.onpointercancel=e=>{const d=drag;drag=null;lupa=null;
+ if(d&&d.t==='new'){if(e.type==='pointerup')colocar(d.x,d.y,d.tol);else ui();return;}
+ if(d&&!d.moved)hist.pop();ui();};
+$('bCot').onclick=()=>{mode=mode==='cotar'?'sel':'cotar';pend=null;ui();};
+$('bUndo').onclick=()=>{if(hist.length){cotas=JSON.parse(hist.pop());sel=-1;ui();}};
+$('bDel').onclick=()=>{if(sel>=0){snap();cotas.splice(sel,1);sel=-1;ui();}};
+$('val').onfocus=()=>{v0=JSON.stringify(cotas);};
+$('val').oninput=e=>{if(cotas[sel]){cotas[sel].v=e.target.value;draw();}};
+$('val').onchange=()=>{if(v0&&v0!==JSON.stringify(cotas)){hist.push(v0);$('bUndo').disabled=false;}};
+$('un').onchange=e=>{if(cotas[sel]){snap();cotas[sel].u=e.target.value;S.u=e.target.value;ui();}};
+$('col').oninput=e=>{const q=cotas[sel];if(!q)return;if(!colSnap){snap();colSnap=1;}q.c=e.target.value;draw();};
+$('col').addEventListener('change',()=>{colSnap=0;});
+$('mg').onchange=()=>{aplicaMargen();ui();peso();};
+$('gr').oninput=e=>{S.g=+e.target.value;draw();};
+$('tr').oninput=e=>{S.t=+e.target.value;draw();};
+/* calidad y salida */
+function out(){const c=$('cal').value;let px,q;if(c==='pers'){px=+$('px').value||0;q=(+$('qq').value||90)/100;}else{[px,q]=CAL[c];}return{px,q,png:$('png').checked};}
+function render(px){const k=px?Math.min(1,px/Math.max(CW,CH)):1,o=document.createElement('canvas');o.width=Math.round(CW*k);o.height=Math.round(CH*k);
+ const c=o.getContext('2d');if(M>0){c.fillStyle='#fff';c.fillRect(0,0,o.width,o.height);}c.drawImage(src,M*k,M*k,W*k,H*k);c.scale(k,k);c.translate(M,M);dib(c,false);return o;}
+function blob(){const o=out();return new Promise(r=>render(o.px).toBlob(r,o.png?'image/png':'image/jpeg',o.q));}
+function peso(){clearTimeout(tPeso);tPeso=setTimeout(async()=>{if(!src)return;const b=await blob(),mb=b.size/1048576;
+ $('peso').textContent='Peso estimado: '+(b.size>1048576?mb.toFixed(2)+' MB':Math.round(b.size/1024)+' KB')+(mb>8?' — cerca del límite de Cloudinary (10 MB, sin confirmar en tu cuenta); baja la calidad.':'');},350);}
+['cal','png','px','qq'].forEach(id=>$(id).addEventListener('change',()=>{$('persRow').hidden=$('cal').value!=='pers';peso();}));
+['gr','tr','col'].forEach(id=>$(id).addEventListener('change',peso));
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds());}
+function nombre(){return 'cota_'+stamp()+(out().png?'.png':'.jpg');}
+function msg(t,er,ok){const m=$('msg');m.className=er?'err':ok?'okc':'';m.textContent=t;}
+$('bDl').onclick=async()=>{if(!src)return;const b=await blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombre();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+$('bPv').onclick=()=>{if(!src)return;const o=out(),u=render(Math.min(o.px||CW,1600)).toDataURL('image/jpeg',.9);
+ $('pvb').innerHTML=[['Hoja carta (624 px)',624],['Media hoja (312 px)',312],['Celular (360 px)',360]].map(([t,w])=>'<figure><figcaption>'+t+'</figcaption><img src="'+u+'" width="'+w+'" alt=""></figure>').join('');$('pv').showModal();};
+$('pvx').onclick=()=>$('pv').close();
+/* subida a Cloudinary + registro local */
+const ld=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
+const sv=L=>{try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){msg('No se pudo guardar el registro local.',1)}};
+$('bUp').onclick=async()=>{if(!src)return;const b=await blob(),xhr=new XMLHttpRequest(),pg=$('prog');
+ $('bUp').disabled=true;pg.hidden=false;pg.firstChild.style.width='0';msg('Subiendo…');
+ xhr.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD+'/image/upload');
+ xhr.upload.onprogress=e=>{if(e.lengthComputable)pg.firstChild.style.width=Math.round(e.loaded/e.total*100)+'%';};
+ xhr.onload=()=>{$('bUp').disabled=false;let d=null;try{d=JSON.parse(xhr.responseText)}catch(e){}
+  if(xhr.status>=200&&xhr.status<300&&d&&d.secure_url){pg.hidden=true;
+   const L=ld();L.unshift({pid:d.public_id,url:d.secure_url,fecha:Date.now(),w:d.width,h:d.height,kb:Math.round(d.bytes/1024),est:'ok'});sv(L);lista();
+   msg('Subida lista: '+d.secure_url,0,1);}
+  else msg((d&&d.error&&d.error.message)||'Error de Cloudinary (status '+xhr.status+')',1);};
+ xhr.onerror=()=>{$('bUp').disabled=false;msg('Error de red al subir a Cloudinary.',1);};
+ const f=new FormData();f.append('file',b,nombre());f.append('upload_preset',PRESET);f.append('folder','cotas');xhr.send(f);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const th=u=>u.replace('/upload/','/upload/c_fill,w_160,h_160,q_auto/');
+function fila(x,bo){const bt=bo?'<button class="b s" data-a="cn">Copiar nombre</button><button class="b s" data-a="rs">Restaurar</button><button class="b s" data-a="ya">Ya la borré</button>'
+ :'<button class="b s" data-a="cu">Copiar enlace</button><button class="b s" data-a="op">Abrir</button><button class="b s" data-a="mb">Marcar para borrar</button>';
+ return '<div class="fl" data-p="'+esc(x.pid)+'"><img loading="lazy" src="'+esc(th(x.url))+'" alt=""><div class="fi"><b>'+esc(x.pid)+'</b><small>'+new Date(x.fecha).toLocaleString('es-CO')+' · '+x.w+'×'+x.h+' · '+x.kb+' KB</small><div class="bt">'+bt+'</div></div></div>';}
+function lista(){const L=ld(),ok=L.filter(x=>x.est!=='b'),bo=L.filter(x=>x.est==='b');
+ $('lOk').innerHTML=ok.length?ok.map(x=>fila(x,0)).join(''):'<p class="mu">Aún no hay fotos subidas desde aquí.</p>';
+ $('lBo').innerHTML=bo.length?bo.map(x=>fila(x,1)).join(''):'<p class="mu">Nada pendiente de borrar.</p>';}
+async function cop(t){try{await navigator.clipboard.writeText(t);msg('Copiado.',0,1);}catch(e){prompt('Copia manualmente:',t);}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('[data-p]'),L=ld(),x=L.find(i=>i.pid===r.dataset.p);if(!x)return;const a=b.dataset.a;
+ if(a==='cu')cop(x.url);else if(a==='op')window.open(x.url,'_blank');else if(a==='cn')cop(x.pid);
+ else if(a==='mb'){x.est='b';sv(L);lista();}else if(a==='rs'){x.est='ok';sv(L);lista();}
+ else if(a==='ya'){if(confirm('¿Ya la borraste en Cloudinary?\n\nSe quitará de esta lista.')){sv(L.filter(i=>i!==x));lista();}}});
+$('bCopL').onclick=()=>{const t=ld().filter(x=>x.est==='b').map(x=>x.pid).join('\n');if(t)cop(t);else msg('No hay nombres pendientes.');};
+lista();
+/* ===== v1.3 · DUPLICAR COTA ===== */
+function cabeQ(q){const g=geo(q);return[q.a,q.b,g.A,g.B].every(P=>P.x>=-M-1e-6&&P.x<=W+M+1e-6&&P.y>=-M-1e-6&&P.y<=H+M+1e-6);}
+$('bDup').onclick=()=>{const q=cotas[sel];if(!q)return;const g=geo(q),d=base*.03;/* ESTIMADO */
+ const mk=s=>({a:{x:q.a.x+g.nx*d*s,y:q.a.y+g.ny*d*s},b:{x:q.b.x+g.nx*d*s,y:q.b.y+g.ny*d*s},o:q.o,v:q.v,u:q.u,c:PAL[nc%PAL.length]});
+ let n=mk(1);if(!cabeQ(n)){n=mk(-1);if(!cabeQ(n))n=mk(0);}
+ snap();nc++;cotas.push(n);sel=cotas.length-1;ui();};
+/* ===== v1.4 · PROYECTOS CON VARIAS FOTOS (Cloudinary foto limpia + Firestore cotas) ===== */
+const r5=v=>Math.round(v*1e5)/1e5,hora=()=>new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+/* estado serializable y NORMALIZADO (x/W, y/H, o/base) */
+function datos(){return{cotas:cotas.map(q=>({ax:r5(q.a.x/W),ay:r5(q.a.y/H),bx:r5(q.b.x/W),by:r5(q.b.y/H),o:r5(q.o/base),v:q.v,u:q.u,c:q.c||PAL[0]})),aj:{mg:$('mg').value,g:S.g,t:S.t,u:S.u}};}
+const estado=()=>JSON.stringify(datos());
+function setEst(t,k){const s=$('svEst');s.textContent=t;s.className=k===1?'err':k===2?'okc':'mu';}
+function pm(t,er,ok){const m=$('pMsg');m.className=er?'err':ok?'okc':'';m.textContent=t;}
+/* error visible junto al editor y en "Mis proyectos"; si el editor está oculto, además en ventana */
+function aviso(t){setEst(t,1);pm(t,1);if($('ed').hidden)alert(t);}
+function svBtn(){const b=$('bSave');b.disabled=!USER||!src||!!subiendo;b.textContent=!proy?'💾 Guardar proyecto':fotoId?'💾 Guardar ahora':'💾 Guardar foto en el proyecto';b.title=USER?'':'Inicia sesión para guardar';}
+/* una sola operación de proyecto a la vez; traba = también congela editor y miniaturas */
+async function bloquea(traba,fn){if(ocupado)return;ocupado=1;$('file').disabled=$('bNew').disabled=true;if(traba)$('ed').inert=$('cProy').inert=true;
+ try{await fn();}finally{ocupado=0;$('file').disabled=$('bNew').disabled=false;$('ed').inert=$('cProy').inert=false;svBtn();tira();rinde();}}
+/* autoguardado: se llama desde draw(); guarda la FOTO ACTIVA tras 2 s sin cambios (ESTIMADO) y solo si algo cambió */
+function programa(){if(!proy||!fotoId||!USER||!src)return;if(estado()===ultimo)return;setEst('Cambios sin guardar…');clearTimeout(tSave);tSave=setTimeout(guarda,2000);}
+const refP=id=>DB.collection(COL).doc(id),refF=(id,f)=>refP(id).collection('fotos').doc(f);
+function tocaPR(id,c){const it=PR.find(x=>x.id===id);if(it){Object.assign(it,c);PR.sort((a,b)=>(b.act||0)-(a.act||0));rinde();if(it.compartido&&proy&&proy.id===id)snapPrograma();}}
+async function guarda(force){clearTimeout(tSave);tSave=0;const p=proy,f=fotoId;if(!p||!f||!USER||!DB)return;if(guardando){again=1;return;}
+ const e=estado();if(e===ultimo){if(force===true)setEst('Guardado ✓ '+hora(),2);return;}
+ guardando=1;setEst('Guardando…');
+ try{const d=JSON.parse(e),t=Date.now(),c={cotas:d.cotas,aj:d.aj,n:d.cotas.length,act:t},lote=DB.batch();
+  lote.update(refF(p.id,f),c);lote.update(refP(p.id),{act:t});await lote.commit();
+  if(proy===p){const it=fotos.find(x=>x.id===f);if(it)Object.assign(it,c);if(fotoId===f){ultimo=e;setEst('Guardado ✓ '+hora(),2);if($('pMsg').className==='err')pm('');}}
+  tocaPR(p.id,{act:t});
+ }catch(er){setEst('Error al guardar: '+er.message,1);}
+ guardando=0;if(again){again=0;programa();}}
+const quieto=async()=>{while(guardando)await new Promise(r=>setTimeout(r,100));};
+/* guarda lo pendiente de la foto activa; devuelve false si quedó algo sin guardar */
+async function flush(){await quieto();if(!proy||!fotoId||estado()===ultimo)return true;await guarda();await quieto();return estado()===ultimo;}
+/* antes de dejar la foto actual. forzar = confirmar aunque no haya proyecto ni cotas */
+async function salir(forzar){
+ if(src&&!fotoId){if(proy||cotas.length||forzar)return confirm('La foto actual no está guardada.\n\n¿Descartarla con sus cotas?');return true;}
+ if(await flush())return true;
+ const t=USER?'No se pudo guardar la foto actual, así que no se cambió. Revisa la conexión y pulsa “Guardar ahora”.':'Sesión cerrada: hay cambios sin guardar, así que no se cambió de foto.';
+ setEst(t,1);pm(t,1);return false;}
+function limpia(){clearTimeout(tSave);tSave=0;src=null;bmp=null;cotas=[];sel=-1;hist=[];pend=null;mode='sel';nc=0;fotoId=null;fotoUp=null;fotoPng=false;ultimo='';v0='';colSnap=0;drag=null;lupa=null;
+ $('ed').hidden=true;$('peso').textContent='';setEst('');msg('');}
+/* foto limpia: re-codificada desde el bitmap (JPG 0.92 o PNG si el original era PNG), lado largo <= CAP */
+function fotoBlob(){const k=Math.min(1,CAP/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+ const x=c.getContext('2d');if(!fotoPng){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}x.drawImage(bmp,0,0,c.width,c.height);
+ return new Promise(r=>c.toBlob(r,fotoPng?'image/png':'image/jpeg',.92));}
+function subeCloud(b,nom,folder,onp){return new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD+'/image/upload');
+ x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(Math.round(e.loaded/e.total*100));};
+ x.onload=()=>{let d=null;try{d=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300&&d&&d.secure_url)ok(d);else ko(new Error((d&&d.error&&d.error.message)||'Error de Cloudinary (status '+x.status+')'));};
+ x.onerror=()=>ko(new Error('Error de red al subir a Cloudinary.'));
+ const f=new FormData();f.append('file',b,nom);f.append('upload_preset',PRESET);f.append('folder',folder);x.send(f);});}
+/* primer guardado de la foto activa: crea el proyecto (si no hay) o agrega la foto al abierto */
+async function guardaNuevo(){await bloquea(false,async()=>{
+ let nombre=proy?proy.nombre:'';
+ if(!proy){const nom=prompt('Nombre del proyecto:','Proyecto '+new Date().toLocaleDateString('es-CO'));if(nom===null)return;nombre=nom.trim()||'Proyecto sin nombre';}
+ else if(fotos.length>=MAXF){aviso('El proyecto ya tiene '+MAXF+' fotos (límite).');return;}
+ subiendo=1;svBtn();
+ try{if(!fotoUp){setEst('Subiendo foto limpia…');const b=await fotoBlob(),d=await subeCloud(b,'base_'+stamp()+(fotoPng?'.png':'.jpg'),CARPB,p=>setEst('Subiendo foto limpia… '+p+' %'));
+   fotoUp={pid:d.public_id,url:d.secure_url,w:d.width,h:d.height,kb:Math.round(d.bytes/1024)};}
+  setEst('Guardando…');const e=estado(),dd=JSON.parse(e),t=Date.now(),
+   fd={titulo:'',foto:fotoUp,cotas:dd.cotas,aj:dd.aj,n:dd.cotas.length,orden:fotos.reduce((m,x)=>Math.max(m,x.orden||0),0)+1,creado:t,act:t},
+   rp=proy?refP(proy.id):DB.collection(COL).doc(),rf=rp.collection('fotos').doc(),lote=DB.batch();
+  lote.set(rf,fd);
+  if(proy){const c={nFotos:fotos.length+1,portada:fotos.length?fotos[0].foto:fotoUp,act:t};lote.update(rp,c);await lote.commit();tocaPR(proy.id,c);}
+  else{const doc={uid:USER.uid,nombre,creado:t,act:t,nFotos:1,portada:fotoUp,ver:2};lote.set(rp,doc);await lote.commit();proy={id:rp.id,nombre};PR.unshift(Object.assign({id:rp.id},doc));}
+  fotos.push(Object.assign({id:rf.id},fd));fotoId=rf.id;ultimo=e;
+  setEst('Guardado ✓ '+hora()+' · autoguardado activo',2);
+ }catch(er){setEst('Error: '+er.message+(fotoUp?' (la foto ya está subida; al reintentar no se vuelve a subir)':''),1);}
+ subiendo=0;});programa();}
+$('bSave').onclick=async()=>{if(!USER||!src||ocupado)return;if(proy&&fotoId)await guarda(true);else await guardaNuevo();};
+$('bNew').onclick=()=>bloquea(true,async()=>{if(!await salir(true))return;limpia();proy=null;fotos=[];pm('Listo: carga una foto para empezar un proyecto nuevo.');});
+/* baja una foto guardada y la pone en el editor; si falla, lanza error y no cambia nada */
+async function cargaFoto(it){const r=await fetch(it.foto.url,{mode:'cors'});if(!r.ok)throw new Error('No se pudo bajar la foto (status '+r.status+')');
+ const bm=await createImageBitmap(await r.blob());
+ clearTimeout(tSave);tSave=0;fotoId=null;
+ bmp=bm;W=bm.width;H=bm.height;src=document.createElement('canvas');cotas=[];sel=-1;hist=[];pend=null;mode='sel';nc=0;v0='';colSnap=0;drag=null;lupa=null;
+ const a=it.aj||{};S.g=+a.g||1;S.t=+a.t||1;S.u=a.u===undefined?'cm':a.u;$('gr').value=S.g;$('tr').value=S.t;$('mg').value=(a.mg in MG)?a.mg:'m';
+ aplicaMargen();
+ cotas=(it.cotas||[]).map(c=>({a:{x:c.ax*W,y:c.ay*H},b:{x:c.bx*W,y:c.by*H},o:c.o*base,v:c.v||'',u:c.u===undefined?'':c.u,c:c.c||PAL[0]}));
+ cotas.forEach(q=>{const cl=P=>({x:Math.min(W+M,Math.max(-M,P.x)),y:Math.min(H+M,Math.max(-M,P.y))});q.a=cl(q.a);q.b=cl(q.b);aj(q);});
+ nc=cotas.length;fotoUp=it.foto;fotoPng=/\.png$/i.test(it.foto.url);ultimo=estado();fotoId=it.id;
+ $('ed').hidden=false;msg('');ui();peso();setEst('Foto abierta · autoguardado activo',2);}
+/* tira de miniaturas */
+const tit=(x,i)=>x.titulo||'Foto '+(i+1);
+function tira(){$('cProy').hidden=!proy;if(!proy){$('tira').innerHTML='';cmpUI();return;}
+ $('pNom').textContent=proy.nombre+' · '+fotos.length+' foto'+(fotos.length===1?'':'s');
+ $('tira').innerHTML=fotos.map((x,i)=>{const id=esc(x.id),bt=(a,t,l,off)=>'<button class="b s" data-f="'+a+'" data-id="'+id+'" title="'+l+'" aria-label="'+l+'"'+(off?' disabled':'')+'>'+t+'</button>';
+  return '<div class="mi'+(x.id===fotoId?' on':'')+'"><button class="ir" data-f="ir" data-id="'+id+'"><img loading="lazy" src="'+esc(th(x.foto.url))+'" alt=""><span>'+esc(tit(x,i))+'</span></button><div class="ac">'+bt('iz','◀','Mover antes',!i)+bt('de','▶','Mover después',i===fotos.length-1)+bt('ti','✎','Título')+bt('bo','🗑','Borrar foto')+'</div></div>';}).join('');cmpUI();}
+function irFoto(id){const it=fotos.find(x=>x.id===id);if(!it||id===fotoId)return;
+ return bloquea(true,async()=>{if(!await salir(false))return;try{await cargaFoto(it);}catch(er){aviso('No se pudo abrir la foto: '+er.message);}});}
+function mueveFoto(id,d){return bloquea(false,async()=>{const i=fotos.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=fotos.length||!USER)return;
+ const L=fotos.slice();[L[i],L[j]]=[L[j],L[i]];const t=Date.now(),lote=DB.batch();
+ L.forEach((x,k)=>{if(x.orden!==k+1)lote.update(refF(proy.id,x.id),{orden:k+1});});lote.update(refP(proy.id),{portada:L[0].foto,act:t});
+ try{await lote.commit();L.forEach((x,k)=>x.orden=k+1);fotos=L;tocaPR(proy.id,{portada:L[0].foto,act:t});}catch(er){aviso('No se pudo reordenar: '+er.message);}});}
+function titFoto(id){return bloquea(false,async()=>{const i=fotos.findIndex(x=>x.id===id),it=fotos[i];if(!it||!USER)return;
+ const n=prompt('Título de la foto:',tit(it,i));if(n===null)return;const v=n.trim(),t=Date.now(),lote=DB.batch();
+ lote.update(refF(proy.id,id),{titulo:v,act:t});lote.update(refP(proy.id),{act:t});
+ try{await lote.commit();it.titulo=v;tocaPR(proy.id,{act:t});}catch(er){aviso('No se pudo cambiar el título: '+er.message);}});}
+/* manda una foto limpia a la lista local "Por borrar en Cloudinary" */
+function aBorrar(fs){const L=ld();fs.forEach(f=>{if(!f||!f.pid)return;const x=L.find(i=>i.pid===f.pid);if(x)x.est='b';else L.unshift({pid:f.pid,url:f.url,fecha:Date.now(),w:f.w,h:f.h,kb:f.kb,est:'b'});});sv(L);lista();}
+function borFoto(id){return bloquea(true,async()=>{const i=fotos.findIndex(x=>x.id===id),it=fotos[i];if(!it||!USER)return;
+ if(fotos.length<2){alert('Es la única foto del proyecto. Para quitarla usa “Borrar” en “Mis proyectos”.');return;}
+ if(!confirm('¿Borrar “'+tit(it,i)+'”?\n\nSe borran sus cotas de Firebase. La foto sigue en Cloudinary y su nombre pasa a “Por borrar en Cloudinary”.'))return;
+ clearTimeout(tSave);tSave=0;await quieto();again=0;
+ const L=fotos.filter(x=>x!==it),t=Date.now(),c={nFotos:L.length,portada:L[0].foto,act:t},lote=DB.batch();
+ lote.delete(refF(proy.id,id));lote.update(refP(proy.id),c);
+ try{await lote.commit();}catch(er){aviso('No se pudo borrar: '+er.message);programa();return;}
+ fotos=L;aBorrar([it.foto]);tocaPR(proy.id,c);pm('Foto borrada.',0,1);
+ if(fotoId===id){limpia();try{await cargaFoto(L[Math.min(i,L.length-1)]);}catch(er){aviso('No se pudo abrir la foto siguiente: '+er.message);}}
+ else programa();});}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const id=b.dataset.id,a=b.dataset.f;
+ if(a==='ir')irFoto(id);else if(a==='iz')mueveFoto(id,-1);else if(a==='de')mueveFoto(id,1);else if(a==='ti')titFoto(id);else if(a==='bo')borFoto(id);});
+/* lista de proyectos, abrir, renombrar, borrar */
+function rinde(){const a=$('pAviso');
+ if(fbErr)a.textContent=fbErr+' Puedes seguir cotando y exportando como siempre.';
+ else if(!USER)a.innerHTML='Inicia sesión para guardar y reabrir tus proyectos. <a href="login.html" style="color:var(--gold)">Iniciar sesión</a>';
+ else a.textContent=PR.length?'Cada proyecto guarda sus fotos limpias (Cloudinary) y las cotas (Firebase). El autoguardado se activa en cada foto tras su primer guardado.':'Aún no hay proyectos guardados. Carga una foto, cota y pulsa “Guardar proyecto”.';
+ $('lPr').innerHTML=PR.map(x=>{const f=x.portada||{},n=x.nFotos||0;return '<div class="fl"><img loading="lazy" src="'+esc(f.url?th(f.url):'')+'" alt=""><div class="fi"><b style="word-break:normal">'+esc(x.nombre)+(proy&&proy.id===x.id?' · abierto':'')+'</b><small>'+n+' foto'+(n===1?'':'s')+' · '+new Date(x.act||0).toLocaleString('es-CO')+'</small><div class="bt"><button class="b s" data-q="ab" data-id="'+esc(x.id)+'">Abrir</button><button class="b s" data-q="rn" data-id="'+esc(x.id)+'">Renombrar</button><button class="b s" data-q="bo" data-id="'+esc(x.id)+'">Borrar</button></div></div></div>';}).join('');}
+async function listaProy(){if(!DB||!USER){PR=[];rinde();return;}
+ try{const s=await DB.collection(COL).where('uid','==',USER.uid).get();PR=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.ver===2);PR.sort((a,b)=>(b.act||0)-(a.act||0));rinde();}
+ catch(e){pm('No se pudieron leer los proyectos: '+e.message+' (revisa las reglas de Firestore)',1);}}
+function abreProy(id){const it=PR.find(x=>x.id===id);if(!it||(proy&&proy.id===id))return;
+ return bloquea(true,async()=>{if(!await salir(false))return;
+  pm('Abriendo “'+it.nombre+'”…');
+  try{const s=await refP(id).collection('fotos').get(),L=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.foto&&x.foto.url).sort((a,b)=>(a.orden||0)-(b.orden||0));
+   if(!L.length)throw new Error('el proyecto no tiene fotos');
+   let err=null,ok=false;for(const f of L){try{await cargaFoto(f);ok=true;break;}catch(er){err=er;}}
+   if(!ok)throw err;
+   proy={id:it.id,nombre:it.nombre};fotos=L;svBtn();programa();pm('Abierto: '+it.nombre,0,1);window.scrollTo({top:0,behavior:'smooth'});
+  }catch(er){pm('No se pudo abrir el proyecto: '+er.message+' (si es un error de red/CORS, la foto no se pudo leer desde Cloudinary)',1);}});}
+function renProy(id){return bloquea(false,async()=>{const it=PR.find(x=>x.id===id);if(!it)return;const n=prompt('Nuevo nombre del proyecto:',it.nombre);if(n===null)return;const t=n.trim();if(!t)return;
+ try{const act=Date.now();await refP(id).update({nombre:t,act});if(proy&&proy.id===id)proy.nombre=t;tocaPR(id,{nombre:t,act});}
+ catch(e){pm('No se pudo renombrar: '+e.message,1);}});}
+function borProy(id){return bloquea(true,async()=>{const it=PR.find(x=>x.id===id);if(!it)return;const n=it.nFotos||0,abierto=!!(proy&&proy.id===id);
+ if(!confirm('¿Borrar el proyecto “'+it.nombre+'” ('+n+' foto'+(n===1?'':'s')+')?\n\nSe borran todas sus cotas de Firebase.'+(it.compartido?' También se revoca el enlace del cliente y se borran sus respuestas.':'')+' Las fotos siguen en Cloudinary y sus nombres pasan a “Por borrar en Cloudinary”.'))return;
+ if(abierto){clearTimeout(tSave);tSave=0;await quieto();again=0;}
+ let fs=[];
+ try{const s=await refP(id).collection('fotos').get({source:'server'}),lote=DB.batch();s.docs.forEach(d=>{fs.push(d.data().foto);lote.delete(d.ref);});lote.delete(refP(id));await cmpBorra(lote,it);await lote.commit();}
+ catch(e){pm('No se pudo borrar: '+e.message,1);if(abierto)programa();return;}
+ aBorrar(fs);PR=PR.filter(x=>x.id!==id);
+ if(abierto){proy=null;fotos=[];fotoId=null;fotoUp=null;ultimo='';setEst('El proyecto se borró; lo que ves en pantalla ya no está guardado.',1);}
+ pm('Proyecto borrado.',0,1);});}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const id=b.dataset.id,a=b.dataset.q;
+ if(a==='ab')abreProy(id);else if(a==='rn')renProy(id);else if(a==='bo')borProy(id);});
+/* ===== v1.5 · COMPARTIR EL PROYECTO CON EL CLIENTE (copia por token + respuestas) ===== */
+const COLC='acotadorCompartidos';
+let RS={},rsPid=null,tSnap=0,cmpMsg='';/* RS = respuestas del cliente por id de foto; tSnap = pausa para actualizar la copia */
+const cmpDe=()=>{const it=proy&&PR.find(x=>x.id===proy.id);return it&&it.compartido&&it.compartido.token?it.compartido:null;};
+const refC=t=>DB.collection(COLC).doc(t);
+function tokenNuevo(){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=new Uint32Array(32);crypto.getRandomValues(r);let t='';for(let i=0;i<32;i++)t+=A[r[i]%62];return t;}
+const linkDe=t=>new URL('acotador-portal.html?t='+t,location.href).href;
+/* la copia que ve el cliente: título, fotos con URL, cotas normalizadas y ajustes; "ids" lo usan las reglas */
+function snapDe(c){return{proyectoId:proy.id,uid:USER.uid,nombre:proy.nombre,visibleCliente:!!c.visible,act:Date.now(),ids:fotos.map(x=>x.id),
+ fotos:fotos.map((x,i)=>({id:x.id,titulo:tit(x,i),url:x.foto.url,w:x.foto.w||0,h:x.foto.h||0,cotas:x.cotas||[],aj:x.aj||{},orden:i+1}))};}
+function compartir(){return bloquea(true,async()=>{if(!proy||!USER||!DB||cmpDe())return;
+ if(!fotos.length){cmpMsg='⚠ El proyecto no tiene fotos guardadas.';return;}
+ if(!await flush()){cmpMsg='⚠ Hay cambios sin guardar en esta foto: guárdalos antes de compartir.';return;}
+ const tk=tokenNuevo(),c={token:tk,visible:true,creado:Date.now()};
+ try{const lote=DB.batch();lote.set(refC(tk),snapDe(c));lote.update(refP(proy.id),{compartido:c,act:Date.now()});await lote.commit();
+  const it=PR.find(x=>x.id===proy.id);if(it)it.compartido=c;RS={};rsPid=proy.id;cmpMsg='Enlace creado ✓ '+hora()+'. Cópialo y envíaselo al cliente.';
+ }catch(er){cmpMsg='⚠ No se pudo compartir: '+er.message+' (¿publicaste las reglas v2.52?)';}});}
+function pausaCmp(){return bloquea(true,async()=>{const c=cmpDe();if(!c)return;const v=!c.visible,n=Object.assign({},c,{visible:v});
+ try{const lote=DB.batch();lote.update(refC(c.token),{visibleCliente:v,act:Date.now()});lote.update(refP(proy.id),{compartido:n});await lote.commit();
+  const it=PR.find(x=>x.id===proy.id);if(it)it.compartido=n;cmpMsg=v?'Enlace reanudado ✓':'Enlace en pausa: el cliente ya no puede verlo ni responder.';
+ }catch(er){cmpMsg='⚠ No se pudo cambiar el enlace: '+er.message;}});}
+function revocaCmp(){return bloquea(true,async()=>{const c=cmpDe();if(!c)return;
+ let rs=[];try{const s=await refC(c.token).collection('respuestas').get();rs=s.docs.map(d=>({ref:d.ref,r:d.data()}));}
+ catch(er){cmpMsg='⚠ No se pudieron leer las respuestas: '+er.message;return;}
+ const ap=rs.filter(x=>x.r.aprobado).length,cm=rs.filter(x=>x.r.comentario).length;
+ if(!confirm('¿Revocar el enlace de “'+proy.nombre+'”?\n\nEl cliente dejará de verlo y se BORRAN sus respuestas: '+ap+' aprobada'+(ap===1?'':'s')+' y '+cm+' comentario'+(cm===1?'':'s')+'.\n\nSi solo quieres detener el acceso por ahora, usa “Pausar”.'))return;
+ clearTimeout(tSnap);tSnap=0;
+ try{const lote=DB.batch();rs.forEach(x=>lote.delete(x.ref));lote.delete(refC(c.token));lote.update(refP(proy.id),{compartido:null,act:Date.now()});await lote.commit();
+  const it=PR.find(x=>x.id===proy.id);if(it)it.compartido=null;RS={};cmpMsg='';pm('Enlace revocado y respuestas borradas.',0,1);
+ }catch(er){cmpMsg='⚠ No se pudo revocar: '+er.message;}});}
+/* al borrar un proyecto compartido, el mismo lote borra su copia y las respuestas (si no, el enlace seguiría vivo) */
+async function cmpBorra(lote,it){if(!it.compartido||!it.compartido.token)return;const t=it.compartido.token;clearTimeout(tSnap);tSnap=0;
+ const s=await refC(t).collection('respuestas').get();s.docs.forEach(d=>lote.delete(d.ref));lote.delete(refC(t));}
+/* "al guardar": cada cambio guardado del proyecto compartido actualiza la copia tras 1,5 s (ESTIMADO) sin cambios; se llama desde tocaPR() */
+function snapPrograma(){clearTimeout(tSnap);tSnap=setTimeout(subeSnap,1500);}
+async function subeSnap(){tSnap=0;const c=cmpDe();if(!c||!proy||!USER||!DB)return;const p=proy;
+ try{await refC(c.token).update(snapDe(c));if(proy===p){cmpMsg='Enlace actualizado ✓ '+hora();cmpUI();}}
+ catch(er){if(proy===p){cmpMsg='⚠ No se pudo actualizar la copia del cliente: '+er.message;cmpUI();}}}
+async function cargaResp(){const c=cmpDe();if(!c||!DB)return;const id=proy&&proy.id;cmpMsg='Actualizando respuestas…';cmpUI();
+ try{const s=await refC(c.token).collection('respuestas').get();if(!proy||proy.id!==id)return;RS={};s.docs.forEach(d=>{RS[d.id]=d.data();});cmpMsg='Respuestas al día ✓ '+hora();}
+ catch(er){cmpMsg='⚠ No se pudieron leer las respuestas: '+er.message;}
+ cmpUI();}
+const fechaR=f=>{try{const d=f&&f.toDate?f.toDate():new Date(f);return isNaN(d)?'':d.toLocaleString('es-CO');}catch(e){return'';}};
+/* panel "Compartido" dentro de la tarjeta del proyecto + marcas ✓/💬 en las miniaturas; se llama desde tira() */
+function cmpUI(){const box=$('cmp');document.querySelectorAll('#tira .mk').forEach(e=>e.remove());
+ if(!proy){rsPid=null;box.innerHTML='';return;}
+ const c=cmpDe();
+ if(!c){rsPid=null;box.innerHTML='<div class="bar" style="margin:0 0 8px"><button class="b" data-c="sh"'+(USER?'':' disabled')+'>🔗 Compartir proyecto</button><small>Crea un enlace para que el cliente vea todas las fotos con sus cotas'+(cmpMsg?' · '+esc(cmpMsg):'')+'</small></div>';return;}
+ if(rsPid!==proy.id){rsPid=proy.id;RS={};cargaResp();}
+ const L=fotos,ap=L.filter(x=>RS[x.id]&&RS[x.id].aprobado).length,cm=L.filter(x=>RS[x.id]&&RS[x.id].comentario).length;
+ const filas=L.map((x,i)=>{const r=RS[x.id];if(!r)return'';return '<div class="rsp"><b>'+esc(tit(x,i))+'</b> · '+(r.aprobado?'<span class="okc">✓ Aprobada</span>':'sin aprobar')+' · '+esc(r.nombre||'')+' · '+esc(fechaR(r.fecha))+(r.comentario?'<br>💬 '+esc(r.comentario):'')+'</div>';}).join('');
+ box.innerHTML='<div class="cmpb"><b>Compartido</b> · '+(c.visible?'<span class="okc">visible para el cliente</span>':'<span class="err">en pausa</span>')
+  +'<input readonly id="cmpUrl" aria-label="Enlace para el cliente" value="'+esc(linkDe(c.token))+'" onfocus="this.select()">'
+  +'<div class="bt"><button class="b s" data-c="cp">Copiar enlace</button><button class="b s" data-c="op">Abrir</button><button class="b s" data-c="ps">'+(c.visible?'⏸ Pausar':'▶ Reanudar')+'</button><button class="b s" data-c="rf">↻ Respuestas</button><button class="b s" data-c="rv">Revocar</button></div>'
+  +'<small>'+ap+' de '+L.length+' aprobadas · '+cm+' comentario'+(cm===1?'':'s')+(cmpMsg?' · '+esc(cmpMsg):'')+'</small>'+filas+'</div>';
+ L.forEach(x=>{const r=RS[x.id];if(!r)return;const b=document.querySelector('#tira .ir[data-id="'+x.id+'"]');
+  if(b){const t=(r.aprobado?'✓':'')+(r.comentario?' 💬':'');if(t.trim()){const m=document.createElement('em');m.className='mk';m.textContent=t.trim();b.appendChild(m);}}});}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const a=b.dataset.c,c=cmpDe();
+ if(a==='sh')compartir();else if(a==='ps')pausaCmp();else if(a==='rv')revocaCmp();else if(a==='rf')cargaResp();
+ else if(a==='op'&&c)window.open(linkDe(c.token),'_blank');
+ else if(a==='cp'&&c){const u=linkDe(c.token);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{cmpMsg='Enlace copiado ✓';cmpUI();}).catch(()=>{prompt('Copia el enlace:',u);});}});
+function fbInit(){try{if(typeof firebase==='undefined'||typeof firebaseConfig==='undefined')throw new Error('Firebase no cargó (revisa que firebase-config.js esté junto a este archivo y que haya conexión).');
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);DB=crearDB();AU=firebase.auth();window.auth=AU;
+  AU.onAuthStateChanged(u=>{USER=u;svBtn();if(!u)PR=[];rinde();if(u)listaProy();});
+ }catch(e){DB=null;fbErr=e.message;rinde();svBtn();}}
+fbInit();
+</script>
+</body>
+</html>

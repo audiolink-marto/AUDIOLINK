@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Audiolink — Medidas</title>
+<link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-claro.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-oscuro.svg" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="500x500" href="logo/transistor/png/audiolink-simbolo-claro-500.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="500x500" href="logo/transistor/png/audiolink-simbolo-oscuro-500.png" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- AUDIOLINK · acotador-portal.html · v1.1
+     v1.1: (a pedido) (1) MINIATURAS CON COTAS: cada miniatura de la galeria se dibuja en un lienzo pequeno con la foto y sus cotas
+     (lineas y flechas, sin texto) para anticipar lo que ya tiene puesto; grosor x3.5 (ESTIMADO) para que se vea chiquito; usa una
+     version reducida de Cloudinary (c_limit,w_360) y se cachea. (2) ENCABEZADO heredado de portal.html: logo horizontal animado
+     por tema (logo/audiolink-horizontal-oscuro|claro-animado.svg, con respaldo VU + texto si falta), interruptor ilustrado
+     (logo/toggle-tema-off|on.webp, con respaldo emoji), favicons transistor claro/oscuro, apple-touch-icon, manifest y las mismas
+     Google Fonts; mismas reglas CSS y misma llave 'audiolink_tema' (toggleTema() igual). El nombre del proyecto pasa a una linea
+     bajo el encabezado. Requiere que este archivo viva junto a la carpeta logo/. Logica de datos, reglas y respuestas: SIN CAMBIOS.
+     v1.0 (archivo nuevo):      v1.0 (archivo nuevo): visor para el CLIENTE de las fotos con cotas de un proyecto del Acotador. Sin login: entra por
+     acotador-portal.html?t=TOKEN (32 caracteres) y lee UN documento puntual, acotadorCompartidos/{token}, que es una COPIA del
+     proyecto (nunca los documentos reales); si el enlace no existe, esta en pausa o fue revocado muestra un mensaje neutro
+     (sin detalles). Galeria de miniaturas; cada foto se abre con las cotas dibujadas (solo lectura), con anterior/siguiente
+     (tambien flechas del teclado) y descarga de la imagen con cotas (JPG 0.92). Por foto el cliente puede marcar "Aprobar" y dejar
+     un comentario corto (hasta 300 caracteres, ESTIMADO) con su nombre (se recuerda en este navegador); se guarda en
+     acotadorCompartidos/{token}/respuestas/{fotoId} {aprobado, nombre, comentario, fecha}, una respuesta por foto que
+     puede corregir y reenviar. El dibujo de las cotas (geo/dib) es una COPIA del de acotador.html v1.4.1 (acordado "duplicar
+     por ahora"): si cambias el dibujo alla, cambialo aqui tambien. Lienzo de salida con tope de 3000 px (ESTIMADO) para que
+     sea ligero en celulares. Usa el firebase-config.js compartido y Firebase real (firebase.firestore(), nunca el modo
+     offline). Tema claro/oscuro (llave 'audiolink_tema'). Requiere las reglas firestore_v2_52.rules. -->
+<style>
+:root{--bg:#0b0b0d;--surf:#151517;--surf-light:#1d1d20;--brd:#2a2a2e;--gold:#c9a24b;--gold-bg:rgba(201,162,75,.12);--txt:#f0ede6;--muted:#9a978f;--ok:#4caf7d;--err:#d4574a;--T:"Playfair Display",Georgia,serif;--S:"DM Sans","Segoe UI",system-ui,sans-serif}
+:root[data-tema="light"]{--bg:#faf8f4;--surf:#fff;--surf-light:#f3f0e8;--brd:#e2ddd0;--gold:#a8823a;--gold-bg:rgba(168,130,58,.1);--txt:#2a2620;--muted:#7a756a;--ok:#3a8f63;--err:#b8453a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--S);min-height:100vh;padding:0 14px 40px}
+header,main{max-width:880px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 10px;flex-wrap:wrap}
+h1{font-family:var(--T);color:var(--gold);font-size:1.4rem;font-weight:600;word-break:break-word;margin:4px 0 12px}
+/* v1.1 — heredado de portal.html: logo animado por tema, interruptor ilustrado y respaldos */
+.brand{display:flex;align-items:center;gap:14px}
+.brand .bt-txt{font-family:var(--T);font-size:1.3rem;letter-spacing:.08em;font-weight:600;color:var(--gold)}
+.vu{display:flex;gap:3px;align-items:flex-end;height:20px}
+.vu span{width:4px;background:var(--gold);border-radius:1px;animation:vu 1.2s ease-in-out infinite;opacity:.7}
+.vu span:nth-child(1){height:40%;animation-delay:0s}.vu span:nth-child(2){height:80%;animation-delay:.15s}.vu span:nth-child(3){height:60%;animation-delay:.3s}.vu span:nth-child(4){height:100%;animation-delay:.45s}.vu span:nth-child(5){height:50%;animation-delay:.6s}
+@keyframes vu{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.logo-hd{display:none;height:60px;width:auto}
+@media (max-width:480px){.logo-hd{height:44px}}
+:root:not([data-tema="light"]) .logo-hd-oscuro{display:block}
+:root[data-tema="light"] .logo-hd-claro{display:block}
+.brand-respaldo{display:none;align-items:center;gap:14px}
+.btn-toggle{position:relative;flex:none;width:40px;height:65px;padding:0;border:none;background:none;cursor:pointer;border-radius:6px}
+.btn-toggle img{position:absolute;left:0;top:0;width:40px;height:65px;transition:opacity .2s}
+.btn-toggle img{filter:brightness(.78) sepia(.3) contrast(.96)} /* ESTIMADO: tinte tema oscuro */
+:root[data-tema="light"] .btn-toggle img{filter:sepia(.12) brightness(.97)} /* ESTIMADO: tinte tema claro */
+.btn-toggle .tg-on{opacity:0}
+:root[data-tema="light"] .btn-toggle .tg-on{opacity:1}
+:root[data-tema="light"] .btn-toggle .tg-off{opacity:0}
+.btn-toggle-ico{display:none;font-size:1rem}
+.btn-toggle.sin-toggle{width:38px;height:38px;border:1px solid var(--brd);color:var(--muted)}
+.btn-toggle.sin-toggle img{display:none}
+.btn-toggle.sin-toggle .btn-toggle-ico{display:block}
+.btn-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.brand-logo.sin-oscuro .logo-hd-oscuro,.brand-logo.sin-claro .logo-hd-claro{display:none!important}
+:root:not([data-tema="light"]) .brand-logo.sin-oscuro .brand-respaldo{display:flex}
+:root[data-tema="light"] .brand-logo.sin-claro .brand-respaldo{display:flex}
+h2{font-family:var(--T);color:var(--gold);font-size:1.05rem;font-weight:600;margin-bottom:10px;word-break:break-word}
+.card{background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:14px;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar[hidden],[hidden]{display:none!important}
+.b{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:.9rem;cursor:pointer}
+.b:hover:not(:disabled){border-color:var(--gold)}
+.b:disabled{opacity:.4;cursor:default}
+.b.g{background:var(--gold);color:#16130b;border-color:var(--gold);font-weight:600}
+.b.s{min-height:36px;padding:0 10px;font-size:.8rem}
+input[type=text],textarea{width:100%;min-height:44px;padding:10px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.mu,small{color:var(--muted);font-size:.8rem}
+.err{color:var(--err)}.okc{color:var(--ok)}
+.wrap{background:#000;border-radius:8px;overflow:hidden;text-align:center}
+canvas{max-width:100%;max-height:72vh;display:block;margin:0 auto}
+.al-chk{appearance:none;-webkit-appearance:none;width:44px;height:26px;padding:0;border-radius:13px;background:var(--surf-light);border:1px solid var(--brd);position:relative;cursor:pointer;flex:none}
+.al-chk::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.15s}
+.al-chk:checked{background:var(--gold-bg);border-color:var(--gold)}
+.al-chk:checked::before{left:21px;background:var(--gold)}
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.gi{position:relative;border:2px solid var(--brd);border-radius:10px;background:var(--surf-light);padding:4px;cursor:pointer;text-align:left;color:var(--txt);font:inherit}
+.gi.on{border-color:var(--gold)}
+.gi canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:6px;background:var(--surf)}
+.gi span{display:block;font-size:.78rem;padding:4px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gi em{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);color:#fff;border-radius:10px;padding:1px 7px;font-size:.78rem;font-style:normal}
+.nav{justify-content:space-between}
+#cnt{color:var(--muted);font-size:.85rem}
+#rm{margin-top:8px;font-size:.85rem;word-break:break-word}
+.resp{margin-top:14px;display:grid;gap:10px}
+footer{max-width:880px;margin:18px auto 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand brand-logo">
+    <img class="logo-hd logo-hd-oscuro" src="logo/audiolink-horizontal-oscuro-animado.svg" alt="Audiolink" onerror="this.closest('.brand-logo').classList.add('sin-oscuro')">
+    <img class="logo-hd logo-hd-claro" src="logo/audiolink-horizontal-claro-animado.svg" alt="Audiolink" onerror="this.closest('.brand-logo').classList.add('sin-claro')">
+    <div class="brand-respaldo"><div class="vu"><span></span><span></span><span></span><span></span><span></span></div><span class="bt-txt">AUDIOLINK</span></div>
+  </div>
+  <button class="btn-toggle" onclick="toggleTema()" id="btnTema" title="Cambiar tema" aria-label="Cambiar tema">
+    <img class="tg-off" src="logo/toggle-tema-off.webp" alt="" width="40" height="65" onerror="this.closest('.btn-toggle').classList.add('sin-toggle')">
+    <img class="tg-on" src="logo/toggle-tema-on.webp" alt="" width="40" height="65" onerror="this.closest('.btn-toggle').classList.add('sin-toggle')">
+    <span class="btn-toggle-ico" id="btnTemaIco">🌙</span>
+  </button>
+</header>
+<main>
+<h1 id="tit">Medidas</h1>
+<section class="card" id="est"><p class="mu">Cargando…</p></section>
+<section id="app" hidden>
+  <div class="card">
+    <p class="mu" id="info" style="margin-bottom:10px"></p>
+    <div id="gal"></div>
+  </div>
+  <div class="card" id="vis" hidden>
+    <div class="bar nav">
+      <button class="b" id="bPrev" aria-label="Foto anterior">◀ Anterior</button>
+      <span id="cnt"></span>
+      <button class="b" id="bNext" aria-label="Foto siguiente">Siguiente ▶</button>
+    </div>
+    <h2 id="ft"></h2>
+    <div class="wrap"><canvas id="cv" aria-label="Foto con cotas"></canvas></div>
+    <div class="bar" style="margin:10px 0 0"><button class="b" id="bDl">⬇ Descargar imagen</button><small id="dlm"></small></div>
+    <div class="resp">
+      <label for="nom" style="display:block">Tu nombre<input type="text" id="nom" maxlength="100" autocomplete="name" placeholder="Nombre de quien responde"></label>
+      <label><input type="checkbox" class="al-chk" id="apr"> Aprobar esta foto</label>
+      <label for="com" style="display:block">Comentario (opcional)<textarea id="com" maxlength="300" placeholder="Escribe aquí si algo no está bien o quieres aclarar algo"></textarea></label>
+      <div class="bar" style="margin:0"><button class="b g" id="env">Enviar respuesta</button><small id="cc"></small></div>
+      <div id="rm"></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><small>Audiolink</small></footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+const COLC='acotadorCompartidos',CAPV=3000,NOMKEY='acotador_portal_nombre';/* CAPV ESTIMADO */
+const $=id=>document.getElementById(id);
+const PAL=['#7cfc3a','#f5c542','#22d3ee','#ff3dcb','#ff8a1f','#4da3ff','#ffffff','#ff8fa3'];
+const MG={0:0,p:.08,m:.15,g:.25};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const thc=u=>u.replace('/upload/','/upload/c_limit,w_360,q_auto/'),MINI={w:320,h:240,g:3.5},CM={};/* MINI.g ESTIMADO: grosor de cotas en miniatura */
+const TK=(new URLSearchParams(location.search).get('t')||'');
+let DB=null,DOC=null,IDX=-1,IMG=null,CORS=true,R={},cargando=0;
+/* tema */
+(function(){let t=null;try{t=localStorage.getItem('audiolink_tema')}catch(e){}
+ if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.tema=t;})();
+function toggleTema(){const t=document.documentElement.dataset.tema==='dark'?'light':'dark';document.documentElement.dataset.tema=t;try{localStorage.setItem('audiolink_tema',t)}catch(e){}$('btnTemaIco').textContent=t==='dark'?'🌙':'☀️';}
+$('btnTemaIco').textContent=document.documentElement.dataset.tema==='dark'?'🌙':'☀️';
+/* geometría y dibujo: COPIA de acotador.html v1.4.1 (geo / dib) sin las partes de edición */
+function geo(q){const dx=q.b.x-q.a.x,dy=q.b.y-q.a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+ return{ux,uy,nx,ny,A:{x:q.a.x+nx*q.o,y:q.a.y+ny*q.o},B:{x:q.b.x+nx*q.o,y:q.b.y+ny*q.o}};}
+function dib(c,cotas,base,G,T){const lw=base*.0026*G,fs=base*.02*T;
+ cotas.forEach(q=>{const g=geo(q),sg=q.o<0?-1:1,s=lw*7;
+  c.save();c.lineCap='round';c.lineJoin='round';
+  const trz=(col,w,ct)=>{c.strokeStyle=c.fillStyle=col;c.lineWidth=w;
+   c.beginPath();
+   c.moveTo(q.a.x+g.nx*sg*lw*2,q.a.y+g.ny*sg*lw*2);c.lineTo(g.A.x+g.nx*sg*lw*4,g.A.y+g.ny*sg*lw*4);
+   c.moveTo(q.b.x+g.nx*sg*lw*2,q.b.y+g.ny*sg*lw*2);c.lineTo(g.B.x+g.nx*sg*lw*4,g.B.y+g.ny*sg*lw*4);
+   c.moveTo(g.A.x,g.A.y);c.lineTo(g.B.x,g.B.y);c.stroke();
+   [[g.A,1],[g.B,-1]].forEach(([P,d])=>{c.beginPath();c.moveTo(P.x,P.y);
+    c.lineTo(P.x+g.ux*s*d+g.nx*s*.3,P.y+g.uy*s*d+g.ny*s*.3);c.lineTo(P.x+g.ux*s*d-g.nx*s*.3,P.y+g.uy*s*d-g.ny*s*.3);c.closePath();c.fill();
+    if(ct){c.lineWidth=lw*1.6;c.stroke();}});};
+  trz('rgba(0,0,0,.8)',lw*2.6,1);trz(q.c||PAL[0],lw,0);
+  const m={x:(g.A.x+g.B.x)/2,y:(g.A.y+g.B.y)/2};let an=Math.atan2(g.uy,g.ux);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;
+  if(T<=0){c.restore();return;}const tx=(q.v?q.v+(q.u?' '+q.u:''):'?');c.translate(m.x,m.y);c.rotate(an);c.font='600 '+fs+'px "DM Sans",system-ui,sans-serif';
+  const w=c.measureText(tx).width,pd=fs*.35;c.fillStyle='rgba(0,0,0,.62)';c.fillRect(-w/2-pd,-fs/2-pd*.6,w+pd*2,fs+pd*1.2);
+  c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(tx,0,fs*.04);c.restore();});}
+/* estados */
+function nodisp(){$('app').hidden=true;$('est').hidden=false;$('est').innerHTML='<h2>Enlace no disponible</h2><p class="mu">Este enlace no existe, está en pausa o fue retirado. Pídele a quien te lo envió que lo revise.</p>';}
+const hora=()=>new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+function rm(t,er,ok){const m=$('rm');m.className=er?'err':ok?'okc':'';m.textContent=t;}
+/* galería */
+function galeria(){$('gal').innerHTML=DOC.fotos.map((f,i)=>{const r=R[f.id],mk=r?((r.aprobado?'✓':'')+(r.comentario?' 💬':'')).trim():'';
+ return '<button class="gi'+(i===IDX?' on':'')+'" data-i="'+i+'"><canvas width="'+MINI.w+'" height="'+MINI.h+'" data-m="'+i+'"></canvas><span>'+esc(f.titulo||('Foto '+(i+1)))+'</span>'+(mk?'<em>'+esc(mk)+'</em>':'')+'</button>';}).join('');DOC.fotos.forEach((f,i)=>miniDe(i));}
+/* miniatura: foto + cotas en pequeno (sin texto); la imagen reducida se pide una vez y se guarda en CM */
+function miniDe(i){const f=DOC.fotos[i],cv=document.querySelector('#gal canvas[data-m="'+i+'"]');if(!cv)return;
+ const pinta=im=>{const a=f.aj||{},p=MG[a.mg]||0,iw=im.naturalWidth,ih=im.naturalHeight,bs=Math.max(iw,ih),M=Math.round(bs*p),CW=iw+2*M,CH=ih+2*M,s=Math.min(MINI.w/CW,MINI.h/CH),c=cv.getContext('2d');
+  c.clearRect(0,0,MINI.w,MINI.h);c.save();c.translate((MINI.w-CW*s)/2,(MINI.h-CH*s)/2);c.scale(s,s);if(M>0){c.fillStyle='#fff';c.fillRect(0,0,CW,CH);}c.drawImage(im,M,M,iw,ih);c.translate(M,M);
+  dib(c,(f.cotas||[]).map(q=>({a:{x:q.ax*iw,y:q.ay*ih},b:{x:q.bx*iw,y:q.by*ih},o:q.o*bs,v:'',u:'',c:q.c||PAL[0]})),bs,(+a.g||1)*MINI.g,0);c.restore();};
+ const u=thc(f.url);if(CM[u]&&CM[u].complete&&CM[u].naturalWidth){pinta(CM[u]);return;}
+ const im=CM[u]||(CM[u]=new Image());im.onload=()=>miniDe(i);if(!im.src)im.src=u;}
+$('gal').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)abre(+b.dataset.i);});
+/* carga de la imagen: con CORS para poder descargar; si falla, se muestra igual pero sin descarga */
+function cargaImg(url){return new Promise((ok,ko)=>{const im=new Image();im.crossOrigin='anonymous';
+ im.onload=()=>{CORS=true;ok(im);};
+ im.onerror=()=>{const i2=new Image();i2.onload=()=>{CORS=false;ok(i2);};i2.onerror=()=>ko(new Error('No se pudo cargar la imagen'));i2.src=url;};im.src=url;});}
+async function abre(i){if(i<0||i>=DOC.fotos.length||cargando)return;cargando=1;const f=DOC.fotos[i];
+ $('vis').hidden=false;$('ft').textContent=f.titulo||('Foto '+(i+1));$('cnt').textContent=(i+1)+' / '+DOC.fotos.length;rm('');$('dlm').textContent='';
+ try{IMG=await cargaImg(f.url);IDX=i;pinta();}catch(e){IDX=i;IMG=null;const c=$('cv').getContext('2d');c.clearRect(0,0,$('cv').width,$('cv').height);rm('No se pudo cargar esta foto. Inténtalo de nuevo en un momento.',1);}
+ cargando=0;
+ const r=R[f.id];$('apr').checked=!!(r&&r.aprobado);$('com').value=r?(r.comentario||''):'';
+ let n='';try{n=localStorage.getItem(NOMKEY)||'';}catch(e){}$('nom').value=(r&&r.nombre)||n;cuenta();
+ $('bPrev').disabled=i===0;$('bNext').disabled=i===DOC.fotos.length-1;galeria();
+ $('vis').scrollIntoView({behavior:'smooth',block:'start'});}
+function pinta(){const f=DOC.fotos[IDX],a=f.aj||{},p=MG[a.mg]||0,iw=IMG.naturalWidth,ih=IMG.naturalHeight,cv=$('cv');
+ const k=Math.min(1,CAPV/(Math.max(iw,ih)*(1+2*p))),W=Math.round(iw*k),H=Math.round(ih*k),base=Math.max(W,H),M=Math.round(base*p),CW=W+2*M,CH=H+2*M;
+ cv.width=CW;cv.height=CH;const c=cv.getContext('2d');c.clearRect(0,0,CW,CH);if(M>0){c.fillStyle='#fff';c.fillRect(0,0,CW,CH);}c.drawImage(IMG,M,M,W,H);
+ const cotas=(f.cotas||[]).map(q=>({a:{x:q.ax*W,y:q.ay*H},b:{x:q.bx*W,y:q.by*H},o:q.o*base,v:q.v||'',u:q.u===undefined?'':q.u,c:q.c||PAL[0]}));
+ c.save();c.translate(M,M);dib(c,cotas,base,+a.g||1,+a.t||1);c.restore();
+ $('bDl').disabled=!CORS;$('dlm').textContent=CORS?'':'La descarga no está disponible en este navegador.';}
+$('bPrev').onclick=()=>abre(IDX-1);$('bNext').onclick=()=>abre(IDX+1);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowLeft')abre(IDX-1);else if(e.key==='ArrowRight')abre(IDX+1);});
+$('bDl').onclick=()=>{if(!IMG||!CORS)return;try{$('cv').toBlob(b=>{if(!b){$('dlm').textContent='No se pudo preparar la descarga.';return;}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='medidas_'+(IDX+1)+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);},'image/jpeg',.92);}
+ catch(e){$('dlm').textContent='No se pudo preparar la descarga en este navegador.';}};
+/* respuesta del cliente */
+function cuenta(){$('cc').textContent=$('com').value.length+' / 300';}
+$('com').oninput=cuenta;
+$('env').onclick=async()=>{if(IDX<0||!DB)return;const f=DOC.fotos[IDX],nombre=$('nom').value.trim().slice(0,100),com=$('com').value.trim().slice(0,300),ap=$('apr').checked;
+ if(!nombre){rm('Escribe tu nombre para enviar la respuesta.',1);$('nom').focus();return;}
+ $('env').disabled=true;rm('Enviando…');
+ try{await DB.collection(COLC).doc(TK).collection('respuestas').doc(f.id).set({aprobado:ap,nombre,comentario:com,fecha:firebase.firestore.FieldValue.serverTimestamp()});
+  R[f.id]={aprobado:ap,nombre,comentario:com};try{localStorage.setItem(NOMKEY,nombre);}catch(e){}
+  rm('Enviado ✓ '+hora()+'. Puedes corregirla y volver a enviarla.',0,1);galeria();
+ }catch(e){rm('No se pudo enviar. Puede que no haya conexión o que el enlace se haya pausado. Inténtalo de nuevo.',1);}
+ $('env').disabled=false;};
+/* inicio */
+async function init(){
+ if(!/^[A-Za-z0-9]{32}$/.test(TK)||typeof firebase==='undefined'||typeof firebaseConfig==='undefined'){nodisp();return;}
+ try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);DB=firebase.firestore();
+  const d=await DB.collection(COLC).doc(TK).get();if(!d.exists){nodisp();return;}
+  DOC=d.data();if(!DOC.visibleCliente||!Array.isArray(DOC.fotos)){nodisp();return;}
+  document.title='Medidas — '+(DOC.nombre||'');$('tit').textContent=DOC.nombre||'Medidas';
+  $('est').hidden=true;$('app').hidden=false;
+  if(!DOC.fotos.length){$('info').textContent='Este proyecto aún no tiene fotos.';return;}
+  $('info').textContent='Toca una foto para verla con sus cotas. Puedes aprobarla o dejar un comentario.';
+  galeria();
+  await Promise.all(DOC.fotos.map(f=>DB.collection(COLC).doc(TK).collection('respuestas').doc(f.id).get().then(s=>{if(s.exists)R[f.id]=s.data();}).catch(()=>{})));
+  galeria();
+ }catch(e){nodisp();}}
+init();
+</script>
+</body>
+</html>

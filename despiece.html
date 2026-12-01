@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Despiece RH</title>
+<!-- DESPIECE RH · despiece.html · v1.6
+     v1.6: CONSTRUCTOR DE MUEBLES (mesa de noche): botón nuevo "Constructor" junto a "Desde plantilla". Tarjeta con datos a un lado y dibujo en vivo al otro (cortes frontal y
+     lateral, medidas, huecos libres, avisos con aros rojos y tabla de piezas); en teléfono, mini corte frontal fijo arriba. Usa despiece-espacios.js v0.1 (caja vía
+     DespiecePlantillas.generar con descuento de grosor siempre encendido, más entrepaños y divisiones). El dibujo se recalcula 150 ms después de la última tecla y solo
+     si algo cambió. Aplicar al proyecto: mismo flujo que la plantilla (reemplazar / agregar / cancelar) y se bloquea con avisos de error. Guarda el diseño en el campo
+     nuevo "diseno" del proyecto (la plantilla sigue en "plantilla"). Sin despiece-espacios.js el botón no aparece. Puerta y cajón: no están (puerta = paso 4 del plan).
+     "Desde plantilla" no cambió, salvo que al abrirla se cierra el constructor.
+     v1.5.2: PLANTILLAS > descuento de grosor: dos selectores nuevos junto al de la tapa (aparecen solo con la casilla de descuento
+     encendida): "Base" (Entre los laterales | Bajo los laterales) y "Fondo trasero" (Embutido entre los laterales | Pegado atras,
+     cubriendo). Se guardan en plantilla.base ('entre' | 'fuera') y plantilla.fondo ('dentro' | 'fuera'); si faltan (proyectos de
+     la v1.5 y v1.5.1), se toman 'entre' y 'dentro'. Segundo dibujo en corte lateral para ver donde queda el fondo trasero. Usa
+     despiece-plantillas.js v1.2. CORRECCION: con el fondo embutido la base mide el fondo completo (antes fondo - grosor); es la unica
+     medida que cambia con los valores iniciales. Los proyectos ya guardados no se alteran. Todo lo demas: SIN CAMBIOS respecto a la v1.5.1.
+     v1.5.1: PLANTILLAS > descuento de grosor: selector nuevo "Tapa" (aparece solo con la casilla de descuento encendida):
+     "Encima de los laterales" (por defecto, igual que la v1.5) o "Entre los laterales" (la tapa pierde 2 grosores de ancho y el
+     lateral conserva el alto completo). Se guarda en plantilla.tapa ('encima' | 'entre'; si falta, 'encima'). Usa
+     despiece-plantillas.js v1.1. Base y fondo trasero: sin cambios. Todo lo demas: SIN CAMBIOS respecto a la v1.5.
+     v1.5: PLANTILLAS DE MUEBLE (primera: mesa de noche simple) con el modulo nuevo despiece-plantillas.js v1.0.
+     PROYECTO > Piezas: boton nuevo "Desde plantilla" (junto a "Agregar pieza"). Se escriben ancho, alto y fondo; la vista previa
+     muestra las piezas sin y con descuento del grosor de la lamina (casilla apagada por defecto; el grosor sale de la lamina del
+     proyecto), un esquema SVG en corte y cada pieza a escala (tocar un borde pone o quita canto; los cantos propuestos son editables).
+     Si el proyecto ya tiene piezas, pregunta cada vez: reemplazar, agregar al final o cancelar. Se guarda en el campo plantilla
+     (id, medidas, descontar, grosor); cada pieza lleva los campos nuevos rol y matRol (papel en el mueble y material: en esta
+     version todo se corta del mismo material; matRol queda listo para el segundo material). Si el modulo no carga, el boton no
+     aparece y todo funciona como en la v1.4.1. Calculo, costos, cotizacion, informes, graficas, CSV, acceso, motor, modulo visual,
+     modulo de graficas y reglas: SIN CAMBIOS.
+     v1.4.1: (1) la franja de madera de la cabecera de los informes se reemplaza por la MISMA regla de carpintero del editor
+     (clase .regla; en el papel usa siempre los tonos claros de madera, sin depender del tema). (2) Total de la cotizacion:
+     oscuro por defecto; casilla nueva "Total en bloque claro" en Datos de la cotizacion (campo cot.totalClaro, por proyecto)
+     para que la impresion salga clara y gaste menos tinta. Todo lo demas: SIN CAMBIOS respecto a la v1.4.
+     v1.4: (1) CABECERA COMUN en los cuatro informes (plano, lista, cotizacion, interno): logo horizontal claro
+     (logo/transistor/png/audiolink-horizontal-claro-500.png; si no carga, sale el nombre en texto), ciudad y telefono a la
+     izquierda; fecha, nombre de contacto, correo y (solo cotizacion) numero a la derecha; franja de madera debajo.
+     (2) AJUSTES: campo nuevo "Nombre de contacto" (el correo de contacto es el campo Correo de siempre) y bloque
+     "Condiciones de la cotizacion" (validez, pago, entrega y garantia) como valores iniciales de proyectos nuevos.
+     (3) PROYECTO > Reportes: "Datos de la cotizacion" (numero, mueble, medidas, acabado, incluye, no incluye, validez, pago,
+     entrega, tabla de piezas si/no, firma si/no, foto). Se guardan en el proyecto (campo cot). Lo vacio no sale.
+     (4) COTIZACION nueva: cabecera, mueble y cliente, foto, descripcion y ficha, incluye / no incluye, tabla de piezas
+     (opcional), valor total en bloque oscuro, condiciones, firma (opcional). Sin costos internos.
+     (5) FOTO: una por proyecto, reducida a 1600 px (ESTIMADO) y subida a Cloudinary (cloud mqwgjh3u, preset MUEBLES sin firma,
+     carpeta muebles, nombre despiece_<id del proyecto>_<fecha>). En Firestore solo se guarda el enlace y el nombre.
+     (6) DEPURADOR (solo equipo interno, no en "Ver como"): fotos cambiadas, quitadas o de proyectos borrados pasan a la lista
+     "Por borrar en Cloudinary" de ESTE navegador, solo despues de que el proyecto guarde. Duplicar un proyecto NO copia la foto.
+     Calculo, costos, plano, dibujo por pieza, graficas, CSV, acceso, motor, modulos y reglas: SIN CAMBIOS.
+     v1.3: graficas con el modulo nuevo despiece-graficas.js v1.0. RESULTADO: uso del material (total y por lamina) encima
+     del plano. COSTOS: costos por rubro y margen, debajo del resumen. INFORME INTERNO: las tres graficas. Si el modulo no
+     carga, se ve como en la v1.2. Calculo, costos, guardado, acceso, cotizacion, lista, plano, CSV, motor, modulo visual y
+     reglas: SIN CAMBIOS.
+     v1.2: dibujos interactivos con el modulo nuevo despiece-visual.js v1.0. PIEZAS: dibujo en vivo por pieza (tocar un
+     borde pone o quita canto; marca de veta o giro) y un color por tipo de pieza. RESULTADO: plano tactil (resalta las
+     copias, ficha y «Editar pieza»), corte paso a paso y pantalla completa con zoom. Si el modulo no carga, se ve como
+     en la v1.1. Reportes (PDF y CSV), calculo, costos, guardado, acceso, motor y reglas: SIN CAMBIOS.
+     v1.1: ingreso alternativo con CORREO Y CONTRASEÑA (solo cuentas que ya existen en Firebase; sin registro desde la app),
+     en la misma instancia 'despiece'. Si el correo no esta verificado: "Enviar correo de verificacion" y "Ya verifique"
+     (las reglas v2.53 exigen correo verificado). El ingreso con Google sigue igual. Calculo, costos, reportes, motor y
+     reglas: SIN CAMBIOS.
+     v1.0 (archivo nuevo, no modifica ningun otro modulo):
+     ACCESO: Google (popup) en una instancia propia de Firebase llamada 'despiece' (sesion aparte de Audiolink). Requiere
+     correo verificado y ficha activa en despiece_usuarios/{correo}, o ser equipo interno (equipoInterno). Sin modo offline.
+     DATOS: despiece_proyectos/{id} (dueno, cliente, laminas, parametros, piezas, costos, fechas) y despiece_config/{correo}
+     (valores por defecto, unidad, datos de marca). Los valores por defecto se COPIAN a cada proyecto nuevo. El resultado
+     del calculo no se guarda (el motor da siempre el mismo resultado). Autoguardado 1,5 s despues del ultimo cambio.
+     CALCULO: despiece-motor.js v1.0 (sin cambios), boton Calcular y aviso de "desactualizado". Un material en pantalla
+     (los datos quedan como lista para varios). COSTOS: lamina completa o proporcional al area neta; corte por lamina, por
+     corte o fijo; canto al metro entero (corregible); herrajes por item; mano de obra; transporte; margen sobre costo o
+     sobre venta. Pesos sin decimales, sin IVA. Las cantidades corregidas a mano se borran si cambian las piezas o la lamina.
+     REPORTES: plano de corte, lista para el almacen (PDF y CSV), cotizacion (un total unico) e informe interno. PDF con
+     "Imprimir / Guardar como PDF", sin librerias. EQUIPO INTERNO: ver como usuario (solo lectura) y administrar usuarios.
+     TEMA: llave 'despiece_tema'.
+     NECESITA: despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js (opcional, constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
+<link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-claro.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-oscuro.svg" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0d;--surf:#151517;--surf-light:#1d1d20;--brd:#2a2a2e;--gold:#c9a24b;--gold-bg:rgba(201,162,75,.12);--txt:#f0ede6;--muted:#9a978f;--ok:#4caf7d;--err:#d4574a;--wood:#8a5a32;--wood2:#b0804f;--T:"Playfair Display",Georgia,serif;--S:"DM Sans","Segoe UI",system-ui,sans-serif;--M:"JetBrains Mono",ui-monospace,monospace}
+:root[data-tema="light"]{--bg:#faf8f4;--surf:#fff;--surf-light:#f3f0e8;--brd:#e2ddd0;--gold:#8f6d28;--gold-bg:rgba(168,130,58,.12);--txt:#2a2620;--muted:#6d685e;--ok:#2f7a53;--err:#a93c30;--wood:#a9743f;--wood2:#d3a96f}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--txt);font-family:var(--S);min-height:100vh;padding:0 14px 90px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.02;z-index:50;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header,main,#banner{max-width:940px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 10px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.logo-hd{display:none;height:56px;width:auto;max-width:60vw}
+@media (max-width:480px){.logo-hd{height:40px;max-width:52vw}}
+:root:not([data-tema="light"]) .logo-hd-oscuro{display:block}
+:root[data-tema="light"] .logo-hd-claro{display:block}
+.brand-respaldo{display:none;font-family:var(--T);font-size:1.3rem;letter-spacing:.08em;color:var(--gold);font-weight:600}
+.brand.sin-oscuro .logo-hd-oscuro,.brand.sin-claro .logo-hd-claro{display:none!important}
+:root:not([data-tema="light"]) .brand.sin-oscuro .brand-respaldo{display:block}
+:root[data-tema="light"] .brand.sin-claro .brand-respaldo{display:block}
+.btn-toggle{position:relative;flex:none;width:40px;height:65px;padding:0;border:none;background:none;cursor:pointer;border-radius:6px;color:var(--txt)}
+.btn-toggle img{position:absolute;left:0;top:0;width:40px;height:65px;transition:opacity .2s;filter:brightness(.78) sepia(.3) contrast(.96)}
+:root[data-tema="light"] .btn-toggle img{filter:sepia(.12) brightness(.97)}
+.btn-toggle .tg-on{opacity:0}
+:root[data-tema="light"] .btn-toggle .tg-on{opacity:1}
+:root[data-tema="light"] .btn-toggle .tg-off{opacity:0}
+.btn-toggle-ico{display:none;font-size:1rem}
+.btn-toggle.sin-toggle{width:44px;height:44px;border:1px solid var(--brd)}
+.btn-toggle.sin-toggle img{display:none}
+.btn-toggle.sin-toggle .btn-toggle-ico{display:block}
+/* regla de carpintero bajo el encabezado */
+.regla{max-width:940px;margin:0 auto 14px;height:16px;border-radius:3px;background:repeating-linear-gradient(90deg,#3a2412 0 1px,transparent 1px 50px) left top/100% 100% no-repeat,repeating-linear-gradient(90deg,#3a2412 0 1px,transparent 1px 10px) left top/100% 7px no-repeat,linear-gradient(180deg,var(--wood2),var(--wood));opacity:.85}
+h1{font-family:var(--T);color:var(--gold);font-size:1.45rem;font-weight:600;word-break:break-word}
+h2{font-family:var(--T);color:var(--gold);font-size:1.08rem;font-weight:600;margin-bottom:10px}
+h3{font-size:.9rem;margin:14px 0 8px;color:var(--txt)}
+.card{position:relative;background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:16px 14px 14px;margin-bottom:12px;overflow:hidden;transition:border-color .2s}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:repeating-linear-gradient(94deg,var(--wood) 0 23px,var(--wood2) 23px 31px,var(--wood) 31px 57px);opacity:.75}
+.card:hover{border-color:color-mix(in srgb,var(--gold) 35%,var(--brd))}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar+*,*+.bar{margin-top:10px}
+.sp{flex:1}
+.b{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:.9rem;cursor:pointer}
+.b:hover:not(:disabled){border-color:var(--gold)}
+.b:disabled{opacity:.4;cursor:default}
+.b.g{background:var(--gold);color:#16130b;border-color:var(--gold);font-weight:700}
+:root[data-tema="light"] .b.g{color:#fff}
+.b.s{min-height:36px;padding:0 10px;font-size:.8rem}
+.b.x{color:var(--err)}
+.b.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold);font-weight:700}
+input,select,textarea{width:100%;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:16px}
+textarea{padding:10px;min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus,.b:focus-visible,.btn-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+input:disabled,select:disabled,textarea:disabled{opacity:.65}
+.f{display:block;font-size:.78rem;color:var(--muted);min-width:0}
+.f>input,.f>select,.f>textarea{margin-top:4px;color:var(--txt)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.al-chk{appearance:none;-webkit-appearance:none;width:44px;height:26px;min-height:0;padding:0;border-radius:13px;background:var(--surf-light);border:1px solid var(--brd);position:relative;cursor:pointer;flex:none}
+.al-chk::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.15s}
+.al-chk:checked{background:var(--gold-bg);border-color:var(--gold)}
+.al-chk:checked::before{left:21px;background:var(--gold)}
+.chk{display:flex;align-items:center;gap:10px;font-size:.86rem;min-height:44px}
+.mu,small{color:var(--muted);font-size:.8rem}
+.err{color:var(--err)}.okc{color:var(--ok)}
+.aviso{border:1px solid var(--gold);background:var(--gold-bg);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.86rem}
+.aviso.r{border-color:var(--err);background:rgba(212,87,74,.12)}
+.aviso ul{margin-left:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px;margin-bottom:8px}
+.tabs .b{flex:none}
+.item{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--brd)}
+.item:hover{background:var(--gold-bg)}
+.item>div:first-child{flex:1;min-width:180px}
+.item b{display:block;word-break:break-word}
+.pz{border:1px solid var(--brd);border-radius:10px;padding:10px;margin-bottom:10px;background:color-mix(in srgb,var(--surf-light) 45%,transparent)}
+.pz .top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.num{font-family:var(--M);font-size:.8rem;color:var(--gold);flex:none;min-width:30px}
+.pz .med{display:grid;grid-template-columns:1fr 1fr 84px minmax(110px,1fr);gap:8px}
+@media (max-width:600px){.pz .med{grid-template-columns:1fr 1fr}}
+.cantos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.cantos label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--brd);border-radius:8px;font-size:.78rem;cursor:pointer}
+.cantos label:has(input:checked){border-color:var(--gold);background:var(--gold-bg)}
+.cantos input{width:18px;height:18px;min-height:0;accent-color:var(--gold)}
+.hr{display:grid;grid-template-columns:1fr 80px 130px auto;gap:8px;margin-bottom:8px;align-items:end}
+@media (max-width:600px){.hr{grid-template-columns:1fr 1fr}.hr .f:first-child{grid-column:1/-1}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.kpi{border:1px solid var(--brd);border-radius:10px;padding:10px;background:var(--surf-light)}
+.kpi b{display:block;font-family:var(--M);font-size:1.25rem;color:var(--gold);word-break:break-word}
+.kpi span{font-size:.74rem;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--brd);text-align:left;vertical-align:top}
+th{font-size:.72rem;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-family:var(--M);white-space:nowrap}
+tr.tot td{font-weight:700;color:var(--gold);font-size:.98rem}
+.hoja{margin-top:14px}
+.hoja svg{display:block;width:100%;height:auto;margin-top:6px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surf);border-top:1px solid var(--brd);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+#dock>div{max-width:940px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#dock .st{flex:1;font-size:.8rem;color:var(--muted);min-width:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:var(--surf);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:.86rem;max-width:92vw}
+/* v1.2 · color por tipo de pieza y pieza marcada al llegar desde el plano */
+.num i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #4a3320;margin-right:5px;vertical-align:-1px}
+.pz{scroll-margin:12px}.pz.marcada{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+/* vista previa de reportes: siempre en papel claro */
+#rep{position:fixed;inset:0;z-index:40;overflow:auto;background:#55524d;padding:0 10px 30px}
+#repbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;max-width:816px;margin:0 auto;background:#55524d}
+#papel{max-width:816px;margin:0 auto;background:#fff;color:#1c1a17;padding:28px;border-radius:4px;--txt:#1c1a17;--muted:#5f5a51;--brd:#cfc9bc;--gold:#7a5a1c;--err:#a93c30}
+/* v1.4 · cabecera comun de los informes */
+#papel .rh{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
+#papel .rh-l{min-width:0}
+#papel .rh-l img{display:block;height:46px;width:auto;max-width:100%}
+#papel .rh-marca{display:block;font-family:var(--T);font-size:1.35rem}
+#papel .rh-l small{display:block;margin-top:4px;font-size:.8rem;color:var(--muted)}
+#papel .rh-r{text-align:right;white-space:pre-line;word-break:break-word;font-size:.8rem;color:var(--muted)}
+#papel .rh-r b{color:var(--txt)}
+#papel .regla{--wood:#a9743f;--wood2:#d3a96f;max-width:none;margin:10px 0 14px}
+#papel h2{margin:14px 0 8px}
+#papel p{margin-bottom:6px;font-size:.88rem;white-space:pre-line;word-break:break-word}
+.total{margin-top:18px;padding:14px;background:#26221b;color:#f7ecd0;-webkit-print-color-adjust:exact;print-color-adjust:exact;border:2px solid #7a5a1c;border-radius:8px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:1.2rem;font-weight:700;break-inside:avoid}
+.total.claro{background:#fff;color:#1c1a17}
+/* v1.4 · cotizacion */
+#papel .cb{break-inside:avoid}
+#papel .cot-foto{display:block;max-width:100%;max-height:85mm;object-fit:contain;margin:6px auto 10px;border-radius:4px;break-inside:avoid}
+#papel .ficha td{padding:4px 8px;border-bottom:1px solid var(--brd);font-size:.86rem}
+#papel .ficha td:first-child{color:var(--muted);width:34%}
+#papel ul{margin:0 0 6px 18px;font-size:.88rem}
+#papel .cot-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 22px}
+#papel .firma{margin-top:44px;width:60%;max-width:300px;break-inside:avoid;font-size:.88rem}
+#papel .firma i{display:block;border-top:1px solid #1c1a17;margin-bottom:4px}
+.cot-prev{display:block;max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--brd);margin:6px 0}
+/* v1.5 · plantillas */
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.pl-grid>div{border:1px solid var(--brd);border-radius:10px;padding:8px;background:color-mix(in srgb,var(--surf-light) 45%,transparent)}
+.pl-esq svg{display:block;width:100%;max-width:420px;height:auto;margin:10px auto 0}
+/* v1.6 · constructor */
+.ct-lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+.ct-fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;margin-top:10px}
+.ct-fila>b{grid-column:1/-1;font-size:.84rem;font-weight:500}
+.ct-mini{display:none}
+.ct-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ct-sv{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
+.ct-pn{fill:color-mix(in srgb,var(--wood2) 75%,var(--surf));stroke:var(--wood);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ct-fo{fill:var(--surf-light);stroke:var(--brd);stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.ct-lat{fill:color-mix(in srgb,var(--wood2) 25%,transparent);stroke:var(--brd);stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.ct-ar{fill:none;stroke:var(--err);stroke-width:2.5;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}
+.ct-dm path{stroke:var(--muted);stroke-width:1.2;fill:none;vector-effect:non-scaling-stroke}
+.ct-sv text{fill:var(--muted);font-family:var(--S)}
+.ct-sv .ct-es{fill:var(--txt);font-weight:700;opacity:.75}
+.aviso.ct-ok{border-color:var(--ok);background:transparent;color:var(--ok)}
+@media(max-width:640px){.ct-mini{display:block;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--brd);padding:4px 0;margin-bottom:10px}.ct-mini svg{display:block;height:150px;width:auto;max-width:100%;margin:0 auto}}
+@media(min-width:900px){#ct-dib{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
+@page{size:letter;margin:12mm}
+@media print{
+ body{background:#fff;padding:0;min-height:0}body::after{display:none}
+ body.con-rep>*:not(#rep){display:none!important}
+ #rep{position:static;overflow:visible;background:#fff;padding:0}
+ #repbar{display:none!important}
+ #papel{max-width:none;padding:0;border-radius:0}
+ #papel *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ tr,.hoja{break-inside:avoid}
+ .hoja svg{max-height:195mm}
+ thead{display:table-header-group}
+ .scroll{overflow:visible}
+ .pg+.pg{break-before:page}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img class="logo-hd logo-hd-oscuro" src="logo/audiolink-horizontal-oscuro-animado.svg" alt="Audiolink" onerror="this.closest('.brand').classList.add('sin-oscuro')">
+    <img class="logo-hd logo-hd-claro" src="logo/audiolink-horizontal-claro-animado.svg" alt="Audiolink" onerror="this.closest('.brand').classList.add('sin-claro')">
+    <span class="brand-respaldo">AUDIOLINK</span>
+  </div>
+  <button class="btn-toggle" id="btnTema" title="Cambiar tema" aria-label="Cambiar tema">
+    <img class="tg-off" src="logo/toggle-tema-off.webp" alt="" width="40" height="65" onerror="this.closest('.btn-toggle').classList.add('sin-toggle')">
+    <img class="tg-on" src="logo/toggle-tema-on.webp" alt="" width="40" height="65" onerror="this.closest('.btn-toggle').classList.add('sin-toggle')">
+    <span class="btn-toggle-ico" id="btnTemaIco">🌙</span>
+  </button>
+</header>
+<div class="regla" aria-hidden="true"></div>
+<div id="banner"></div>
+<main id="app"><section class="card"><p class="mu">Cargando…</p></section></main>
+<div id="dock" hidden><div><span class="st" id="dst"></span><button class="b g" id="bCalc" data-a="calc">Calcular</button></div></div>
+<div id="rep" hidden><div id="repbar"></div><div id="papel"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="despiece-motor.js"></script>
+<script src="despiece-visual.js"></script>
+<script src="despiece-graficas.js"></script>
+<script src="despiece-plantillas.js"></script>
+<script src="despiece-espacios.js"></script>
+<script>
+'use strict';
+const APPN='despiece',CP='despiece_proyectos',CU='despiece_usuarios',CC='despiece_config',TKEY='despiece_tema';
+const T_GUARDA=1500,T_ESPERA=8000;/* ms · ESTIMADO */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clon=o=>JSON.parse(JSON.stringify(o));
+const M=window.DespieceMotor;
+const V=window.DespieceVisual||null;/* sin el módulo, la app se ve estática */
+const G=window.DespieceGraficas||null;/* sin el módulo, no hay gráficas */
+const PL=window.DespiecePlantillas||null;/* v1.5 · sin el módulo, no hay plantillas */
+const ES=window.DespieceEspacios||null;/* v1.6 · sin el módulo, no hay constructor */
+
+/* ---------- estado ---------- */
+let AU=null,DB=null,YO=null;            /* YO = {correo, correoReal, nombre, staff} */
+let VER=null;                           /* ver como: {correo, nombre} (solo lectura) */
+let CFG=null;                           /* config del dueño que se está viendo */
+let LISTA=[],USUARIOS=[],VISTA='carga',TAB='material';
+let PID=null,P=null,R=null,RF='';       /* proyecto abierto, resultado y firma con que se calculó */
+let SUCIO=0,GUARDADO=0,TMR=null,COLA=Promise.resolve(),EST='',SES=0;
+let PEND=[];                            /* v1.4 · fotos dejadas de usar, a la espera de que el proyecto guarde */
+let CTX=null,CTM=null,CTR=null;         /* v1.6 · constructor abierto (borrador): {m,tapa,base,fondo,ep,dv,pregunta,fl}, temporizador y último resultado */
+let PLX=null;                           /* v1.5 · plantilla abierta (borrador): {id, m:{ancho,alto,fondo}, desc, tapa, base, fondo, cantos, pregunta} */
+const ro=()=>!!VER;
+const dueno=()=>VER?VER.correo:YO.correo;
+
+/* ---------- tema ---------- */
+(function(){let t=null;try{t=localStorage.getItem(TKEY)}catch(e){}
+ if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.tema=t;})();
+function icoTema(){$('btnTemaIco').textContent=document.documentElement.dataset.tema==='dark'?'🌙':'☀️';}
+$('btnTema').onclick=()=>{const t=document.documentElement.dataset.tema==='dark'?'light':'dark';document.documentElement.dataset.tema=t;try{localStorage.setItem(TKEY,t)}catch(e){}icoTema();};
+icoTema();
+
+let TT=null;
+function aviso(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(TT);TT=setTimeout(()=>{e.hidden=true},4200);}
+
+/* ---------- números y unidades (todo se guarda en mm) ---------- */
+const dec=(v,n)=>{const f=Math.pow(10,n);return Math.round(v*f)/f;};
+const fnum=(v,n=2)=>(v===''||v==null||!isFinite(v))?'':String(dec(+v,n)).replace('.',',');
+const unidad=()=>P&&P.unidad==='cm'?'cm':'mm';
+const aU=mm=>!mm?'':fnum(unidad()==='cm'?mm/10:mm,unidad()==='cm'?3:2);
+const verU=mm=>fnum(unidad()==='cm'?mm/10:mm,unidad()==='cm'?3:2);
+function leeNum(s){s=String(s).trim().replace(/\s/g,'').replace(',','.');const v=Number(s);return s&&isFinite(v)&&v>=0?v:0;}
+function leeMed(s){s=String(s).trim();if(unidad()==='mm'&&/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+ const v=leeNum(s);return dec(unidad()==='cm'?v*10:v,3);}
+const leePesos=s=>{const d=String(s).split(',')[0].replace(/\D/g,'');return d?Math.min(+d,1e12):0;};
+const miles=v=>Math.round(v||0).toLocaleString('es-CO');
+const pesos=v=>(v<0?'-$ ':'$ ')+miles(Math.abs(v||0));
+const m2=mm2=>fnum(mm2/1e6,3)+' m²';
+const hoy=()=>new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+
+/* ---------- modelo ---------- */
+const FAB=()=>({
+ unidad:'mm',
+ lamina:{nombre:'RH',largo:2440,ancho:1830,espesor:15,veta:'sin',precio:0},
+ parametros:{kerf:M.DEFECTOS.kerf,refilado:M.DEFECTOS.refilado,descontarCanto:false,grosorCanto:M.DEFECTOS.grosorCanto,sobranteCanto:M.DEFECTOS.sobranteCanto,sobranteMin:M.DEFECTOS.sobranteMin},
+ costos:{cobroLamina:'completa',corteModo:'lamina',precioCorteLamina:0,precioCorte:0,corteFijo:0,precioCanto:0,manoObra:0,transporte:0,margen:0,margenModo:'costo'}
+});
+const marcaBase=correo=>({nombre:'Audiolink',contacto:'',telefono:'',correo:correo||'',ciudad:'Cali'});
+function defectos(){const f=FAB(),d=(CFG&&CFG.defectos)||{};
+ return{unidad:(CFG&&CFG.unidad)||f.unidad,lamina:Object.assign(f.lamina,d.lamina),parametros:Object.assign(f.parametros,d.parametros),costos:Object.assign(f.costos,d.costos)};}
+const marca=()=>Object.assign(marcaBase(dueno()),CFG&&CFG.marca);
+/* v1.4 · condiciones de la cotizacion: valores iniciales (SUGERIDOS, sin confirmar) y datos propios de cada proyecto */
+const COND0={validez:'15 días',pago:'50 % de anticipo y saldo contra entrega',entrega:''};/* ESTIMADO */
+const condiciones=()=>Object.assign({},COND0,CFG&&CFG.condiciones);
+const condGuardadas=()=>CFG&&CFG.condiciones?{condiciones:CFG.condiciones}:{};
+const cotBase=()=>{const c=condiciones();return{numero:'',mueble:'',medidas:'',acabado:'',incluye:'',noIncluye:'',validez:c.validez,pago:c.pago,entrega:c.entrega,foto:'',fotoId:'',verTabla:false,verFirma:false,totalClaro:false};};
+const idn=()=>Math.random().toString(36).slice(2,9);
+const piezaNueva=(o)=>Object.assign({id:'p'+idn(),nombre:'',materialId:'m1',largo:0,ancho:0,cantidad:1,veta:'respetar',canto:{l1:false,l2:false,a1:false,a2:false}},o);
+function proyectoNuevo(nombre){const d=defectos();
+ return{ver:1,dueno:YO.correo,nombre,cliente:'',descripcion:'',unidad:d.unidad,laminas:[Object.assign({id:'m1'},d.lamina)],parametros:d.parametros,piezas:[piezaNueva()],
+  costos:Object.assign(d.costos,{herrajes:[],cortesManual:null,metrosManual:null,manualFirma:''}),plantilla:null,cot:cotBase()};}
+/* completa lo que falte en un proyecto leído */
+function normaliza(x){const f=FAB();
+ x.laminas=(Array.isArray(x.laminas)&&x.laminas.length?x.laminas:[{id:'m1'}]).map((l,i)=>Object.assign({},f.lamina,{id:'m'+(i+1)},l));
+ x.parametros=Object.assign(f.parametros,x.parametros);
+ x.costos=Object.assign(f.costos,{herrajes:[],cortesManual:null,metrosManual:null,manualFirma:''},x.costos);
+ x.piezas=(Array.isArray(x.piezas)?x.piezas:[]).map(p=>{const q=piezaNueva(p);q.canto=Object.assign({l1:false,l2:false,a1:false,a2:false},p.canto);return q;});
+ x.unidad=x.unidad==='cm'?'cm':'mm';x.nombre=x.nombre||'Sin nombre';x.cliente=x.cliente||'';x.descripcion=x.descripcion||'';
+ x.cot=Object.assign(cotBase(),x.cot);x.cot.verTabla=!!x.cot.verTabla;x.cot.verFirma=!!x.cot.verFirma;x.cot.totalClaro=!!x.cot.totalClaro;return x;}
+function ejemplo(){const x=proyectoNuevo('Ejemplo · Mesa de noche');x.cliente='Cliente de ejemplo';x.descripcion='Mesa de noche en RH con un cajón y un entrepaño.';
+ const pz=(nombre,largo,ancho,cantidad,c)=>piezaNueva({nombre,largo,ancho,cantidad,canto:Object.assign({l1:false,l2:false,a1:false,a2:false},c)});
+ x.piezas=[pz('Lateral',550,400,2,{l1:true}),pz('Tapa',500,420,1,{l1:true,l2:true,a1:true,a2:true}),pz('Base',470,390,1,{l1:true}),pz('Entrepaño',470,380,1,{l1:true}),
+  pz('Fondo',520,500,1,{}),pz('Frente de cajón',466,180,1,{l1:true,l2:true,a1:true,a2:true}),pz('Lateral de cajón',350,120,2,{l1:true}),pz('Frente y fondo de cajón',420,120,2,{l1:true}),pz('Piso de cajón',420,335,1,{})];
+ return x;}
+const piezasValidas=()=>P.piezas.filter(p=>p.largo||p.ancho||p.nombre.trim());
+/* firma de todo lo que cambia el plano; los precios no la afectan */
+function firma(){return JSON.stringify([P.laminas.map(l=>[l.id,l.nombre,l.largo,l.ancho,l.espesor,l.veta]),P.parametros,piezasValidas().map(p=>[p.id,p.nombre,p.materialId,p.largo,p.ancho,p.cantidad,p.veta,p.canto])]);}
+function huella(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0);}
+const vigente=()=>!!R&&RF===firma();
+const numPieza=id=>P.piezas.findIndex(p=>p.id===id)+1;
+const nomPieza=p=>p.nombre.trim()||('Pieza '+numPieza(p.id));
+
+/* ---------- costos ---------- */
+function costear(){const c=P.costos,L=P.laminas[0],t=R.totales,areaL=L.largo*L.ancho;
+ const lamCant=c.cobroLamina==='proporcional'?(areaL?t.areaPiezas/areaL:0):t.numLaminas;
+ const metrosCalc=Math.ceil(R.canto.metros-1e-9)||0;
+ const vale=c.manualFirma===huella(firma());
+ const metros=vale&&c.metrosManual!=null?c.metrosManual:metrosCalc;
+ const cortes=vale&&c.cortesManual!=null?c.cortesManual:t.numCortes;
+ const filas=[];const fila=(n,det,v)=>filas.push({nombre:n,detalle:det,valor:Math.round(v)});
+ fila('Lámina',c.cobroLamina==='proporcional'?fnum(lamCant,3)+' láminas (área neta) × '+pesos(L.precio):t.numLaminas+' × '+pesos(L.precio),lamCant*L.precio);
+ if(c.corteModo==='corte')fila('Corte',cortes+' cortes × '+pesos(c.precioCorte),cortes*c.precioCorte);
+ else if(c.corteModo==='fijo')fila('Corte','Valor fijo',c.corteFijo);
+ else fila('Corte',t.numLaminas+' láminas × '+pesos(c.precioCorteLamina),t.numLaminas*c.precioCorteLamina);
+ fila('Canto',metros+' m × '+pesos(c.precioCanto),metros*c.precioCanto);
+ const hs=c.herrajes.reduce((s,h)=>s+Math.round((h.cantidad||0)*(h.precio||0)),0);
+ fila('Herrajes',c.herrajes.length+' ítems',hs);
+ fila('Mano de obra','',c.manoObra);fila('Transporte','',c.transporte);
+ const costo=filas.reduce((s,f)=>s+f.valor,0),mg=c.margen||0;
+ const margenMal=c.margenModo==='venta'&&mg>=100;
+ const total=margenMal?null:Math.round(c.margenModo==='venta'?costo/(1-mg/100):costo*(1+mg/100));
+ return{filas,costo,total,ganancia:total===null?null:total-costo,margenMal,metros,metrosCalc,cortes,cortesCalc:t.numCortes,areaL};}
+
+/* ---------- guardado ---------- */
+function marcaCambio(){if(ro()||!P)return;SUCIO++;EST='pend';clearTimeout(TMR);TMR=setTimeout(guarda,T_GUARDA);dock();}
+function guarda(){clearTimeout(TMR);TMR=null;if(ro()||!P||SUCIO===GUARDADO)return COLA;
+ const v=SUCIO,id=PID,data=clon(P),ses=SES;data.dueno=YO.correo;
+ data.creado=P.creado||firebase.firestore.FieldValue.serverTimestamp();data.actualizado=firebase.firestore.FieldValue.serverTimestamp();
+ EST='va';dock();
+ COLA=COLA.then(()=>DB.collection(CP).doc(id).set(data)).then(()=>{vaciaPend(id,v);if(ses!==SES)return;GUARDADO=Math.max(GUARDADO,v);EST=SUCIO===GUARDADO?'ok':'pend';dock();})
+  .catch(e=>{console.error(e);if(ses!==SES)return;EST='err';dock();});
+ return COLA;}
+/* intenta dejar todo guardado; devuelve false si el usuario decide quedarse */
+async function asegura(){if(!P||ro()||SUCIO===GUARDADO)return true;
+ await Promise.race([guarda(),new Promise(r=>setTimeout(r,T_ESPERA))]);
+ if(SUCIO===GUARDADO)return true;
+ return confirm('Los últimos cambios no se pudieron guardar (revisa la conexión).\n\n¿Salir y descartarlos?');}
+function cierra(){clearTimeout(TMR);TMR=null;SES++;PID=null;P=null;R=null;RF='';SUCIO=GUARDADO=0;EST='';PEND=[];PLX=null;CTX=null;clearTimeout(CTM);}
+window.addEventListener('beforeunload',e=>{if(P&&!ro()&&SUCIO!==GUARDADO){e.preventDefault();e.returnValue='';}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)guarda();});
+
+function dock(){const d=$('dock');d.hidden=VISTA!=='proyecto';if(d.hidden)return;
+ const g=ro()?'Solo lectura':({pend:'Cambios sin guardar',va:'Guardando…',ok:'Guardado ✓',err:'⚠ Error al guardar (toca para reintentar)'}[EST]||'Guardado ✓');
+ const c=!R?'Sin calcular':vigente()?'Cálculo al día':'⚠ Cálculo desactualizado';
+ $('dst').innerHTML='<span'+(EST==='err'?' class="err" data-a="reintentar" style="cursor:pointer"':'')+'>'+g+'</span> · '+c;
+ $('bCalc').textContent=R?'Recalcular':'Calcular';}
+
+/* ---------- vistas ---------- */
+function barraNav(){if(!YO)return'';
+ return'<div class="bar" style="margin-bottom:12px"><button class="b s'+(VISTA==='lista'||VISTA==='proyecto'?' on':'')+'" data-a="ir-lista">Proyectos</button>'+
+ (ro()?'':'<button class="b s'+(VISTA==='ajustes'?' on':'')+'" data-a="ir-ajustes">Ajustes</button>')+
+ (YO.staff&&!ro()?'<button class="b s'+(VISTA==='equipo'?' on':'')+'" data-a="ir-equipo">Equipo</button>':'')+
+ '<span class="sp"></span><small>'+esc(YO.correo)+'</small><button class="b s" data-a="salir">Salir</button></div>';}
+function pinta(){
+ if(V)V.limpiar();
+ $('banner').innerHTML=VER?'<div class="aviso bar"><span class="sp">👁 Viendo como <b>'+esc(VER.nombre||VER.correo)+'</b> ('+esc(VER.correo)+') · solo lectura</span><button class="b s" data-a="ver-salir">Salir de la vista</button></div>':'';
+ const v={lista:vLista,proyecto:vProyecto,ajustes:vAjustes,equipo:vEquipo}[VISTA];
+ if(v){$('app').innerHTML=barraNav()+v();if(VISTA==='proyecto'){bloquea();montaVisual();montaPrev();montaCt();}}
+ dock();}
+function bloquea(){if(ro())$('app').querySelectorAll('[data-f],[data-edita]').forEach(e=>{e.disabled=true});}
+function pantalla(html){if(V)V.limpiar();VISTA='acceso';$('banner').innerHTML='';$('app').innerHTML=html;dock();}
+
+function vLista(){
+ const f=t=>t&&t.toDate?t.toDate().toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
+ return'<section class="card"><h2>'+(ro()?'Proyectos de '+esc(VER.nombre||VER.correo):'Mis proyectos')+'</h2>'+
+ (ro()?'':'<div class="bar" style="margin-bottom:10px"><button class="b g" data-a="nuevo">Nuevo proyecto</button><button class="b" data-a="ejemplo">Crear ejemplo</button></div>')+
+ (LISTA.length?LISTA.map(d=>'<div class="item"><div><b>'+esc(d.x.nombre)+'</b><small>'+esc([d.x.cliente,(d.x.piezas||[]).length+' tipos de pieza',f(d.x.actualizado)].filter(Boolean).join(' · '))+'</small></div><div class="bar" style="margin:0"><button class="b s g" data-a="abrir" data-id="'+esc(d.id)+'">Abrir</button>'+(ro()?'':'<button class="b s" data-a="duplicar" data-id="'+esc(d.id)+'">Duplicar</button><button class="b s x" data-a="borrar" data-id="'+esc(d.id)+'">Borrar</button>')+'</div></div>').join(''):'<p class="mu">Todavía no hay proyectos.</p>')+'</section>';}
+
+const TABS=[['material','1 · Material'],['piezas','2 · Piezas'],['resultado','3 · Resultado'],['costos','4 · Costos'],['reportes','5 · Reportes']];
+const campo=(lbl,path,tipo,val,extra)=>'<label class="f">'+lbl+'<input type="text" '+(tipo==='text'?'':'inputmode="'+(tipo==='pesos'||tipo==='int'?'numeric':'decimal')+'" ')+'data-f="'+path+'" data-t="'+tipo+'" value="'+esc(val)+'" '+(extra||'')+'></label>';
+const sel=(lbl,path,val,ops)=>'<label class="f">'+lbl+'<select data-f="'+path+'" data-t="sel">'+ops.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
+function vProyecto(){
+ return'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:10px">'+campo('Nombre del proyecto','nombre','text',P.nombre,'maxlength="100"')+campo('Cliente','cliente','text',P.cliente,'maxlength="100"')+'</div>'+
+ '<nav class="tabs">'+TABS.map(t=>'<button class="b s'+(TAB===t[0]?' on':'')+'" data-a="tab" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</nav>'+
+ '<div id="tabc">'+{material:tMaterial,piezas:tPiezas,resultado:tResultado,costos:tCostos,reportes:tReportes}[TAB]()+'</div>';}
+function tMaterial(){const l=P.laminas[0],q=P.parametros,u=unidad();
+ return'<section class="card"><h2>Lámina</h2><div class="grid">'+
+ sel('Unidad de las medidas','unidad',P.unidad,[['mm','Milímetros (mm)'],['cm','Centímetros (cm)']])+
+ campo('Nombre del material','laminas.0.nombre','text',l.nombre,'maxlength="60"')+
+ campo('Largo ('+u+')','laminas.0.largo','med',aU(l.largo))+campo('Ancho ('+u+')','laminas.0.ancho','med',aU(l.ancho))+
+ campo('Espesor (mm)','laminas.0.espesor','num',fnum(l.espesor))+
+ sel('Veta de la lámina','laminas.0.veta',l.veta,[['sin','Sin veta'],['largo','A lo largo'],['ancho','A lo ancho']])+'</div></section>'+
+ '<section class="card"><h2>Corte y canto</h2><div class="grid">'+
+ campo('Corte de sierra (mm)','parametros.kerf','num',fnum(q.kerf))+campo('Refilado por lado (mm)','parametros.refilado','num',fnum(q.refilado))+
+ campo('Sobrante de canto por lado (mm)','parametros.sobranteCanto','num',fnum(q.sobranteCanto))+campo('Sobrante útil: lado mínimo (mm)','parametros.sobranteMin','num',fnum(q.sobranteMin))+
+ campo('Grosor del canto (mm)','parametros.grosorCanto','num',fnum(q.grosorCanto))+'</div>'+
+ '<label class="chk"><input type="checkbox" class="al-chk" data-f="parametros.descontarCanto" data-t="chk"'+(q.descontarCanto?' checked':'')+'> Descontar el grosor del canto en la medida de corte</label>'+
+ '<small>Los valores iniciales de corte, refilado y canto son estimados: confírmalos con el almacén.</small></section>'+
+ (ro()?'':'<section class="card"><h2>Mis valores por defecto</h2><p class="mu">Guarda la lámina, el corte y los precios de este proyecto para los proyectos nuevos. Los proyectos ya creados no cambian.</p><div class="bar"><button class="b" data-a="defectos">Usar estos valores por defecto</button></div></section>');}
+function tPiezas(){const u=unidad();
+ return(PLX&&PL&&!ro()?tPlantilla():'')+(CTX&&ES&&PL&&!ro()?tConstructor():'')+'<section class="card"><h2>Piezas</h2><p class="mu" style="margin-bottom:10px">Medidas finales, con canto puesto. L1 y L2 son los lados que miden el largo; A1 y A2, los que miden el ancho. Con veta, «Respetar» pone el largo de la pieza en la dirección de la veta.</p>'+
+ P.piezas.map((p,i)=>'<div class="pz"><div class="top"><span class="num">'+(V?'<i style="background:'+V.color(i)+'"></i>':'')+'#'+(i+1)+'</span><input type="text" data-f="piezas.'+i+'.nombre" data-t="text" maxlength="60" placeholder="Nombre de la pieza" aria-label="Nombre de la pieza" value="'+esc(p.nombre)+'"></div><div class="med">'+
+  campo('Largo ('+u+')','piezas.'+i+'.largo','med',aU(p.largo))+campo('Ancho ('+u+')','piezas.'+i+'.ancho','med',aU(p.ancho))+campo('Cantidad','piezas.'+i+'.cantidad','int',p.cantidad||'')+
+  sel('Veta','piezas.'+i+'.veta',p.veta,[['respetar','Respetar'],['libre','Girar libre']])+'</div><div class="cantos"><small>Canto:</small>'+
+  ['l1','l2','a1','a2'].map(k=>'<label><input type="checkbox" data-f="piezas.'+i+'.canto.'+k+'" data-t="chk"'+(p.canto[k]?' checked':'')+'>'+k.toUpperCase()+'</label>').join('')+
+  '<span class="sp"></span>'+(ro()?'':'<button class="b s" data-a="pz-dup" data-i="'+i+'">Duplicar</button><button class="b s x" data-a="pz-del" data-i="'+i+'">Quitar</button>')+'</div>'+(V?'<div data-pv="'+i+'"></div>':'')+'</div>').join('')+
+ (ro()?'':'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button>'+(PL?'<button class="b" data-a="pl-abrir">Desde plantilla</button>':'')+(PL&&ES?'<button class="b" data-a="ct-abrir">Constructor</button>':'')+'</div>')+'</section>';}
+
+/* ---------- v1.5 · plantillas de mueble (despiece-plantillas.js) ---------- */
+const plGrosor=()=>(P&&P.laminas[0]&&P.laminas[0].espesor>0)?P.laminas[0].espesor:15;
+const plOp=()=>({grosor:plGrosor(),descontar:!!PLX.desc,tapa:PLX.tapa==='entre'?'entre':'encima',base:PLX.base==='fuera'?'fuera':'entre',fondo:PLX.fondo==='fuera'?'fuera':'dentro',cantos:PLX.cantos});
+function tPlantilla(){const d=PL.lista().find(x=>x.id===PLX.id),u=unidad();
+ return'<section class="card" id="pl-card"><h2>Desde plantilla · '+esc(d.nombre)+'</h2><p class="mu" style="margin-bottom:10px">'+esc(d.descripcion)+' Las medidas de partida son estimadas: cámbialas por las del mueble.</p><div class="grid">'+
+  d.medidas.map(m=>'<label class="f">'+esc(m.etiqueta)+' ('+u+')<input type="text" inputmode="decimal" data-pl="'+m.id+'" value="'+esc(aU(PLX.m[m.id]))+'"></label>').join('')+'</div>'+
+  '<label class="chk" style="margin-top:6px"><input type="checkbox" class="al-chk" data-pl-d'+(PLX.desc?' checked':'')+'> Descontar el grosor de la lámina en las uniones</label>'+
+  '<label class="f" id="pl-tapa" style="margin-top:6px;max-width:340px"'+(PLX.desc?'':' hidden')+'>Tapa<select data-pl-tapa><option value="encima"'+(PLX.tapa==='entre'?'':' selected')+'>Encima de los laterales</option><option value="entre"'+(PLX.tapa==='entre'?' selected':'')+'>Entre los laterales</option></select></label>'+
+  '<label class="f" id="pl-base" style="margin-top:6px;max-width:340px"'+(PLX.desc?'':' hidden')+'>Base<select data-pl-base><option value="entre"'+(PLX.base==='fuera'?'':' selected')+'>Entre los laterales</option><option value="fuera"'+(PLX.base==='fuera'?' selected':'')+'>Bajo los laterales</option></select></label>'+
+  '<label class="f" id="pl-fondo" style="margin-top:6px;max-width:340px"'+(PLX.desc?'':' hidden')+'>Fondo trasero<select data-pl-fondo><option value="dentro"'+(PLX.fondo==='fuera'?'':' selected')+'>Embutido entre los laterales</option><option value="fuera"'+(PLX.fondo==='fuera'?' selected':'')+'>Pegado atrás, cubriendo</option></select></label>'+
+  '<small>Grosor de la lámina del proyecto: '+fnum(plGrosor())+' mm. Apagado, las piezas salen con las medidas totales.</small>'+
+  '<div id="pl-prev"></div><div class="bar" id="pl-acc"></div></section>';}
+function renderAcc(){const e=$('pl-acc');if(!e||!PLX||!P)return;const g=PL.generar(PLX.id,PLX.m,plOp()),n=piezasValidas().length;
+ e.innerHTML=PLX.pregunta
+  ?'<span class="sp">El proyecto ya tiene '+n+(n===1?' tipo de pieza':' tipos de pieza')+'. ¿Qué hago con la plantilla?</span><button class="b g" data-a="pl-reemplazar">Reemplazar las piezas</button><button class="b" data-a="pl-agregar">Agregar al final</button><button class="b" data-a="pl-cancelar">Cancelar</button>'
+  :'<button class="b g" data-a="pl-aplicar"'+(g.ok?'':' disabled')+'>Aplicar al proyecto</button><button class="b" data-a="pl-cerrar">Cerrar</button>';}
+function dibujaPl(rol){const e=$('pl-prev'),el=e&&e.querySelector('[data-plv="'+rol+'"]');if(!V||!el||!PLX||!P)return;
+ const g=PL.generar(PLX.id,PLX.m,plOp()),i=g.piezas.findIndex(q=>q.rol===rol),q=g.piezas[i];if(!q)return;
+ try{V.pieza(el,{largo:q.largo,ancho:q.ancho,canto:q.canto,veta:q.veta,vetaLamina:P.laminas[0].veta,color:V.color(i),texto:verU(q.largo)+' × '+verU(q.ancho)+' '+unidad(),soloLectura:false},
+  lado=>{const c=Object.assign({l1:false,l2:false,a1:false,a2:false},PLX.cantos[rol]||q.canto);c[lado]=!c[lado];PLX.cantos[rol]=c;dibujaPl(rol);});}
+ catch(er){console.error(er);el.innerHTML='';}}
+function renderPrev(){const e=$('pl-prev');if(!e||!PLX||!P)return;['pl-tapa','pl-base','pl-fondo'].forEach(i=>{const x=$(i);if(x)x.hidden=!PLX.desc;});const op=plOp(),g=PL.generar(PLX.id,PLX.m,op);
+ if(!g.ok){e.innerHTML='<div class="aviso r" style="margin-top:10px">'+g.avisos.map(esc).join('<br>')+'</div>';renderAcc();return;}
+ const c=PL.comparar(PLX.id,PLX.m,{grosor:op.grosor,tapa:op.tapa,base:op.base,fondo:op.fondo}),u=unidad(),on='style="color:var(--gold);font-weight:700"',medida=x=>verU(x.largo)+' × '+verU(x.ancho);
+ e.innerHTML='<h3>Comparación del descuento de grosor ('+u+')</h3><div class="scroll"><table><thead><tr><th>Pieza</th><th class="n">Cant.</th><th class="n">Sin descuento</th><th class="n">Con descuento</th><th class="n">Cambio</th></tr></thead><tbody>'+
+  c.map(x=>{const dl=x.con.largo-x.sin.largo,da=x.con.ancho-x.sin.ancho,ig=!dl&&!da;
+   return'<tr><td>'+esc(x.nombre)+'</td><td class="n">'+x.cantidad+'</td><td class="n"'+(PLX.desc?'':' '+on)+'>'+medida(x.sin)+'</td><td class="n"'+(PLX.desc?' '+on:'')+'>'+medida(x.con)+'</td><td class="n">'+(ig?'igual':(dl?verU(dl)+' en largo':'')+(dl&&da?' · ':'')+(da?verU(da)+' en ancho':''))+'</td></tr>';}).join('')+'</tbody></table></div>'+
+  '<div class="pl-esq">'+PL.esquema(PLX.id,PLX.m,{grosor:op.grosor,descontar:PLX.desc,tapa:op.tapa,base:op.base,fondo:op.fondo,fmt:x=>verU(x)+' '+u})+(PLX.desc&&PL.esquemaLateral?PL.esquemaLateral(PLX.id,PLX.m,{grosor:op.grosor,descontar:PLX.desc,fondo:op.fondo,fmt:x=>verU(x)+' '+u}):'')+'</div>'+
+  (V?'<h3>Piezas a escala'+'</h3><small>Toca un borde para poner o quitar canto antes de aplicar. Los cantos propuestos son estimados.</small><div class="pl-grid">'+g.piezas.map(q=>'<div><b style="font-size:.84rem">'+esc(q.nombre)+(q.cantidad>1?' × '+q.cantidad:'')+'</b><div data-plv="'+q.rol+'"></div></div>').join('')+'</div>':'<small>Los cantos se ajustan después, en la lista de piezas.</small>');
+ g.piezas.forEach(q=>dibujaPl(q.rol));renderAcc();}
+function montaPrev(){if(PL&&PLX&&TAB==='piezas'&&!ro())renderPrev();}
+/* ---------- v1.6 · constructor de muebles (usa despiece-espacios.js) ---------- */
+const ctMed=s=>String(s).trim()===''?'':leeMed(s);
+function tConstructor(){return'<section class="ct" id="ct-card"><h2 style="margin:4px 0 10px">Constructor · Mesa de noche</h2><div class="ct-mini" id="ct-mini"></div><div class="ct-lay"><div id="ct-dat"></div><div class="card" id="ct-dib"></div></div><div class="bar" id="ct-acc" style="margin-bottom:12px"></div></section>';}
+function montaCt(){if(ES&&PL&&CTX&&TAB==='piezas'&&!ro()){ctDatos();CTX.fl='';ctDibujo();}}
+const ctCalc=()=>({caja:CTX.m,grosor:plGrosor(),tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:CTX.ep,divisiones:CTX.dv});
+function ctDatos(){const e=$('ct-dat');if(!e||!CTX)return;const u=unidad(),n=CTX.dv.length+1;
+ const num=(att,v,lab)=>'<label class="f">'+lab+' ('+u+')<input type="text" inputmode="decimal" '+att+' value="'+esc(aU(v))+'"></label>';
+ const sel=(att,val,ops)=>'<select '+att+'>'+ops.map(o=>'<option value="'+o[0]+'"'+(String(val)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ const epF=CTX.ep.map((x,i)=>'<div class="ct-fila"><b>Entrepaño '+(i+1)+'</b>'+num('data-ct-e="'+i+'|altura"',x.altura,'Altura desde el piso')+num('data-ct-e="'+i+'|retiro"',x.retiro,'Retiro del frente')+
+  (CTX.dv.length?'<label class="f">Espacio'+sel('data-ct-e="'+i+'|espacio"',x.espacio||'todos',[['todos','Todos']].concat(Array.from({length:n},(_,j)=>[String(j+1),'Espacio '+(j+1)])))+'</label>':'')+
+  '<button class="b" type="button" data-a="ct-ep-del" data-i="'+i+'">Quitar</button></div>').join('');
+ const dvF=CTX.dv.map((x,i)=>'<div class="ct-fila"><b>División '+(i+1)+'</b>'+num('data-ct-d="'+i+'"',x.pos,'Posición desde la izquierda')+'<button class="b" type="button" data-a="ct-dv-del" data-i="'+i+'">Quitar</button></div>').join('');
+ e.innerHTML='<section class="card"><h2>La caja</h2><div class="grid">'+[['ancho','Ancho'],['alto','Alto'],['fondo','Fondo']].map(k=>num('data-ct="'+k[0]+'"',CTX.m[k[0]],k[1])).join('')+'</div>'+
+  '<label class="f" style="margin-top:8px">Tapa'+sel('data-ct-s="tapa"',CTX.tapa,[['encima','Encima de los laterales'],['entre','Entre los laterales']])+'</label>'+
+  '<label class="f" style="margin-top:8px">Base'+sel('data-ct-s="base"',CTX.base,[['entre','Entre los laterales'],['fuera','Bajo los laterales']])+'</label>'+
+  '<label class="f" style="margin-top:8px">Fondo trasero'+sel('data-ct-s="fondo"',CTX.fondo,[['dentro','Embutido entre los laterales'],['fuera','Pegado atrás, cubriendo']])+'</label>'+
+  '<small>Grosor de la lámina del proyecto: '+fnum(plGrosor())+' mm.</small></section>'+
+  '<section class="card"><h2>Entrepaños</h2><small>La altura se mide desde el piso hasta la cara de abajo del entrepaño (estimado, por confirmar con el almacén).</small>'+epF+'<button class="b" type="button" data-a="ct-ep-add" style="margin-top:10px">+ Agregar entrepaño</button></section>'+
+  '<section class="card"><h2>Divisiones verticales</h2>'+(dvF||'<p class="mu">Sin divisiones. Agrega una para partir el interior en dos espacios.</p>')+'<button class="b" type="button" data-a="ct-dv-add" style="margin-top:10px">+ Agregar división</button></section>';}
+function ctSvgs(r,W,H,D){const mx=Math.max(W,H,D),k=mx/550,fs=Math.round(22*k*10)/10,R=v=>Math.round(v*100)/100;
+ const vb=[-90*k,-45*k,mx+180*k,H+115*k].map(R).join(' ');
+ const rect=(q,c)=>'<rect class="'+c+'" x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'"/>';
+ const cl=q=>q.rol==='fondo'?'ct-fo':(q.atras?'ct-lat':'ct-pn');
+ const tx=(x,y,s,a,ex)=>'<text x="'+R(x)+'" y="'+R(y)+'" font-size="'+fs+'" text-anchor="'+(a||'middle')+'"'+(ex||'')+'>'+esc(s)+'</text>';
+ const hd=(w,s)=>'<path d="M0 '+R(-26*k)+'V'+R(-10*k)+'M'+w+' '+R(-26*k)+'V'+R(-10*k)+'M0 '+R(-18*k)+'H'+w+'"/>'+tx(w/2,-30*k,s);
+ const vd=s=>'<path d="M'+R(-34*k)+' 0H'+R(-18*k)+'M'+R(-34*k)+' '+H+'H'+R(-18*k)+'M'+R(-26*k)+' 0V'+H+'"/><text transform="translate('+R(-38*k)+' '+R(H/2)+') rotate(-90)" font-size="'+fs+'" text-anchor="middle">'+esc(s)+'</text>';
+ const uno=(arr)=>{const v={};return arr.filter(q=>q.rol==='entrepano'&&!v[q.n]&&(v[q.n]=1));};
+ const F=r.geometria.frontal,L=r.geometria.lateral,eF=uno(F),eL=uno(L),W2=W;
+ const ar=r.avisos.filter(a=>a.marca).map(a=>{const m=a.marca,p=6*k;return'<rect class="ct-ar" x="'+R(m.x-p)+'" y="'+R(m.y-p)+'" width="'+R(m.w+2*p)+'" height="'+R(m.h+2*p)+'" rx="'+R(14*k)+'"/>';}).join('');
+ const f='<svg class="ct-sv" viewBox="'+vb+'" role="img" aria-label="Corte frontal">'+F.map(q=>rect(q,cl(q))).join('')+ar+
+  '<g class="ct-dm">'+hd(W2,verU(W2))+vd(verU(H))+eF.map(q=>'<path d="M'+W2+' '+R(q.y+q.h/2)+'h'+R(8*k)+'"/>'+tx(W2+12*k,q.y+q.h/2+fs/3,verU(H-q.y-q.h),'start')).join('')+
+  r.espacios.filter(s=>s.h>fs*1.5&&s.w>fs*2.4).map(s=>tx(s.x+s.w/2,s.y+s.h/2+fs/3,verU(s.altoLibre),'middle',' class="ct-es"')).join('')+
+  (r.columnas.length>1?r.columnas.filter(c=>c.w>0).map(c=>tx(c.x+c.w/2,H+26*k,verU(c.w))).join(''):'')+'</g></svg>';
+ const l='<svg class="ct-sv" viewBox="'+vb+'" role="img" aria-label="Corte lateral">'+L.map(q=>rect(q,cl(q))).join('')+
+  '<g class="ct-dm">'+hd(D,verU(D))+vd(verU(H))+(eL.length<=4?eL.map(q=>tx(q.x+q.w/2,q.y+q.h+fs*1.15,verU(q.w))).join(''):'')+tx(0,H+46*k,'frente','start')+tx(D,H+46*k,'atrás','end')+'</g></svg>';
+ return{f,l};}
+function ctDibujo(){clearTimeout(CTM);const dib=$('ct-dib');if(!CTX||!ES||!PL||!dib)return;const d=ctCalc(),fl=JSON.stringify(d);if(fl===CTX.fl&&dib.firstChild){renderCtAcc();return;}CTX.fl=fl;
+ const r=CTR=ES.calcular(d),u=unidad();
+ const avs=r.avisos.length?r.avisos.map(a=>'<div class="aviso'+(a.nivel==='error'?' r':'')+'" style="margin-top:8px">'+esc(a.texto)+'</div>').join(''):'<div class="aviso ct-ok" style="margin-top:8px">Todo es coherente: no hay cruces ni huecos sin altura.</div>';
+ if(!r.ok){dib.innerHTML=avs;$('ct-mini').innerHTML='';renderCtAcc();return;}
+ const s=ctSvgs(r,CTX.m.ancho,CTX.m.alto,CTX.m.fondo);
+ const cn=q=>['l1','l2','a1','a2'].filter(c=>q.canto&&q.canto[c]).map(c=>c.toUpperCase()).join(' ')||'ninguno';
+ dib.innerHTML='<div class="ct-par"><div><h3>Corte frontal</h3>'+s.f+'</div><div><h3>Corte lateral</h3>'+s.l+'</div></div><small>Las cifras dentro del mueble son el alto libre de cada hueco ('+u+').</small>'+
+  '<h3>Avisos</h3>'+avs+'<h3>Piezas que salen ('+u+')</h3><div class="scroll"><table><thead><tr><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th><th>Canto</th></tr></thead><tbody>'+
+  r.piezas.map(q=>'<tr><td>'+esc(q.nombre)+'</td><td class="n">'+q.cantidad+'</td><td class="n">'+verU(q.largo)+' × '+verU(q.ancho)+'</td><td>'+cn(q)+'</td></tr>').join('')+'</tbody></table></div>';
+ $('ct-mini').innerHTML=s.f;renderCtAcc();}
+function renderCtAcc(){const e=$('ct-acc');if(!e||!CTX)return;const n=piezasValidas().length,ok=CTR&&CTR.aplicable;
+ e.innerHTML=CTX.pregunta?'<span class="sp">El proyecto ya tiene '+n+(n===1?' tipo de pieza':' tipos de pieza')+'. ¿Qué hago con el diseño?</span><button class="b g" type="button" data-a="ct-reemplazar">Reemplazar las piezas</button><button class="b" type="button" data-a="ct-agregar">Agregar al final</button><button class="b" type="button" data-a="ct-cancelar">Cancelar</button>'
+ :'<button class="b g" type="button" data-a="ct-aplicar"'+(ok?'':' disabled')+'>Aplicar al proyecto</button><button class="b" type="button" data-a="ct-cerrar">Cerrar</button>';}
+function ctAplica(modo){if(!P||ro()||!CTX||!ES)return;const d=ctCalc(),r=ES.calcular(d);if(!r.aplicable){aviso('Corrige los avisos del dibujo antes de aplicar.');return;}
+ const nuevas=r.piezas.map(q=>piezaNueva({nombre:q.nombre,rol:q.rol,matRol:q.matRol,largo:q.largo,ancho:q.ancho,cantidad:q.cantidad,veta:q.veta,canto:Object.assign({},q.canto)}));
+ P.piezas=modo==='agregar'?piezasValidas().concat(nuevas):nuevas;
+ P.diseno={version:ES.VERSION,caja:{ancho:CTX.m.ancho,alto:CTX.m.alto,fondo:CTX.m.fondo},grosor:d.grosor,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:clon(CTX.ep),divisiones:clon(CTX.dv)};
+ CTX=null;marcaCambio();pinta();aviso('Diseño aplicado: '+nuevas.length+' tipos de pieza.');}
+function ctLee(el){const d=el.dataset;
+ if(d.ct)CTX.m[d.ct]=ctMed(el.value);
+ else if(d.ctS)CTX[d.ctS]=el.value;
+ else if(d.ctE){const a=d.ctE.split('|'),x=CTX.ep[+a[0]];if(x)x[a[1]]=a[1]==='espacio'?(el.value==='todos'?'todos':+el.value):ctMed(el.value);}
+ else if(d.ctD!==undefined){const x=CTX.dv[+d.ctD];if(x)x.pos=ctMed(el.value);}}
+const ctProg=()=>{clearTimeout(CTM);CTM=setTimeout(ctDibujo,150);};
+const CTSEL='[data-ct],[data-ct-s],[data-ct-e],[data-ct-d]';
+function plAplica(modo){if(!P||ro()||!PLX)return;const op=plOp(),g=PL.generar(PLX.id,PLX.m,op);if(!g.ok){aviso(g.avisos[0]);return;}
+ const nuevas=g.piezas.map(q=>piezaNueva({nombre:q.nombre,rol:q.rol,matRol:q.matRol,largo:q.largo,ancho:q.ancho,cantidad:q.cantidad,veta:q.veta,canto:Object.assign({},q.canto)}));
+ P.piezas=modo==='agregar'?piezasValidas().concat(nuevas):nuevas;
+ P.plantilla={id:PLX.id,version:PL.VERSION,medidas:{ancho:PLX.m.ancho,alto:PLX.m.alto,fondo:PLX.m.fondo},descontar:!!PLX.desc,tapa:op.tapa,base:op.base,fondo:op.fondo,grosor:op.grosor};
+ PLX=null;marcaCambio();pinta();aviso('Plantilla aplicada: '+nuevas.length+' tipos de pieza.');}
+
+function bloqueAvisos(){if(!R)return'';let h='';
+ if(!vigente())h+='<div class="aviso">⚠ Cambiaste datos después de calcular. Pulsa <b>Recalcular</b>.</div>';
+ if(R.errores.length)h+='<div class="aviso r"><b>Piezas con datos por corregir (no se incluyeron):</b><ul>'+R.errores.map(e=>'<li>'+esc(e.mensaje)+'</li>').join('')+'</ul></div>';
+ if(R.noCaben.length)h+='<div class="aviso r"><b>Piezas que no caben:</b><ul>'+R.noCaben.map(n=>'<li>'+esc(n.nombre)+' · '+verU(n.largoCorte)+' × '+verU(n.anchoCorte)+' '+unidad()+' · cantidad '+n.cantidad+'. '+esc(n.motivo)+'</li>').join('')+'</ul></div>';
+ return h;}
+const kpi=(v,t)=>'<div class="kpi"><b>'+v+'</b><span>'+t+'</span></div>';
+function tResultado(){
+ if(!R)return'<section class="card"><p class="mu">Pulsa <b>Calcular</b> para ver las láminas y el plano de corte.</p></section>';
+ const t=R.totales;
+ return bloqueAvisos()+'<section class="card"><h2>Resultado</h2><div class="kpis">'+kpi(t.numLaminas,'Láminas')+kpi(t.numPiezas,'Piezas acomodadas')+kpi(fnum(t.aprovechamiento,1)+' %','Aprovechamiento')+kpi(t.numCortes,'Cortes (con refilado)')+kpi(fnum(R.canto.metros,2)+' m','Canto (con sobrante)')+kpi(m2(t.areaSobrantes),'Sobrantes útiles')+'</div>'+grafica('material',R)+
+ (vigente()?(V?'<p class="mu" style="margin-top:12px">Toca una pieza para ver su ficha y sus copias.</p><div id="plano-vivo"></div>':planoFijo()):'')+'<p class="mu" style="margin-top:12px">El acomodo es una búsqueda aproximada: puede diferir del programa del almacén.</p></section>';}
+
+/* ---------- gráficas (despiece-graficas.js) ---------- */
+function grafica(tipo,datos,claro){if(!G)return'';
+ try{return G[tipo](datos,{dinero:pesos,area:m2,numero:fnum,claro:!!claro});}catch(e){console.error(e);return'';}}
+const graficasCosto=(k,claro)=>grafica('costos',k.filas,claro)+(k.margenMal?'':grafica('margen',k,claro));
+
+/* ---------- dibujos interactivos (despiece-visual.js) ---------- */
+const planoFijo=()=>R.laminas.map(h=>dibujaHoja(h)).join('');
+function dibujaPieza(i){const e=$('app').querySelector('[data-pv="'+i+'"]'),p=P&&P.piezas[i];if(!V||!e||!p)return;
+ try{V.pieza(e,{largo:p.largo,ancho:p.ancho,canto:p.canto,veta:p.veta,vetaLamina:P.laminas[0].veta,color:V.color(i),texto:(p.largo?verU(p.largo):'?')+' × '+(p.ancho?verU(p.ancho):'?')+' '+unidad(),soloLectura:ro()},lado=>tocaCanto(i,lado));}
+ catch(er){console.error(er);e.innerHTML='';}}
+function tocaCanto(i,lado){if(!P||ro()||!P.piezas[i])return;const c=P.piezas[i].canto;c[lado]=!c[lado];
+ const x=$('app').querySelector('[data-f="piezas.'+i+'.canto.'+lado+'"]');if(x)x.checked=c[lado];
+ marcaCambio();dibujaPieza(i);}
+function editaPieza(id){const i=P?P.piezas.findIndex(p=>p.id===id):-1;if(i<0)return;TAB='piezas';pinta();
+ const e=$('app').querySelectorAll('.pz')[i];if(!e)return;e.classList.add('marcada');e.scrollIntoView({block:'start'});
+ setTimeout(()=>e.classList.remove('marcada'),2600);/* ESTIMADO */}
+function montaVisual(){if(!V||!P)return;
+ if(TAB==='piezas')P.piezas.forEach((p,i)=>dibujaPieza(i));
+ const e=$('plano-vivo');if(!e)return;
+ try{V.plano(e,R,{numero:numPieza,medida:verU,unidad:unidad(),soloLectura:ro(),alEditar:editaPieza});}
+ catch(er){console.error(er);V.limpiar();e.innerHTML=planoFijo();}}
+
+/* plano SVG de una lámina (reportes, y pantalla si no carga el módulo) */
+function dibujaHoja(h){const L=h.largo,A=h.ancho,k=Math.max(L,A)/2440,fs=46*k;
+ let s='<svg viewBox="'+(-4*k)+' '+(-4*k)+' '+(L+8*k)+' '+(A+8*k)+'" role="img" aria-label="Plano de la lámina '+h.numero+'" font-family="DM Sans, Segoe UI, sans-serif">';
+ s+='<rect width="'+L+'" height="'+A+'" fill="#d9d3c7" stroke="#4a3320" stroke-width="'+5*k+'"/>';
+ h.sobrantes.filter(x=>x.aprovechable).forEach(x=>{s+='<rect x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" fill="#f4f1e9" stroke="#8d877a" stroke-width="'+2*k+'" stroke-dasharray="'+12*k+' '+8*k+'"/>';
+  const t=verU(x.w)+' × '+verU(x.h),f=Math.min(fs*.75,x.w/(t.length*.62),x.h*.5);if(f>=16*k)s+='<text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2)+'" font-size="'+f+'" fill="#6d685e" text-anchor="middle" dominant-baseline="middle">'+t+'</text>';});
+ h.piezas.forEach(p=>{s+='<rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" fill="#ecd3a8" stroke="#4a3320" stroke-width="'+3*k+'"/>';
+  const c=p.canto,lados=p.rotada?{izq:c.l1,der:c.l2,arr:c.a1,aba:c.a2}:{arr:c.l1,aba:c.l2,izq:c.a1,der:c.a2},g=7*k;
+  const li=(x1,y1,x2,y2)=>{s+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#b3261e" stroke-width="'+7*k+'"/>';};
+  if(lados.arr)li(p.x+g,p.y+g,p.x+p.w-g,p.y+g);if(lados.aba)li(p.x+g,p.y+p.h-g,p.x+p.w-g,p.y+p.h-g);
+  if(lados.izq)li(p.x+g,p.y+g,p.x+g,p.y+p.h-g);if(lados.der)li(p.x+p.w-g,p.y+g,p.x+p.w-g,p.y+p.h-g);
+  const n='#'+numPieza(p.piezaId),t1=n+' '+p.nombre,t2=verU(p.largoCorte)+' × '+verU(p.anchoCorte)+(p.rotada?' ⟳':'');
+  const cabe=(w,hh)=>Math.min(fs,w*.86/(Math.max(t1.length,t2.length)*.56),hh*.3);
+  const hor=cabe(p.w,p.h),ver=cabe(p.h,p.w),gira=ver>hor*1.15,f=Math.max(hor,ver*(gira?1:0)),cx=p.x+p.w/2,cy=p.y+p.h/2;
+  const tx=(t,dy,sz,b)=>'<text x="'+cx+'" y="'+(cy+dy)+'" font-size="'+sz+'"'+(b?' font-weight="700"':'')+' fill="#231a10" text-anchor="middle" dominant-baseline="middle">'+esc(t)+'</text>';
+  if(f>=20*k)s+='<g'+(gira?' transform="rotate(-90 '+cx+' '+cy+')"':'')+'>'+tx(t1,-f*.62,f,1)+tx(t2,f*.62,f)+'</g>';
+  else{const f2=Math.min(30*k,p.w*.8/(n.length*.6),p.h*.7);if(f2>=8*k)s+=tx(n,0,f2,1);}});
+ h.cortes.forEach(c=>{s+='<line x1="'+c.x1+'" y1="'+c.y1+'" x2="'+c.x2+'" y2="'+c.y2+'" stroke="#1d4f8c" stroke-width="'+2*k+'" stroke-dasharray="'+(c.tipo==='refilado'?5*k+' '+7*k:'none')+'"/>';});
+ h.cortes.filter(c=>c.tipo==='corte').forEach(c=>{const x=c.x1===c.x2?c.x1:c.x1+24*k,y=c.x1===c.x2?c.y1+24*k:c.y1;
+  s+='<circle cx="'+x+'" cy="'+y+'" r="'+19*k+'" fill="#1d4f8c"/><text x="'+x+'" y="'+y+'" font-size="'+22*k+'" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">'+c.orden+'</text>';});
+ s+='</svg>';
+ return'<div class="hoja"><b>Lámina '+h.numero+' de '+R.laminas.length+'</b> <small>'+esc(h.nombre)+' · '+verU(L)+' × '+verU(A)+' '+unidad()+' × '+fnum(h.espesor)+' mm · '+(h.veta==='sin'?'sin veta':'veta '+(h.veta==='largo'?'a lo largo (↔)':'a lo ancho (↕)'))+' · '+fnum(h.aprovechamiento,1)+' % aprovechado · rojo: canto · azul: cortes en orden</small>'+s+'</div>';}
+
+function tCostos(){const c=P.costos,l=P.laminas[0];
+ return'<section class="card"><h2>Lámina y corte</h2><div class="grid">'+
+ campo('Precio por lámina ($)','laminas.0.precio','pesos',miles(l.precio))+
+ sel('Cobro de la lámina','costos.cobroLamina',c.cobroLamina,[['completa','Completa'],['proporcional','Proporcional al área neta']])+
+ sel('Cobro del corte','costos.corteModo',c.corteModo,[['lamina','Por lámina'],['corte','Por corte'],['fijo','Valor fijo']])+
+ (c.corteModo==='lamina'?campo('Corte por lámina ($)','costos.precioCorteLamina','pesos',miles(c.precioCorteLamina)):c.corteModo==='corte'?campo('Precio por corte ($)','costos.precioCorte','pesos',miles(c.precioCorte))+campo('Cantidad de cortes (vacío = calculada)','costos.cortesManual','manual',manualVal('cortesManual'),vigente()?'':'disabled'):campo('Valor fijo del corte ($)','costos.corteFijo','pesos',miles(c.corteFijo)))+
+ '</div></section><section class="card"><h2>Canto</h2><div class="grid">'+campo('Precio por metro ($)','costos.precioCanto','pesos',miles(c.precioCanto))+campo('Metros a cobrar (vacío = calculados)','costos.metrosManual','manual',manualVal('metrosManual'),vigente()?'':'disabled')+'</div></section>'+
+ '<section class="card"><h2>Herrajes</h2>'+(c.herrajes.length?c.herrajes.map((h,i)=>'<div class="hr">'+campo('Ítem','costos.herrajes.'+i+'.nombre','text',h.nombre,'maxlength="60"')+campo('Cantidad','costos.herrajes.'+i+'.cantidad','num',fnum(h.cantidad))+campo('Precio unitario ($)','costos.herrajes.'+i+'.precio','pesos',miles(h.precio))+(ro()?'':'<button class="b x" data-a="hr-del" data-i="'+i+'">Quitar</button>')+'</div>').join(''):'<p class="mu">Sin herrajes.</p>')+(ro()?'':'<div class="bar"><button class="b" data-a="hr-add">Agregar herraje</button></div>')+'</section>'+
+ '<section class="card"><h2>Otros y margen</h2><div class="grid">'+campo('Mano de obra ($)','costos.manoObra','pesos',miles(c.manoObra))+campo('Transporte ($)','costos.transporte','pesos',miles(c.transporte))+
+ sel('Margen calculado sobre','costos.margenModo',c.margenModo,[['costo','El costo'],['venta','El precio de venta']])+campo('Margen (%)','costos.margen','num',fnum(c.margen))+'</div></section>'+
+ '<section class="card"><h2>Resumen</h2><div id="resumen">'+resumen()+'</div></section>';}
+function manualVal(k){const c=P.costos;return vigente()&&c.manualFirma===huella(firma())&&c[k]!=null?String(c[k]):'';}
+function tablaCostos(k){return'<table><tbody>'+k.filas.map(f=>'<tr><td>'+f.nombre+'<br><small>'+esc(f.detalle)+'</small></td><td class="n">'+pesos(f.valor)+'</td></tr>').join('')+
+ '<tr><td><b>Costo total</b></td><td class="n"><b>'+pesos(k.costo)+'</b></td></tr>'+(k.margenMal?'':'<tr><td>Ganancia<br><small>'+fnum(P.costos.margen)+' % sobre '+(P.costos.margenModo==='venta'?'la venta':'el costo')+'</small></td><td class="n">'+pesos(k.ganancia)+'</td></tr><tr class="tot"><td>Precio al cliente</td><td class="n">'+pesos(k.total)+'</td></tr>')+'</tbody></table>'+
+ (k.margenMal?'<p class="err" style="margin-top:8px">El margen sobre la venta debe ser menor de 100 %.</p>':'');}
+function resumen(){if(!vigente())return'<p class="mu">Pulsa <b>'+(R?'Recalcular':'Calcular')+'</b> para ver los valores.</p>';
+ const k=costear();return bloqueAvisos()+tablaCostos(k)+'<p class="mu" style="margin-top:8px">Calculado: '+k.cortesCalc+' cortes · '+k.metrosCalc+' m de canto.</p>'+graficasCosto(k);}
+
+function tReportes(){
+ if(!vigente())return(R?bloqueAvisos():'')+'<section class="card"><h2>Reportes</h2><p class="mu">Pulsa <b>'+(R?'Recalcular':'Calcular')+'</b> para generar los reportes.</p></section>'+cotCard();
+ const sin=!R.totales.numPiezas;
+ const b=(r,t,d,dis)=>'<div class="item"><div><b>'+t+'</b><small>'+d+'</small></div><button class="b s g" data-a="reporte" data-r="'+r+'"'+(dis?' disabled':'')+'>Ver</button></div>';
+ const incompleto=R.errores.length||R.noCaben.length||costear().margenMal;
+ return bloqueAvisos()+'<section class="card"><h2>Reportes</h2><label class="f" style="margin-bottom:12px">Descripción del trabajo (sale en la cotización)<textarea data-f="descripcion" data-t="text" maxlength="1000">'+esc(P.descripcion)+'</textarea></label>'+
+ b('plano','Plano de corte','Una lámina por página.',sin)+b('lista','Lista para el almacén','PDF y CSV.',sin)+
+ b('cotizacion','Cotización para el cliente',incompleto?'No disponible: corrige primero los avisos en rojo o el margen.':'Foto, descripción, condiciones y un total.',sin||incompleto)+
+ b('interno','Informe interno','Costos, ganancia, neto usado, desperdicio y sobrantes.',sin)+'</section>'+cotCard();}
+
+function vAjustes(){const m=marca(),cd=condiciones();
+ return'<section class="card"><h2>Datos de marca</h2><p class="mu" style="margin-bottom:10px">Salen en el encabezado de los reportes.</p><div class="grid">'+
+ [['nombre','Nombre'],['contacto','Nombre de contacto'],['telefono','Teléfono'],['correo','Correo de contacto'],['ciudad','Ciudad']].map(c=>'<label class="f">'+c[1]+'<input type="text" id="mk-'+c[0]+'" maxlength="100" value="'+esc(m[c[0]])+'"></label>').join('')+
+ '</div><div class="bar"><button class="b g" data-a="marca">Guardar datos</button></div></section>'+
+ '<section class="card"><h2>Condiciones de la cotización</h2><p class="mu" style="margin-bottom:10px">Valores iniciales para los proyectos nuevos; en cada proyecto se pueden cambiar. Lo que se deja vacío no sale en la cotización.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+
+ [['validez','Validez de la oferta',150],['pago','Forma de pago',200],['entrega','Entrega y garantía',400]].map(c=>'<label class="f">'+c[1]+'<input type="text" id="cd-'+c[0]+'" maxlength="'+c[2]+'" value="'+esc(cd[c[0]])+'"></label>').join('')+
+ '</div><div class="bar"><button class="b g" data-a="condiciones">Guardar condiciones</button></div></section>'+
+ '<section class="card"><h2>Valores por defecto</h2><p class="mu">Se cambian desde cualquier proyecto, en «1 · Material» → «Usar estos valores por defecto» (incluye los precios de la pestaña Costos).</p><div class="bar"><button class="b x" data-a="fabrica">Volver a los valores iniciales</button></div></section>'+(YO.staff&&!ro()?depuradorHtml():'');}
+function vEquipo(){
+ return'<section class="card"><h2>Agregar usuario</h2><div class="grid"><label class="f">Correo de Google<input type="email" id="u-correo" maxlength="150" autocapitalize="none"></label><label class="f">Nombre<input type="text" id="u-nombre" maxlength="100"></label></div><div class="bar"><button class="b g" data-a="u-add">Agregar</button></div></section>'+
+ '<section class="card"><h2>Usuarios del despiece</h2>'+(USUARIOS.length?USUARIOS.map((u,i)=>'<div class="item"><div><b>'+esc(u.nombre||u.id)+'</b><small>'+esc(u.id)+'</small></div><label class="chk" style="min-width:0"><input type="checkbox" class="al-chk" data-u="'+i+'"'+(u.activo?' checked':'')+'> '+(u.activo?'Activo':'Inactivo')+'</label><div class="bar" style="margin:0"><button class="b s" data-a="ver-como" data-i="'+i+'">Ver como</button><button class="b s x" data-a="u-del" data-i="'+i+'">Borrar</button></div></div>').join(''):'<p class="mu">No hay usuarios agregados.</p>')+
+ '<p class="mu" style="margin-top:10px">«Ver como» muestra sus proyectos en solo lectura. No prueba los permisos: para eso entra con su cuenta en una ventana de incógnito.</p></section>';}
+
+/* ---------- reportes ---------- */
+let REPT='',TITULO=document.title;
+function encabezado(titulo,o){o=o||{};const m=marca(),t=x=>String(x||'').trim();
+ const izq=[m.ciudad,m.telefono].map(t).filter(Boolean).join(' · ');
+ const der=['<b>'+esc(hoy())+'</b>',t(m.contacto)&&esc(m.contacto),t(m.correo)&&esc(m.correo),o.num&&'Cotización N.º '+esc(o.num)].filter(Boolean).join('\n');
+ return'<div class="rh"><div class="rh-l"><img src="logo/transistor/png/audiolink-horizontal-claro-500.png" alt="'+esc(m.nombre)+'" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b class="rh-marca" hidden>'+esc(m.nombre)+'</b>'+(izq?'<small>'+esc(izq)+'</small>':'')+'</div><div class="rh-r">'+der+'</div></div><div class="regla" aria-hidden="true"></div>'+
+ '<h1>'+titulo+'</h1><p><b>'+esc(o.nombre||P.nombre)+'</b>'+(P.cliente?'\nCliente: '+esc(P.cliente):'')+'</p>';}
+const textoCanto=c=>['l1','l2','a1','a2'].filter(k=>c[k]).map(k=>k.toUpperCase()).join(' ')||'—';
+function filasLista(){return piezasValidas().filter(p=>R.laminas.some(h=>h.piezas.some(q=>q.piezaId===p.id))).map(p=>{let q;R.laminas.some(h=>q=h.piezas.find(x=>x.piezaId===p.id));
+ return{n:numPieza(p.id),nombre:nomPieza(p),lc:q.largoCorte,ac:q.anchoCorte,l:p.largo,a:p.ancho,cant:p.cantidad,veta:p.veta==='libre'?'Libre':'Respetar',canto:p.canto};});}
+const HTML={
+ plano(){return encabezado('Plano de corte')+bloqueAvisos()+R.laminas.map(h=>'<div class="pg">'+dibujaHoja(h)+'</div>').join('');},
+ lista(){const l=P.laminas[0],u=unidad(),q=P.parametros;
+  return encabezado('Lista para el almacén')+bloqueAvisos()+'<h2>Material</h2><p>'+R.totales.numLaminas+' lámina(s) '+esc(l.nombre)+' de '+verU(l.largo)+' × '+verU(l.ancho)+' '+u+' × '+fnum(l.espesor)+' mm · '+(l.veta==='sin'?'sin veta':'veta a lo '+l.veta)+
+  '\nCanto: '+fnum(R.canto.metros,2)+' m (incluye '+fnum(q.sobranteCanto)+' mm de sobrante por lado)\nCorte de sierra considerado: '+fnum(q.kerf)+' mm · Refilado: '+fnum(q.refilado)+' mm por lado</p>'+
+  '<h2>Piezas (medidas en '+u+')</h2><div class="scroll"><table><thead><tr><th>#</th><th>Pieza</th><th class="n">Largo corte</th><th class="n">Ancho corte</th><th class="n">Cant.</th><th>Veta</th><th>Canto</th></tr></thead><tbody>'+
+  filasLista().map(f=>'<tr><td>'+f.n+'</td><td>'+esc(f.nombre)+(q.descontarCanto?'<br><small>Final: '+verU(f.l)+' × '+verU(f.a)+'</small>':'')+'</td><td class="n">'+verU(f.lc)+'</td><td class="n">'+verU(f.ac)+'</td><td class="n">'+f.cant+'</td><td>'+f.veta+'</td><td>'+textoCanto(f.canto)+'</td></tr>').join('')+
+  '</tbody></table></div><p><small>L1 y L2: lados que miden el largo. A1 y A2: lados que miden el ancho. '+(q.descontarCanto?'Las medidas de corte ya descuentan '+fnum(q.grosorCanto)+' mm de canto por lado canteado.':'Las medidas de corte son iguales a las finales.')+'</small></p>';},
+ cotizacion(){const k=costear(),u=unidad(),c=P.cot,l=P.laminas[0],m=marca(),t=x=>String(x||'').trim();
+  const lista=x=>{const a=t(x).split(/\r?\n/).map(y=>y.trim()).filter(Boolean);return a.length?'<ul>'+a.map(y=>'<li>'+esc(y)+'</li>').join('')+'</ul>':'';};
+  const filas=a=>{a=a.filter(y=>y[1]);return a.length?'<table class="ficha"><tbody>'+a.map(y=>'<tr><td>'+y[0]+'</td><td>'+esc(y[1])+'</td></tr>').join('')+'</tbody></table>':'';};
+  const material=t(l.nombre)?t(l.nombre)+(l.espesor?' · '+fnum(l.espesor)+' mm':''):'';
+  const ficha=filas([['Medidas generales',t(c.medidas)],['Acabado',t(c.acabado)],['Material',material]]),desc=t(P.descripcion);
+  const inc=lista(c.incluye),noi=lista(c.noIncluye),cond=filas([['Validez de la oferta',t(c.validez)],['Forma de pago',t(c.pago)],['Entrega y garantía',t(c.entrega)]]);
+  const tabla='<h2>Piezas (medidas en '+u+')</h2><div class="scroll"><table><thead><tr><th>Pieza</th><th class="n">Largo</th><th class="n">Ancho</th><th class="n">Cantidad</th></tr></thead><tbody>'+
+   filasLista().map(f=>'<tr><td>'+esc(f.nombre)+'</td><td class="n">'+verU(f.l)+'</td><td class="n">'+verU(f.a)+'</td><td class="n">'+f.cant+'</td></tr>').join('')+'</tbody></table></div>';
+  return encabezado('Cotización',{num:t(c.numero),nombre:t(c.mueble)||P.nombre})+
+  (c.foto?'<div class="cb"><img class="cot-foto" src="'+esc(c.foto)+'" alt="" onerror="this.remove()"></div>':'')+
+  (desc||ficha?'<div class="cb">'+(desc?'<h2>Descripción del trabajo</h2><p>'+esc(desc)+'</p>':'')+ficha+'</div>':'')+
+  (inc||noi?'<div class="cot-2">'+(inc?'<div class="cb"><h2>Incluye</h2>'+inc+'</div>':'')+(noi?'<div class="cb"><h2>No incluye</h2>'+noi+'</div>':'')+'</div>':'')+
+  (c.verTabla?tabla:'')+
+  '<div class="total'+(c.totalClaro?' claro':'')+'"><span>Valor total</span><span>'+pesos(k.total)+' COP</span></div>'+
+  (cond?'<div class="cb"><h2>Condiciones</h2>'+cond+'</div>':'')+
+  (c.verFirma?'<div class="firma"><i></i>'+(t(m.contacto)?'<b>'+esc(m.contacto)+'</b>':'')+(t(m.nombre)?'<br><small>'+esc(m.nombre)+'</small>':'')+'</div>':'');},
+ interno(){const k=costear(),t=R.totales,l=P.laminas[0],val=a=>pesos(k.areaL?a/k.areaL*l.precio:0),sob=[];
+  R.laminas.forEach(h=>h.sobrantes.filter(s=>s.aprovechable).forEach(s=>sob.push([h.numero,s])));
+  const fa=(n,a)=>'<tr><td>'+n+'</td><td class="n">'+m2(a)+'</td><td class="n">'+fnum(t.area?a/t.area*100:0,1)+' %</td><td class="n">'+val(a)+'</td></tr>';
+  return encabezado('Informe interno')+bloqueAvisos()+'<h2>Costos y precio</h2>'+tablaCostos(k)+graficasCosto(k,true)+
+  '<h2>Uso del material</h2><div class="scroll"><table><thead><tr><th></th><th class="n">Área</th><th class="n">Parte</th><th class="n">Valor de lámina</th></tr></thead><tbody>'+fa('Neto usado en piezas',t.areaPiezas)+fa('Sobrantes aprovechables',t.areaSobrantes)+fa('Desperdicio (incluye sierra y refilado)',t.areaPerdida)+fa('Total comprado ('+t.numLaminas+' láminas)',t.area)+'</tbody></table></div>'+grafica('material',R,true)+
+  '<h2>Sobrantes aprovechables</h2>'+(sob.length?'<div class="scroll"><table><thead><tr><th>Lámina</th><th class="n">Medida ('+unidad()+')</th><th class="n">Área</th></tr></thead><tbody>'+sob.map(s=>'<tr><td>'+s[0]+'</td><td class="n">'+verU(s[1].w)+' × '+verU(s[1].h)+'</td><td class="n">'+m2(s[1].w*s[1].h)+'</td></tr>').join('')+'</tbody></table></div>':'<p>No quedan sobrantes aprovechables.</p>');}
+};
+const NOMREP={plano:'Plano de corte',lista:'Lista de almacén',cotizacion:'Cotización',interno:'Informe interno'};
+function abreReporte(r){if(!vigente())return;REPT=r;$('papel').innerHTML=HTML[r]();
+ $('repbar').innerHTML='<button class="b" data-a="rep-cerrar">← Volver</button><button class="b g" data-a="rep-imprimir">Imprimir / Guardar como PDF</button>'+(r==='lista'?'<button class="b" data-a="rep-csv">Descargar CSV</button>':'');
+ $('rep').hidden=false;$('rep').scrollTop=0;document.body.classList.add('con-rep');document.body.style.overflow='hidden';document.title=NOMREP[r]+' - '+P.nombre;}
+function cierraReporte(){$('rep').hidden=true;$('papel').innerHTML='';document.body.classList.remove('con-rep');document.body.style.overflow='';document.title=TITULO;}
+const archivo=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'proyecto';
+function csv(){const l=P.laminas[0],u=unidad();
+ const cel=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"';};
+ const filas=[['#','Pieza','Largo corte ('+u+')','Ancho corte ('+u+')','Cantidad','Veta','Canto L1','Canto L2','Canto A1','Canto A2','Material','Espesor (mm)']]
+  .concat(filasLista().map(f=>[f.n,f.nombre,verU(f.lc),verU(f.ac),f.cant,f.veta].concat(['l1','l2','a1','a2'].map(k=>f.canto[k]?'Sí':'No'),[l.nombre,fnum(l.espesor)])));
+ const blob=new Blob(['﻿'+filas.map(f=>f.map(cel).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lista_'+archivo(P.nombre)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+
+/* ---------- datos ---------- */
+const msgErr=e=>e&&e.code==='permission-denied'?'Sin permiso. Revisa que las reglas v2.53 estén publicadas y que el usuario esté activo.':'No se pudo completar. Revisa la conexión.';
+async function cargaCfg(){const d=await DB.collection(CC).doc(dueno()).get();CFG=d.exists?d.data():null;}
+async function cargaLista(){const q=await DB.collection(CP).where('dueno','==',dueno()).get();
+ const ms=t=>t&&t.toMillis?t.toMillis():0;
+ LISTA=q.docs.map(d=>({id:d.id,x:d.data({serverTimestamps:'estimate'})})).sort((a,b)=>ms(b.x.actualizado)-ms(a.x.actualizado));}
+async function irLista(){await cargaLista();cierra();VISTA='lista';pinta();window.scrollTo(0,0);}
+function abre(id,data){cierra();PID=id;P=normaliza(data);TAB='material';VISTA='proyecto';pinta();window.scrollTo(0,0);}
+async function crea(x){const ref=DB.collection(CP).doc();const ts=firebase.firestore.FieldValue.serverTimestamp();
+ const data=Object.assign(clon(x),{dueno:YO.correo,creado:ts,actualizado:ts});
+ await ref.set(data);const d=await ref.get();abre(ref.id,d.data({serverTimestamps:'estimate'}));}
+async function cargaUsuarios(){const q=await DB.collection(CU).get();USUARIOS=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.nombre||a.id).localeCompare(String(b.nombre||b.id),'es'));}
+function calcular(){if(!P)return;const l=P.laminas[0];
+ if(!(l.largo>0&&l.ancho>0)){aviso('La lámina necesita largo y ancho.');return;}
+ if(!piezasValidas().length){aviso('Agrega al menos una pieza con medidas.');return;}
+ const b=$('bCalc'),ses=SES;b.disabled=true;b.textContent='Calculando…';
+ setTimeout(()=>{try{if(ses!==SES)return;
+   const pz=piezasValidas().map(p=>Object.assign(clon(p),{nombre:nomPieza(p)})),f=firma();
+   R=M.calcular({laminas:P.laminas,piezas:pz,parametros:P.parametros});RF=f;
+   const c=P.costos;if((c.cortesManual!=null||c.metrosManual!=null)&&c.manualFirma!==huella(f)){c.cortesManual=c.metrosManual=null;c.manualFirma='';marcaCambio();aviso('Se borraron las cantidades corregidas a mano porque cambiaron las piezas o la lámina.');}
+   if(TAB==='material'||TAB==='piezas')TAB='resultado';pinta();window.scrollTo(0,0);
+  }catch(e){console.error(e);aviso('No se pudo calcular. Revisa las medidas.');}
+  finally{b.disabled=false;dock();}},40);}
+
+/* ---------- v1.4 · datos de la cotización, foto y depurador ---------- */
+const CLOUD='mqwgjh3u',PRESET_FOTO='MUEBLES',CARP_FOTO='muebles',FOTO_MAX=1600/* px · ESTIMADO */,PKEY='despiece_por_borrar_v1';
+let SUBIENDO=false;
+const area=(lbl,path,val,max)=>'<label class="f">'+lbl+'<textarea data-f="'+path+'" data-t="text" maxlength="'+max+'">'+esc(val)+'</textarea></label>';
+function fotoHtml(){const c=P.cot;
+ return(c.foto?'<img class="cot-prev" src="'+esc(c.foto)+'" alt="Foto de la cotización" onerror="this.remove()">':'<p class="mu">Sin foto.</p>')+
+  (ro()?'':'<div class="bar"><button class="b s" data-a="foto-elegir" data-edita>'+(c.foto?'Cambiar foto':'Subir foto')+'</button>'+(c.foto?'<button class="b s x" data-a="foto-quitar" data-edita>Quitar foto</button>':'')+'</div><small id="cotFotoMsg"></small>');}
+function cotCard(){const c=P.cot;
+ return'<section class="card"><h2>Datos de la cotización</h2><p class="mu" style="margin-bottom:10px">Lo que se deja vacío no sale en el documento.</p><div class="grid">'+
+  campo('Número de cotización','cot.numero','text',c.numero,'maxlength="30"')+
+  '<label class="f">Nombre del mueble<input type="text" data-f="cot.mueble" data-t="text" maxlength="100" placeholder="'+esc(P.nombre)+'" value="'+esc(c.mueble)+'"></label>'+
+  campo('Medidas generales','cot.medidas','text',c.medidas,'maxlength="150"')+campo('Acabado','cot.acabado','text',c.acabado,'maxlength="150"')+'</div>'+
+  '<div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+area('Incluye (una línea por ítem)','cot.incluye',c.incluye,800)+area('No incluye (una línea por ítem)','cot.noIncluye',c.noIncluye,800)+'</div>'+
+  '<div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+campo('Validez de la oferta','cot.validez','text',c.validez,'maxlength="150"')+campo('Forma de pago','cot.pago','text',c.pago,'maxlength="200"')+campo('Entrega y garantía','cot.entrega','text',c.entrega,'maxlength="400"')+'</div>'+
+  '<label class="chk" style="margin-top:6px"><input type="checkbox" class="al-chk" data-f="cot.verTabla" data-t="chk"'+(c.verTabla?' checked':'')+'> Mostrar la tabla de piezas en la cotización</label>'+
+  '<label class="chk"><input type="checkbox" class="al-chk" data-f="cot.verFirma" data-t="chk"'+(c.verFirma?' checked':'')+'> Mostrar firma al final</label>'+
+  '<label class="chk"><input type="checkbox" class="al-chk" data-f="cot.totalClaro" data-t="chk"'+(c.totalClaro?' checked':'')+'> Total en bloque claro (gasta menos tinta al imprimir)</label>'+
+  '<div class="f" style="margin-top:6px">Foto, boceto o render (opcional)<div id="cotFoto">'+fotoHtml()+'</div></div><input type="file" id="cot-file" accept="image/*" hidden></section>';}
+function achica(file){return new Promise((ok,ko)=>{const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{try{const s=Math.min(1,FOTO_MAX/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s));
+   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+   c.toBlob(b=>{URL.revokeObjectURL(url);b?ok(b):ko(new Error('No se pudo preparar la imagen.'));},'image/jpeg',0.85);}catch(e){URL.revokeObjectURL(url);ko(e);}};
+ im.onerror=()=>{URL.revokeObjectURL(url);ko(new Error('No se pudo leer la imagen. Prueba con un JPG o PNG.'));};im.src=url;});}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());}
+function subeFoto(b,pid,onp){return new Promise((ok,ko)=>{const nom='despiece_'+pid+'_'+stamp(),x=new XMLHttpRequest();
+ x.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD+'/image/upload');
+ x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(Math.round(e.loaded/e.total*100));};
+ x.onload=()=>{let d=null;try{d=JSON.parse(x.responseText)}catch(e){}
+  if(x.status>=200&&x.status<300&&d&&d.secure_url&&d.public_id)ok(d);else ko(new Error((d&&d.error&&d.error.message)||'Error de Cloudinary (status '+x.status+')'));};
+ x.onerror=()=>ko(new Error('Error de red al subir a Cloudinary.'));
+ const f=new FormData();f.append('file',b,nom+'.jpg');f.append('upload_preset',PRESET_FOTO);f.append('folder',CARP_FOTO);f.append('public_id',nom);x.send(f);});}
+async function elegidaFoto(file){if(!P||ro()||!file||SUBIENDO)return;
+ const pid=PID,ses=SES,msg=t=>{const e=$('cotFotoMsg');if(e)e.textContent=t;};
+ if(!/^image\//.test(file.type)){aviso('Elige una imagen.');return;}
+ SUBIENDO=true;document.querySelectorAll('[data-a="foto-elegir"],[data-a="foto-quitar"]').forEach(e=>{e.disabled=true;});
+ try{msg('Preparando la imagen…');const b=await achica(file);msg('Subiendo…');const d=await subeFoto(b,pid,p=>msg('Subiendo '+p+' %'));
+  if(ses!==SES||PID!==pid){if(YO&&YO.staff&&!ro())anota({id:d.public_id,url:d.secure_url,proyecto:''});return;}
+  const ant=P.cot.fotoId?{id:P.cot.fotoId,url:P.cot.foto,proyecto:P.nombre}:null;
+  P.cot.foto=d.secure_url;P.cot.fotoId=d.public_id;marcaCambio();if(ant)encola(ant);
+  aviso('Foto subida.');
+ }catch(e){console.error(e);msg('');aviso(e.message||'No se pudo subir la foto.');}
+ finally{SUBIENDO=false;if(ses===SES){const z=$('cotFoto');if(z)z.innerHTML=fotoHtml();}}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='cot-file'){const f=e.target.files&&e.target.files[0];e.target.value='';elegidaFoto(f);}});
+/* depurador: lista local de fotos por borrar en Cloudinary (solo equipo interno) */
+const leePB=()=>{try{const a=JSON.parse(localStorage.getItem(PKEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&x.url):[];}catch(e){return[];}};
+const guardaPB=l=>{try{localStorage.setItem(PKEY,JSON.stringify(l));}catch(e){console.error(e);}};
+function anota(e){const l=leePB();if(l.some(x=>x.id===e.id))return;l.push({id:e.id,url:e.url,proyecto:e.proyecto||'',fecha:Date.now()});guardaPB(l);}
+function encola(e){if(!YO||!YO.staff||ro())return;PEND.push({id:e.id,url:e.url,proyecto:e.proyecto,pid:PID,v:SUCIO});}
+function vaciaPend(id,v){const l=PEND.filter(e=>e.pid===id&&e.v<=v);if(!l.length)return;PEND=PEND.filter(e=>!(e.pid===id&&e.v<=v));l.forEach(anota);}
+function depuradorHtml(){const l=leePB(),th=u=>String(u).replace('/upload/','/upload/c_fill,w_120,h_120,q_auto/'),f=t=>new Date(t).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'});
+ return'<section class="card" id="pbBox"><h2>Por borrar en Cloudinary</h2><p class="mu" style="margin-bottom:10px">Fotos que ya no usa ningún proyecto guardado. Siguen en Cloudinary: bórralas allí a mano con su nombre. Esta lista es de este navegador. «Restaurar» la saca de la lista sin borrar la foto.</p>'+
+  (l.length?l.map(x=>'<div class="item"><a href="'+esc(x.url)+'" target="_blank" rel="noopener"><img src="'+esc(th(x.url))+'" alt="" width="60" height="60" style="border-radius:6px;object-fit:cover;display:block" onerror="this.remove()"></a><div style="flex:1;min-width:150px"><b>'+esc(x.id)+'</b><small>'+esc([x.proyecto,f(x.fecha)].filter(Boolean).join(' · '))+'</small></div><div class="bar" style="margin:0"><button class="b s" data-a="pb-copiar" data-id="'+esc(x.id)+'">Copiar nombre</button><button class="b s" data-a="pb-rest" data-id="'+esc(x.id)+'">Restaurar</button><button class="b s g" data-a="pb-ya" data-id="'+esc(x.id)+'">Ya la borré</button></div></div>').join(''):'<p class="mu">No hay fotos por borrar.</p>')+'</section>';}
+function refrescaPB(){const e=$('pbBox');if(e)e.outerHTML=depuradorHtml();}
+
+/* ---------- eventos ---------- */
+function pon(path,v){const k=path.split('.');let o=P;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;}
+function lee(path){return path.split('.').reduce((o,k)=>o[k],P);}
+function alEscribir(el){if(!P||ro())return;const f=el.dataset.f,t=el.dataset.t;let v=el.value;
+ if(t==='chk')v=el.checked;else if(t==='med')v=leeMed(v);else if(t==='num')v=leeNum(v);else if(t==='pesos')v=leePesos(v);else if(t==='int'){v=Math.floor(leeNum(v));}
+ else if(t==='manual'){if(!vigente())return;v=v.trim()===''?null:Math.floor(leeNum(v));const h=huella(firma());if(P.costos.manualFirma!==h){P.costos.cortesManual=P.costos.metrosManual=null;P.costos.manualFirma=h;}}
+ if(lee(f)===v)return;pon(f,v);marcaCambio();
+ const pz=/^piezas\.(\d+)\./.exec(f);if(pz)dibujaPieza(+pz[1]);
+ if(f==='unidad'||f==='costos.corteModo'){pinta();return;}
+ const r=$('resumen');if(r)r.innerHTML=resumen();dock();}
+document.addEventListener('input',e=>{const el=e.target.closest('[data-f]');if(el)alEscribir(el);});
+document.addEventListener('change',async e=>{const el=e.target.closest('[data-f]');
+ if(el){alEscribir(el);if(!P||!el.isConnected)return;const t=el.dataset.t,v=lee(el.dataset.f);
+  if(t==='med')el.value=aU(v);else if(t==='num')el.value=fnum(v);else if(t==='pesos')el.value=miles(v);else if(t==='int')el.value=v||'';return;}
+ const u=e.target.closest('[data-u]');
+ if(u){const x=USUARIOS[+u.dataset.u];u.disabled=true;
+  try{await DB.collection(CU).doc(x.id).set({nombre:x.nombre||x.id,activo:u.checked},{merge:true});x.activo=u.checked;aviso(x.activo?'Usuario activado.':'Usuario desactivado.');}catch(er){console.error(er);aviso(msgErr(er));}
+  if(VISTA==='equipo')pinta();}});
+
+/* v1.5 · campos de la plantilla (no usan data-f: no tocan el proyecto hasta aplicar) */
+document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('[data-pl]');if(!el||!PLX)return;PLX.m[el.dataset.pl]=leeMed(el.value);PLX.pregunta=false;renderPrev();});
+document.addEventListener('change',e=>{const t=e.target;if(!PLX||!t||!t.closest)return;
+ const el=t.closest('[data-pl]');if(el){el.value=aU(PLX.m[el.dataset.pl]);return;}
+ if(t.matches('[data-pl-d]')){PLX.desc=t.checked;PLX.pregunta=false;renderPrev();return;}
+ if(t.matches('[data-pl-tapa]')){PLX.tapa=t.value==='entre'?'entre':'encima';PLX.pregunta=false;renderPrev();return;}
+ if(t.matches('[data-pl-base]')){PLX.base=t.value==='fuera'?'fuera':'entre';PLX.pregunta=false;renderPrev();return;}
+ if(t.matches('[data-pl-fondo]')){PLX.fondo=t.value==='fuera'?'fuera':'dentro';PLX.pregunta=false;renderPrev();}});
+
+/* v1.6 · constructor: los datos se leen al teclear; el dibujo se recalcula 150 ms después de la última tecla y solo si algo cambió */
+document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest(CTSEL);if(!el||!CTX)return;ctLee(el);CTX.pregunta=false;ctProg();});
+document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest(CTSEL);if(!el||!CTX)return;ctLee(el);CTX.pregunta=false;
+ if(el.tagName==='INPUT')el.value=el.value.trim()===''?'':aU(ctMed(el.value));ctDibujo();});
+
+let OCUPADO=false;
+const A={
+ async entrar(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await AU.signInWithPopup(p);}catch(e){console.error(e);const m=$('login-msg');if(!m)return;
+   m.textContent=({'auth/popup-blocked':'El navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo de nuevo.','auth/popup-closed-by-user':'Cerraste la ventana antes de terminar.','auth/cancelled-popup-request':'','auth/unauthorized-domain':'Este dominio no está autorizado en Firebase Authentication.','auth/operation-not-allowed':'El ingreso con Google no está habilitado en Firebase.'})[e.code]??('No se pudo ingresar ('+(e.code||'error')+'). Si abriste el enlace dentro de otra app, ábrelo en el navegador.');}},
+ async 'verif-enviar'(b){const u=AU.currentUser,m=$('verif-msg');if(!u||!m)return;b.disabled=true;
+  try{await u.sendEmailVerification();m.className='okc';m.textContent='Enviado. Abre el enlace del correo y pulsa «Ya verifiqué».';
+   setTimeout(()=>{b.disabled=false},30000);/* ESTIMADO: evita reenvíos seguidos */}
+  catch(e){console.error(e);b.disabled=false;m.className='err';m.textContent=e.code==='auth/too-many-requests'?'Demasiados envíos. Espera unos minutos.':'No se pudo enviar. Revisa la conexión.';}},
+ async 'verif-listo'(){const u=AU.currentUser;if(!u)return;await u.reload();const n=AU.currentUser;if(!n)return;
+  if(!n.emailVerified){const m=$('verif-msg');if(m){m.className='err';m.textContent='Todavía aparece sin verificar. Abre el enlace del correo e inténtalo de nuevo.';}return;}
+  await n.getIdToken(true);await entra(n);},
+ async salir(){if(!(await asegura()))return;cierra();await AU.signOut();},
+ reintentar(){guarda();},
+ async 'ir-lista'(){if(!(await asegura()))return;await irLista();},
+ async 'ir-ajustes'(){if(!(await asegura()))return;await cargaCfg();cierra();VISTA='ajustes';pinta();},
+ async 'ir-equipo'(){if(!(await asegura()))return;await cargaUsuarios();cierra();VISTA='equipo';pinta();},
+ async nuevo(){const n=(prompt('Nombre del proyecto','Proyecto nuevo')||'').trim();if(n)await crea(proyectoNuevo(n.slice(0,100)));},
+ async ejemplo(){await crea(ejemplo());},
+ async abrir(b){const d=await DB.collection(CP).doc(b.dataset.id).get();if(!d.exists){aviso('Ese proyecto ya no existe.');await irLista();return;}abre(d.id,d.data({serverTimestamps:'estimate'}));},
+ async duplicar(b){const d=await DB.collection(CP).doc(b.dataset.id).get();if(!d.exists)return;const x=normaliza(d.data());x.nombre=(x.nombre+' (copia)').slice(0,100);delete x.creado;delete x.actualizado;x.cot=Object.assign({},x.cot,{foto:'',fotoId:''});/* v1.4: la copia no comparte foto */await crea(x);},
+ async borrar(b){const it=LISTA.find(d=>d.id===b.dataset.id);if(!it||!confirm('¿Borrar «'+it.x.nombre+'»? No se puede deshacer.'))return;await COLA;await DB.collection(CP).doc(it.id).delete();if(YO.staff&&it.x.cot&&it.x.cot.fotoId)anota({id:it.x.cot.fotoId,url:it.x.cot.foto,proyecto:it.x.nombre});await irLista();},
+ tab(b){TAB=b.dataset.tab;pinta();},
+ calc(){calcular();},
+ 'pz-add'(){P.piezas.push(piezaNueva());marcaCambio();pinta();const i=$('app').querySelector('[data-f="piezas.'+(P.piezas.length-1)+'.nombre"]');if(i)i.focus();},
+ 'pz-dup'(b){const i=+b.dataset.i,c=clon(P.piezas[i]);c.id='p'+idn();P.piezas.splice(i+1,0,c);marcaCambio();pinta();},
+ 'pz-del'(b){const i=+b.dataset.i,p=P.piezas[i];if((p.largo||p.ancho)&&!confirm('¿Quitar la pieza «'+nomPieza(p)+'»?'))return;P.piezas.splice(i,1);marcaCambio();pinta();},
+ 'pl-abrir'(){if(!P||ro()||!PL)return;CTX=null;const d=PL.lista()[0],pr=P.plantilla&&P.plantilla.id===d.id?P.plantilla:null,m={};
+  d.medidas.forEach(x=>{m[x.id]=(pr&&pr.medidas&&pr.medidas[x.id]>0)?pr.medidas[x.id]:x.valor;});
+  PLX={id:d.id,m,desc:!!(pr&&pr.descontar),tapa:(pr&&pr.tapa==='entre')?'entre':'encima',base:(pr&&pr.base==='fuera')?'fuera':'entre',fondo:(pr&&pr.fondo==='fuera')?'fuera':'dentro',cantos:{},pregunta:false};TAB='piezas';pinta();const c=$('pl-card');if(c)c.scrollIntoView({block:'start'});},
+ 'pl-cerrar'(){PLX=null;pinta();},
+ 'pl-aplicar'(){if(!PLX)return;if(piezasValidas().length){PLX.pregunta=true;renderAcc();}else plAplica('reemplazar');},
+ 'pl-reemplazar'(){plAplica('reemplazar');},
+ 'pl-agregar'(){plAplica('agregar');},
+ 'pl-cancelar'(){if(!PLX)return;PLX.pregunta=false;renderAcc();},
+ 'ct-abrir'(){if(!P||ro()||!PL||!ES)return;PLX=null;const s=P.diseno,m={};PL.lista()[0].medidas.forEach(x=>{m[x.id]=(s&&s.caja&&s.caja[x.id]>0)?s.caja[x.id]:x.valor;});
+  CTX={m,tapa:(s&&s.tapa==='entre')?'entre':'encima',base:(s&&s.base==='fuera')?'fuera':'entre',fondo:(s&&s.fondo==='fuera')?'fuera':'dentro',ep:(s&&Array.isArray(s.entrepanos))?clon(s.entrepanos):[],dv:(s&&Array.isArray(s.divisiones))?clon(s.divisiones):[],pregunta:false,fl:''};TAB='piezas';pinta();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
+ 'ct-cerrar'(){CTX=null;clearTimeout(CTM);pinta();},
+ 'ct-ep-add'(){if(!CTX)return;CTX.ep.push({altura:CTX.m.alto>0?Math.round(CTX.m.alto/2):'',retiro:20,espacio:'todos'});CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
+ 'ct-ep-del'(b){if(!CTX)return;CTX.ep.splice(+b.dataset.i,1);CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
+ 'ct-dv-add'(){if(!CTX)return;CTX.dv.push({pos:CTX.m.ancho>0?Math.round((CTX.m.ancho-3*plGrosor())/2):''});CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
+ 'ct-dv-del'(b){if(!CTX)return;CTX.dv.splice(+b.dataset.i,1);CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
+ 'ct-aplicar'(){if(!CTX||!CTR||!CTR.aplicable)return;if(piezasValidas().length){CTX.pregunta=true;renderCtAcc();}else ctAplica('reemplazar');},
+ 'ct-reemplazar'(){ctAplica('reemplazar');},
+ 'ct-agregar'(){ctAplica('agregar');},
+ 'ct-cancelar'(){if(!CTX)return;CTX.pregunta=false;renderCtAcc();},
+ 'hr-add'(){P.costos.herrajes.push({nombre:'',cantidad:1,precio:0});marcaCambio();pinta();},
+ 'hr-del'(b){P.costos.herrajes.splice(+b.dataset.i,1);marcaCambio();pinta();},
+ async defectos(){if(!confirm('¿Usar la lámina, el corte y los precios de este proyecto como valores por defecto?'))return;
+  const c=P.costos,costos={};Object.keys(FAB().costos).forEach(k=>{costos[k]=c[k];});
+  const l=clon(P.laminas[0]);delete l.id;
+  const nuevo={defectos:{lamina:l,parametros:clon(P.parametros),costos},unidad:P.unidad,marca:marca(),...condGuardadas(),actualizado:firebase.firestore.FieldValue.serverTimestamp()};
+  await DB.collection(CC).doc(YO.correo).set(nuevo);CFG=nuevo;aviso('Valores por defecto guardados.');},
+ async marca(){const m={};['nombre','contacto','telefono','correo','ciudad'].forEach(k=>{m[k]=$('mk-'+k).value.trim().slice(0,100);});
+  if(!m.nombre){aviso('Escribe un nombre.');return;}
+  await DB.collection(CC).doc(YO.correo).set({marca:m,actualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});CFG=Object.assign({},CFG,{marca:m});aviso('Datos guardados.');},
+ async fabrica(){if(!confirm('¿Volver a los valores iniciales? Los precios por defecto quedan en 0. Los proyectos creados no cambian.'))return;
+  const nuevo={marca:marca(),...condGuardadas(),actualizado:firebase.firestore.FieldValue.serverTimestamp()};await DB.collection(CC).doc(YO.correo).set(nuevo);CFG=nuevo;aviso('Listo.');},
+ async 'u-add'(){const c=$('u-correo').value.trim().toLowerCase(),n=$('u-nombre').value.trim().slice(0,100);
+  if(!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(c)){aviso('Escribe un correo válido.');return;}
+  if(!n){aviso('Escribe el nombre.');return;}
+  if(USUARIOS.some(u=>u.id===c)){aviso('Ese correo ya está en la lista.');return;}
+  await DB.collection(CU).doc(c).set({nombre:n,activo:true});await cargaUsuarios();pinta();aviso('Usuario agregado.');},
+ async 'u-del'(b){const u=USUARIOS[+b.dataset.i];if(!confirm('¿Borrar el acceso de '+u.id+'? Sus proyectos no se borran.'))return;await DB.collection(CU).doc(u.id).delete();await cargaUsuarios();pinta();},
+ async 'ver-como'(b){const u=USUARIOS[+b.dataset.i];VER={correo:u.id,nombre:u.nombre};try{await cargaCfg();await irLista();}catch(e){VER=null;await cargaCfg();throw e;}},
+ async 'ver-salir'(){cierraReporte();VER=null;await cargaCfg();await cargaUsuarios();cierra();VISTA='equipo';pinta();},
+ async condiciones(){const c={};['validez','pago','entrega'].forEach(k=>{c[k]=$('cd-'+k).value.trim().slice(0,400);});
+  await DB.collection(CC).doc(YO.correo).set({condiciones:c,actualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});CFG=Object.assign({},CFG,{condiciones:c});aviso('Condiciones guardadas.');},
+ 'foto-elegir'(){const i=$('cot-file');if(i&&!SUBIENDO)i.click();},
+ 'foto-quitar'(){if(!P||ro()||!P.cot.foto||SUBIENDO)return;if(!confirm('¿Quitar la foto de la cotización?'))return;
+  const ant={id:P.cot.fotoId,url:P.cot.foto,proyecto:P.nombre};P.cot.foto='';P.cot.fotoId='';marcaCambio();if(ant.id)encola(ant);
+  const z=$('cotFoto');if(z)z.innerHTML=fotoHtml();},
+ 'pb-copiar'(b){const id=b.dataset.id;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(id).then(()=>aviso('Nombre copiado.'),()=>prompt('Copia el nombre:',id));else prompt('Copia el nombre:',id);},
+ 'pb-rest'(b){if(!YO.staff||ro())return;guardaPB(leePB().filter(x=>x.id!==b.dataset.id));refrescaPB();aviso('Quitada de la lista. La foto sigue en Cloudinary.');},
+ 'pb-ya'(b){if(!YO.staff||ro())return;if(!confirm('¿Ya la borraste en Cloudinary?\n\nSe quitará de esta lista.'))return;guardaPB(leePB().filter(x=>x.id!==b.dataset.id));refrescaPB();},
+ reporte(b){abreReporte(b.dataset.r);},
+ 'rep-cerrar'(){cierraReporte();},
+ 'rep-imprimir'(){window.print();},
+ 'rep-csv'(){csv();}
+};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+ if(a==='rep-imprimir'||a==='entrar'||a==='rep-csv'){A[a](b);return;}
+ if(OCUPADO)return;OCUPADO=true;
+ try{await A[a](b);}catch(er){console.error(er);aviso(msgErr(er));}finally{OCUPADO=false;}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rep').hidden)cierraReporte();});
+
+/* ---------- acceso ---------- */
+const pLogin=()=>pantalla('<section class="card" style="max-width:420px;margin:30px auto;text-align:center"><h1>Despiece RH</h1><p class="mu" style="margin:8px 0 18px">Calcula láminas, plano de corte y cotización.</p><button class="b g" data-a="entrar" style="width:100%">Ingresar con Google</button><p class="mu" style="margin:14px 0 8px">o con correo y contraseña</p>'+
+ '<form id="f-clave" novalidate style="text-align:left;display:grid;gap:10px"><label class="f">Correo<input type="email" id="l-correo" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="f">Contraseña<input type="password" id="l-clave" autocomplete="current-password"></label><button type="submit" class="b" id="l-entrar">Ingresar</button></form>'+
+ '<p class="err" id="login-msg" role="alert" style="margin-top:12px;font-size:.85rem"></p></section>');
+const pVerif=correo=>pantalla('<section class="card" style="max-width:460px;margin:30px auto"><h2>Verifica tu correo</h2><p>Para entrar, el correo debe estar verificado. Se hace una sola vez: envía el mensaje, abre el enlace que llega (revisa también spam) y vuelve aquí.</p><p class="mu" style="margin-top:8px;word-break:break-word">Cuenta: '+esc(correo)+'</p><div class="bar"><button class="b g" data-a="verif-enviar">Enviar correo de verificación</button><button class="b" data-a="verif-listo">Ya verifiqué</button><button class="b" data-a="salir">Usar otra cuenta</button></div><p id="verif-msg" role="status" style="margin-top:10px;font-size:.85rem"></p></section>');
+const errClave=c=>({'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/invalid-login-credentials':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'Correo o contraseña incorrectos.','auth/invalid-email':'El correo no es válido.','auth/user-disabled':'Esta cuenta está deshabilitada.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'Sin conexión. Revisa internet.','auth/operation-not-allowed':'El ingreso con correo no está habilitado en Firebase.'})[c]||('No se pudo ingresar ('+(c||'error')+').');
+document.addEventListener('submit',async e=>{if(e.target.id!=='f-clave')return;e.preventDefault();
+ const c=$('l-correo').value.trim(),k=$('l-clave').value,m=$('login-msg'),b=$('l-entrar');if(b.disabled)return;
+ if(!c||!k){m.textContent='Escribe el correo y la contraseña.';return;}
+ b.disabled=true;m.textContent='';
+ try{await AU.signInWithEmailAndPassword(c,k);}catch(er){console.error(er);m.textContent=errClave(er.code);}
+ b.disabled=false;});
+const pNo=(correo,texto)=>pantalla('<section class="card" style="max-width:460px;margin:30px auto"><h2>Sin acceso</h2><p style="word-break:break-word">'+esc(texto)+'</p><p class="mu" style="margin-top:8px">Cuenta: '+esc(correo)+'</p><div class="bar"><button class="b" data-a="salir">Usar otra cuenta</button></div></section>');
+async function entra(u){
+ YO=null;VER=null;CFG=null;cierra();cierraReporte();
+ if(!u){pLogin();return;}
+ const real=u.email||'',correo=real.toLowerCase();
+ pantalla('<section class="card"><p class="mu">Verificando acceso…</p></section>');
+ if(!correo){pNo(real,'Esta cuenta no tiene correo.');return;}
+ if(!u.emailVerified){pVerif(real);return;}
+ /* el permiso guardado puede ser anterior a la verificación: se renueva */
+ try{const t=await u.getIdTokenResult();if(!t.claims.email_verified)await u.getIdToken(true);}catch(e){}
+ let staff=false,ficha=null;
+ try{const s=await DB.collection('equipoInterno').doc(real).get();staff=s.exists&&s.data().activo===true;}catch(e){}
+ try{
+  if(!staff){const d=await DB.collection(CU).doc(correo).get();ficha=d.exists?d.data():null;
+   if(!ficha||ficha.activo!==true){pNo(real,ficha?'Tu acceso está desactivado. Pide que lo activen.':'Este correo no está autorizado. Pide que lo agreguen.');return;}}
+  if(!AU.currentUser||AU.currentUser.uid!==u.uid)return;
+  YO={correo,nombre:(ficha&&ficha.nombre)||u.displayName||correo,staff};
+  await cargaCfg();await irLista();
+ }catch(e){console.error(e);YO=null;pNo(real,msgErr(e));}}
+(function init(){
+ try{
+  if(typeof firebase==='undefined'||typeof firebaseConfig==='undefined')throw new Error('No cargó Firebase. Revisa la conexión y que firebase-config.js esté junto a este archivo.');
+  if(!M)throw new Error('No cargó despiece-motor.js. Debe estar junto a este archivo.');
+  const app=firebase.apps.find(a=>a.name===APPN)||firebase.initializeApp(firebaseConfig,APPN);
+  AU=app.auth();AU.languageCode='es';DB=app.firestore();AU.onAuthStateChanged(entra);
+ }catch(e){console.error(e);pantalla('<section class="card"><h2>No se pudo iniciar</h2><p>'+esc(e.message)+'</p></section>');}
+})();
+</script>
+</body>
+</html>

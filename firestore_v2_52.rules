@@ -579,6 +579,53 @@ rules_version = '2';
 // copia de los datos dentro del documento compartirInfo/{token} ya existente, que
 // sigue cubierto por las reglas v2.43. No se tocó ninguna otra regla, función,
 // condición, match ni colección existente.
+// v2.47 (checklist.html v1.0 — checklist por bloque y etapa): se agrega el match
+// /checklist/{checklistId} dentro de proyectos/{proyectoId}. La hoja guarda UN solo
+// documento (checklist/plan) con items, custom y bloques. Mismo patrón exacto que
+// /produccion: solo equipo interno (esStaff()) lee y escribe; el cliente no tiene
+// acceso ni componente público. No se tocó ninguna otra regla, función, condición,
+// match ni colección existente.
+// v2.48 (checklist.html v1.1 / checklist-cliente.html v1.0 — checklist compartido con el
+// cliente por link con token): se agrega la colección raíz checklistCompartidos/{token}
+// (el id es el token de 32 caracteres, mismo patrón que compartirInfo) y su subcolección
+// respuestas/{preguntaId}. Sin login: get puntual del reporte solo si visibleCliente == true
+// (nunca list); y crear/actualizar UNA respuesta por pregunta solo si el reporte está visible,
+// el id de la pregunta está en la lista "ids" del reporte, con campos exactos (texto <= 500,
+// nombre <= 100, fecha == request.time). El cliente no puede borrar ni listar. Equipo interno:
+// lectura y escritura total. No se tocó ninguna otra regla, función, condición, match ni
+// colección existente.
+// v2.49 (portal-compartido.html v1.0 / proyecto.html v5.48 — portal del proyecto compartido
+// con el cliente por link, sin login): se agrega la colección raíz portalCompartidos/{token}
+// (el id es el token de 32 caracteres, mismo patrón que compartirInfo y checklistCompartidos),
+// con una COPIA filtrada (snapshot) del proyecto; las reglas de proyectos, cotizaciones y pagos
+// NO se abren. Sin login: get puntual solo si visibleCliente == true (nunca list). No hay
+// campo de vencimiento: el equipo pausa (visibleCliente = false) o revoca (borra el documento).
+// Subcolección financiero/{codigo} (el id es un código de 8-10 caracteres que se envía por otro
+// canal): get puntual sin login solo si el portal padre existe y está visible; sin list.
+// Subcolección respuestas/{respuestaId} dentro de financiero: sin login SOLO crear, y solo si
+// el id es 'respuesta' (una sola respuesta por enlace; el cliente no puede editarla, leerla ni
+// borrarla), el portal padre está visible y el documento financiero con ese código existe,
+// con campos exactos (aceptado bool, nombre <= 100, comentario <= 500, fecha == request.time).
+// Equipo interno: lectura y escritura total en las tres. No se tocó ninguna otra regla,
+// función, condición, match ni colección existente.
+// v2.50 (acotador.html v1.3 — proyectos de cotas guardados en Firebase): se agrega la colección
+// raíz acotador_proyectos/{proyectoId}. Un documento por proyecto: foto limpia (referencia a
+// Cloudinary), cotas normalizadas y ajustes. Mismo patrón exacto que egresos / recordatorios /
+// contadorProyectos: solo equipo interno (esStaff()) lee y escribe; el cliente no tiene acceso.
+// No se tocó ninguna otra regla, función, condición, match ni colección existente.
+// v2.51 (acotador.html v1.4 — proyecto con varias fotos): dentro de acotador_proyectos/{proyectoId}
+// se agrega la subcolección fotos/{fotoId} (una foto por documento: foto limpia, cotas y ajustes).
+// Las reglas de un match padre NO se heredan a las subcolecciones, por eso lleva su propio match.
+// Mismo patrón exacto que el padre: solo equipo interno (esStaff()) lee y escribe; el cliente no
+// tiene acceso. No se tocó ninguna otra regla, función, condición, match ni colección existente.
+// v2.52 (acotador.html v1.5 / acotador-portal.html v1.0 — compartir las fotos de un proyecto con el cliente):
+// se agrega la colección raíz acotadorCompartidos/{token}. El id es el token del link (32 caracteres
+// aleatorios), mismo patrón que checklistCompartidos y portalCompartidos. El documento es una COPIA
+// del proyecto (título, fotos con su URL, cotas y ajustes, y la lista "ids" de fotos); los documentos
+// reales de acotador_proyectos nunca se exponen sin login. Sin login: UN documento puntual por su id
+// exacto, nunca listar, y solo si el equipo lo marcó visible (visibleCliente). Respuestas del cliente:
+// una por foto (el id es el id de la foto) con aprobado + nombre + comentario corto (<= 300).
+// No se tocó ninguna otra regla, función, condición, match ni colección existente.
 // ============================================================
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -790,6 +837,11 @@ service cloud.firestore {
       // interno lee y escribe; el campo visibleCliente queda guardado para
       // uso futuro en el portal, pero hoy el cliente no tiene lectura aquí.
       match /produccion/{produccionId} {
+        allow read, write: if esStaff();
+      }
+      // ---------- CHECKLIST (subcolección, v2.47 — checklist.html v1.0) ----------
+      // Un solo documento "plan" por proyecto. Solo equipo interno, igual que /produccion.
+      match /checklist/{checklistId} {
         allow read, write: if esStaff();
       }
       // ---------- TEMAS (subcolección, v2.8 — logistica.html v2.39) ----------
@@ -1548,6 +1600,97 @@ service cloud.firestore {
     // Pendientes de Cloudinary de CompartirInfo: lista compartida del equipo.
     match /compartirInfoPendientes/{pendienteId} {
       allow read, write: if esStaff();
+    }
+    // ---------- CHECKLIST COMPARTIDO (v2.48 — checklist.html v1.1 / checklist-cliente.html v1.0) ----------
+    // El id del documento es el token del link (32 caracteres aleatorios).
+    match /checklistCompartidos/{token} {
+      allow read, write: if esStaff();
+      // Sin login: UN documento puntual por su id exacto, nunca listar, y solo si
+      // el equipo lo marcó visible para el cliente.
+      allow get: if resource.data.visibleCliente == true;
+      // Una respuesta por pregunta; el id del documento es el id de la pregunta.
+      match /respuestas/{preguntaId} {
+        allow read, write: if esStaff();
+        allow get: if get(/databases/$(database)/documents/checklistCompartidos/$(token)).data.visibleCliente == true;
+        allow create, update: if
+          get(/databases/$(database)/documents/checklistCompartidos/$(token)).data.visibleCliente == true &&
+          preguntaId in get(/databases/$(database)/documents/checklistCompartidos/$(token)).data.ids &&
+          request.resource.data.keys().hasOnly(['texto', 'nombre', 'fecha']) &&
+          request.resource.data.keys().hasAll(['texto', 'nombre', 'fecha']) &&
+          request.resource.data.texto is string &&
+          request.resource.data.texto.size() <= 500 &&
+          request.resource.data.nombre is string &&
+          request.resource.data.nombre.size() <= 100 &&
+          request.resource.data.fecha == request.time;
+      }
+    }
+
+    // ---------- PORTAL COMPARTIDO (v2.49 — portal-compartido.html v1.0 / proyecto.html v5.48) ----------
+    // El id del documento es el token del link (32 caracteres aleatorios). El documento es una
+    // COPIA filtrada del proyecto; los documentos reales nunca se exponen sin login.
+    match /portalCompartidos/{token} {
+      allow read, write: if esStaff();
+      // Sin login: UN documento puntual por su id exacto, nunca listar, y solo si
+      // el equipo lo marcó visible para el cliente.
+      allow get: if resource.data.visibleCliente == true;
+      // Parte financiera: el id del documento es el código (se envía por otro canal).
+      match /financiero/{codigo} {
+        allow read, write: if esStaff();
+        allow get: if get(/databases/$(database)/documents/portalCompartidos/$(token)).data.visibleCliente == true;
+        // Confirmación de la cotización: UNA respuesta por enlace (id fijo), solo crear.
+        match /respuestas/{respuestaId} {
+          allow read, write: if esStaff();
+          allow create: if
+            respuestaId == 'respuesta' &&
+            get(/databases/$(database)/documents/portalCompartidos/$(token)).data.visibleCliente == true &&
+            exists(/databases/$(database)/documents/portalCompartidos/$(token)/financiero/$(codigo)) &&
+            request.resource.data.keys().hasOnly(['aceptado', 'nombre', 'comentario', 'fecha']) &&
+            request.resource.data.keys().hasAll(['aceptado', 'nombre', 'comentario', 'fecha']) &&
+            request.resource.data.aceptado is bool &&
+            request.resource.data.nombre is string &&
+            request.resource.data.nombre.size() <= 100 &&
+            request.resource.data.comentario is string &&
+            request.resource.data.comentario.size() <= 500 &&
+            request.resource.data.fecha == request.time;
+        }
+      }
+    }
+    // ---------- ACOTADOR (v2.50 — acotador.html v1.3; v2.51 — v1.4 con subcolección fotos) ----------
+    // Proyectos de cotas sobre foto. Solo equipo interno lee y escribe (mismo patrón
+    // que egresos/recordatorios/contadorProyectos). El cliente nunca accede directamente.
+    match /acotador_proyectos/{proyectoId} {
+      allow read, write: if esStaff();
+      // v2.51 — fotos del proyecto (acotador.html v1.4)
+      match /fotos/{fotoId} {
+        allow read, write: if esStaff();
+      }
+    }
+
+    // ---------- ACOTADOR COMPARTIDO (v2.52 — acotador.html v1.5 / acotador-portal.html v1.0) ----------
+    // El id del documento es el token del link (32 caracteres aleatorios). Copia del proyecto; "ids" =
+    // ids de las fotos del snapshot (una respuesta solo puede apuntar a una foto que exista en él).
+    match /acotadorCompartidos/{token} {
+      allow read, write: if esStaff();
+      // Sin login: UN documento puntual por su id exacto, nunca listar, y solo si el equipo lo marcó
+      // visible para el cliente (pausar el enlace = visibleCliente false).
+      allow get: if resource.data.visibleCliente == true;
+      // Una respuesta por foto; el id del documento es el id de la foto.
+      match /respuestas/{fotoId} {
+        allow read, write: if esStaff();
+        allow get: if get(/databases/$(database)/documents/acotadorCompartidos/$(token)).data.visibleCliente == true;
+        allow create, update: if
+          get(/databases/$(database)/documents/acotadorCompartidos/$(token)).data.visibleCliente == true &&
+          fotoId in get(/databases/$(database)/documents/acotadorCompartidos/$(token)).data.ids &&
+          request.resource.data.keys().hasOnly(['aprobado', 'nombre', 'comentario', 'fecha']) &&
+          request.resource.data.keys().hasAll(['aprobado', 'nombre', 'comentario', 'fecha']) &&
+          request.resource.data.aprobado is bool &&
+          request.resource.data.nombre is string &&
+          request.resource.data.nombre.size() >= 1 &&
+          request.resource.data.nombre.size() <= 100 &&
+          request.resource.data.comentario is string &&
+          request.resource.data.comentario.size() <= 300 &&
+          request.resource.data.fecha == request.time;
+      }
     }
   }
 }
