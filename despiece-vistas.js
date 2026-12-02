@@ -1,5 +1,10 @@
-/* DESPIECE RH · despiece-vistas.js · v1.4
+/* DESPIECE RH · despiece-vistas.js · v1.5
    CHANGELOG
+   v1.5 · ARREGLO DEL GIRO CON EL DEDO QUE SE QUEDA «PEGADO» (visto en teléfono tras usar el botón de zoom): el seguimiento de punteros podía conservar un dedo que ya no estaba (si el navegador
+          se quedaba con el gesto para desplazar la página o el evento de soltar no llegaba), y con un dedo fantasma el siguiente toque se leía como pellizco y ya no giraba. Ahora:
+          (1) cada gesto nuevo (puntero primario) limpia cualquier puntero que haya quedado guardado; (2) el visor captura el puntero al tocar, así el soltar o cancelar siempre llega aunque se
+          redibuje el SVG; (3) si se pierde la captura se cierra ese puntero. No cambia el dibujo, el zoom, la selección ni la ventana aparte. // POR VERIFICAR en el teléfono: no pude reproducir
+          el fallo en simulación, solo probar que un dedo fantasma ya no bloquea el giro.
    v1.4 · A) la ventana aparte YA NO se cierra cuando la app redibuja la pantalla: limpiar() la deja abierta y el siguiente montar() le pasa el visor nuevo (antes limpiar() la cerraba y cualquier
              redibujado de la app la cerraba). Para cerrarla a propósito hay API nueva cerrar() (la app la llama cuando el constructor desaparece: cerrar el constructor, aplicar, cambiar de pantalla);
           B) cada cierre de la ventana deja en la consola un renglón «[vistas] ventana cerrada: motivo» (ventana, revisión, traer, app, principal) para saber qué la cerró;
@@ -58,7 +63,7 @@
    Todo en milímetros. Valores marcados // ESTIMADO sin medir. */
 (function (root) {
   'use strict';
-  const VERSION = '1.4', NS = 'http://www.w3.org/2000/svg';
+  const VERSION = '1.5', NS = 'http://www.w3.org/2000/svg';
   const ZMIN = .6, ZMAX = 4;
   /* preferencias de vista: sobreviven entre montajes */
   let ZOOM = 1, ASP = 'sol', PAN = [0, 0], COL = false, DES = false, COLP = false, PER = 66, VISTA = 'is'; /* zoom 0,6×-4× // ESTIMADO · aspecto sol/alm · pan en radios de la esfera · perspectiva 0-100 % (66 // ESTIMADO) */
@@ -299,6 +304,8 @@
     h.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button === 1) { e.preventDefault(); pn = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
       if (e.pointerType === 'mouse' && e.button > 0) return;
+      if (e.isPrimary) { P.clear(); pz = null; d = null; } /* gesto nuevo: se descarta cualquier puntero que haya quedado pegado */
+      try { h.setPointerCapture(e.pointerId); } catch (_) { } /* el soltar/cancelar llega siempre al visor aunque se redibuje el SVG */
       P.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (P.size === 1) d = { x: e.clientX, y: e.clientY, mov: false };
       else if (P.size === 2) { const [a, b] = [...P.values()]; pz = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: ZOOM, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; d = null; } /* pellizco: no gira ni selecciona */
@@ -316,6 +323,7 @@
       if (pn && e.pointerId === pn.id) { pn = null; return; } if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size < 2) pz = null;
       if (P.size === 0 && d) { if (!d.mov && e.type === 'pointerup') { const q = h.ownerDocument.elementFromPoint(e.clientX, e.clientY), t = q && q.closest('[data-id]'); if (t && h.contains(t)) sel(t.dataset.id); } d = null; }
     };
+    h.addEventListener('lostpointercapture', e => { if (P.has(e.pointerId)) fin(e); });
     const esc_ = e => { if (e.key === 'Escape' && H && SELS.length) { SELS = []; dibuja(); cb(SELS, 'esc'); } };
     const eng = w => { w.addEventListener('pointermove', mueve); w.addEventListener('pointerup', fin); w.addEventListener('pointercancel', fin); w.addEventListener('keydown', esc_);
       return () => { w.removeEventListener('pointermove', mueve); w.removeEventListener('pointerup', fin); w.removeEventListener('pointercancel', fin); w.removeEventListener('keydown', esc_); }; };

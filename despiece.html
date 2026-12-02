@@ -6,14 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Despiece RH</title>
 <!-- DESPIECE RH · despiece.html · v1.7.5
-     v1.7.5: INTEGRACION AL MENU DEL ECOSISTEMA (nav.js v1.34 / nav.css). Calculo, motor, piezas, vistas, formato guardado, costos, informes y reglas: SIN CAMBIOS.
-     (1) Menu: carga nav.css y nav.js, window.NAV_CONFIG = {activo:'despiece'}, <div id="nav-mount"> y el contenido envuelto en <div class="main-wrap" id="mainWrap">; el relleno lateral de 14 px y los 90 px de abajo pasan del body al contenedor.
-     (2) Encabezado: se quitan el logo y el boton de tema propios (el menu ya los trae); queda el titulo "Despiece". (3) Tema: pasa a la llave compartida 'audiolink_tema' (se cambia desde el menu);
-     si no existe y hay una guardada en 'despiece_tema', se copia una sola vez para no perder la eleccion anterior. (4) Sesion: despiece conserva su sesion propia (app Firebase con nombre);
-     "Cerrar sesion" del menu se redefine para usar la misma salida del boton Salir (pregunta antes de salir si hay cambios sin guardar), sin auth.signOut() ni login.html.
-     (5) Barra de calcular (#dock): en escritorio queda a la derecha del menu (sigue si se colapsa) y en movil sube sobre la barra inferior; el aviso flotante tambien sube en movil.
-     (6) Al abrir un informe a pantalla completa se oculta el menu; al imprimir ya se ocultaba con la regla existente. NO incluido (fase posterior, antes de abrir la app a clientes de pago): mostrar el menu solo a quien sea del equipo.
-     Requiere nav.css y nav.js (>= v1.34) junto a este archivo.
+     v1.7.5: con despiece-vistas.js v1.5. Solo el modulo de vistas: arreglo del giro con el dedo que se quedaba pegado en el telefono despues de usar el boton de zoom (ver su cabecera). Esta pagina
+     no cambia salvo la version. Calculo, motor, piezas, formato guardado, costos, informes y reglas: SIN CAMBIOS.
      v1.7.4: con despiece-vistas.js v1.4. (1) La ventana aparte ya no se cierra cuando la app redibuja la pantalla (por ejemplo al cambiar unidad o modo de corte, o al volver a la pestaña Piezas):
      solo se cierra a proposito (cerrar el constructor, aplicar el diseño, ir a otra pantalla o pestaña, o cerrar la principal); al volver a montarse el visor pasa solo a la ventana abierta.
      Cada cierre deja en la consola «[vistas] ventana cerrada: motivo». (2) Ctrl + rueda sobre la isometrica ya no pasa al zoom del navegador al llegar al tope del zoom del dibujo (queda en Ctrl, sin cambiar a Shift).
@@ -113,24 +107,41 @@
      sobre venta. Pesos sin decimales, sin IVA. Las cantidades corregidas a mano se borran si cambian las piezas o la lamina.
      REPORTES: plano de corte, lista para el almacen (PDF y CSV), cotizacion (un total unico) e informe interno. PDF con
      "Imprimir / Guardar como PDF", sin librerias. EQUIPO INTERNO: ver como usuario (solo lectura) y administrar usuarios.
-     TEMA: llave compartida 'audiolink_tema' (migra una vez desde 'despiece_tema').
-     NECESITA: nav.css, nav.js (>= v1.34), despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js (opcional, constructor), despiece-vistas.js (opcional, vistas del constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
+     TEMA: llave 'despiece_tema'.
+     NECESITA: despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js (opcional, constructor), despiece-vistas.js (opcional, vistas del constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
 <link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-claro.svg" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-oscuro.svg" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="nav.css">
 <style>
 :root{--bg:#0b0b0d;--surf:#151517;--surf-light:#1d1d20;--brd:#2a2a2e;--gold:#c9a24b;--gold-bg:rgba(201,162,75,.12);--txt:#f0ede6;--muted:#9a978f;--ok:#4caf7d;--err:#d4574a;--wood:#8a5a32;--wood2:#b0804f;--T:"Playfair Display",Georgia,serif;--S:"DM Sans","Segoe UI",system-ui,sans-serif;--M:"JetBrains Mono",ui-monospace,monospace}
 :root[data-tema="light"]{--bg:#faf8f4;--surf:#fff;--surf-light:#f3f0e8;--brd:#e2ddd0;--gold:#8f6d28;--gold-bg:rgba(168,130,58,.12);--txt:#2a2620;--muted:#6d685e;--ok:#2f7a53;--err:#a93c30;--wood:#a9743f;--wood2:#d3a96f}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--txt);font-family:var(--S);min-height:100vh;padding:0}
-.main-wrap{padding:0 14px 90px}
+body{background:var(--bg);color:var(--txt);font-family:var(--S);min-height:100vh;padding:0 14px 90px}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.02;z-index:50;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 header,main,#banner{max-width:940px;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 10px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.logo-hd{display:none;height:56px;width:auto;max-width:60vw}
+@media (max-width:480px){.logo-hd{height:40px;max-width:52vw}}
+:root:not([data-tema="light"]) .logo-hd-oscuro{display:block}
+:root[data-tema="light"] .logo-hd-claro{display:block}
+.brand-respaldo{display:none;font-family:var(--T);font-size:1.3rem;letter-spacing:.08em;color:var(--gold);font-weight:600}
+.brand.sin-oscuro .logo-hd-oscuro,.brand.sin-claro .logo-hd-claro{display:none!important}
+:root:not([data-tema="light"]) .brand.sin-oscuro .brand-respaldo{display:block}
+:root[data-tema="light"] .brand.sin-claro .brand-respaldo{display:block}
+.btn-toggle{position:relative;flex:none;width:40px;height:65px;padding:0;border:none;background:none;cursor:pointer;border-radius:6px;color:var(--txt)}
+.btn-toggle img{position:absolute;left:0;top:0;width:40px;height:65px;transition:opacity .2s;filter:brightness(.78) sepia(.3) contrast(.96)}
+:root[data-tema="light"] .btn-toggle img{filter:sepia(.12) brightness(.97)}
+.btn-toggle .tg-on{opacity:0}
+:root[data-tema="light"] .btn-toggle .tg-on{opacity:1}
+:root[data-tema="light"] .btn-toggle .tg-off{opacity:0}
+.btn-toggle-ico{display:none;font-size:1rem}
+.btn-toggle.sin-toggle{width:44px;height:44px;border:1px solid var(--brd)}
+.btn-toggle.sin-toggle img{display:none}
+.btn-toggle.sin-toggle .btn-toggle-ico{display:block}
 /* regla de carpintero bajo el encabezado */
 .regla{max-width:940px;margin:0 auto 14px;height:16px;border-radius:3px;background:repeating-linear-gradient(90deg,#3a2412 0 1px,transparent 1px 50px) left top/100% 100% no-repeat,repeating-linear-gradient(90deg,#3a2412 0 1px,transparent 1px 10px) left top/100% 7px no-repeat,linear-gradient(180deg,var(--wood2),var(--wood));opacity:.85}
 h1{font-family:var(--T);color:var(--gold);font-size:1.45rem;font-weight:600;word-break:break-word}
@@ -200,10 +211,6 @@ tr.tot td{font-weight:700;color:var(--gold);font-size:.98rem}
 #dock>div{max-width:940px;margin:0 auto;display:flex;gap:10px;align-items:center}
 #dock .st{flex:1;font-size:.8rem;color:var(--muted);min-width:0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:var(--surf);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:.86rem;max-width:92vw}
-.main-wrap #dock{left:var(--sb-w);transition:left .18s ease}
-.main-wrap.expanded #dock{left:var(--sb-c)}
-@media(max-width:768px){.main-wrap #dock,.main-wrap.expanded #dock{left:0;bottom:var(--bn-h)}#toast{bottom:calc(84px + var(--bn-h))}}
-body.con-rep .sidebar,body.con-rep .mobile-topbar,body.con-rep .mobile-bottomnav,body.con-rep .mas-mobile-panel{display:none!important}
 /* v1.2 · color por tipo de pieza y pieza marcada al llegar desde el plano */
 .num i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #4a3320;margin-right:5px;vertical-align:-1px}
 .pz{scroll-margin:12px}.pz.marcada{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
@@ -288,14 +295,22 @@ body.con-rep .sidebar,body.con-rep .mobile-topbar,body.con-rep .mobile-bottomnav
 </style>
 </head>
 <body>
-<div id="nav-mount"></div>
-<div class="main-wrap" id="mainWrap">
-<header><h1>Despiece</h1></header>
+<header>
+  <div class="brand">
+    <img class="logo-hd logo-hd-oscuro" src="logo/audiolink-horizontal-oscuro-animado.svg" alt="Audiolink" onerror="this.closest('.brand').classList.add('sin-oscuro')">
+    <img class="logo-hd logo-hd-claro" src="logo/audiolink-horizontal-claro-animado.svg" alt="Audiolink" onerror="this.closest('.brand').classList.add('sin-claro')">
+    <span class="brand-respaldo">AUDIOLINK</span>
+  </div>
+  <button class="btn-toggle" id="btnTema" title="Cambiar tema" aria-label="Cambiar tema">
+    <img class="tg-off" src="logo/toggle-tema-off.webp" alt="" width="40" height="65" onerror="this.closest('.btn-toggle').classList.add('sin-toggle')">
+    <img class="tg-on" src="logo/toggle-tema-on.webp" alt="" width="40" height="65" onerror="this.closest('.btn-toggle').classList.add('sin-toggle')">
+    <span class="btn-toggle-ico" id="btnTemaIco">🌙</span>
+  </button>
+</header>
 <div class="regla" aria-hidden="true"></div>
 <div id="banner"></div>
 <main id="app"><section class="card"><p class="mu">Cargando…</p></section></main>
 <div id="dock" hidden><div><span class="st" id="dst"></span><button class="b g" id="bCalc" data-a="calc">Calcular</button></div></div>
-</div>
 <div id="rep" hidden><div id="repbar"></div><div id="papel"></div></div>
 <div id="toast" role="status" hidden></div>
 
@@ -303,8 +318,6 @@ body.con-rep .sidebar,body.con-rep .mobile-topbar,body.con-rep .mobile-bottomnav
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script>window.NAV_CONFIG={activo:'despiece'};</script>
-<script src="nav.js"></script>
 <script src="despiece-motor.js"></script>
 <script src="despiece-visual.js"></script>
 <script src="despiece-graficas.js"></script>
@@ -339,9 +352,11 @@ const ro=()=>!!VER;
 const dueno=()=>VER?VER.correo:YO.correo;
 
 /* ---------- tema ---------- */
-(function(){let t=null;try{t=localStorage.getItem('audiolink_tema');
- if(t!=='dark'&&t!=='light'){const v=localStorage.getItem(TKEY);if(v==='dark'||v==='light'){t=v;localStorage.setItem('audiolink_tema',t);}}}catch(e){}
+(function(){let t=null;try{t=localStorage.getItem(TKEY)}catch(e){}
  if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.tema=t;})();
+function icoTema(){$('btnTemaIco').textContent=document.documentElement.dataset.tema==='dark'?'🌙':'☀️';}
+$('btnTema').onclick=()=>{const t=document.documentElement.dataset.tema==='dark'?'light':'dark';document.documentElement.dataset.tema=t;try{localStorage.setItem(TKEY,t)}catch(e){}icoTema();};
+icoTema();
 
 let TT=null;
 function aviso(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(TT);TT=setTimeout(()=>{e.hidden=true},4200);}
@@ -1022,8 +1037,6 @@ async function entra(u){
   YO={correo,nombre:(ficha&&ficha.nombre)||u.displayName||correo,staff};
   await cargaCfg();await irLista();
  }catch(e){console.error(e);YO=null;pNo(real,msgErr(e));}}
-/* v1.7.5 · "Cerrar sesion" del menu usa la salida propia de despiece (A.salir), no auth.signOut() ni login.html */
-window.cerrarSesion=function(){if(!confirm('¿Cerrar sesión?'))return;Promise.resolve(A.salir()).catch(er=>{console.error(er);aviso(msgErr(er));});};
 (function init(){
  try{
   if(typeof firebase==='undefined'||typeof firebaseConfig==='undefined')throw new Error('No cargó Firebase. Revisa la conexión y que firebase-config.js esté junto a este archivo.');
