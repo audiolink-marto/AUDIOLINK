@@ -1,5 +1,13 @@
-/* DESPIECE RH · prueba-espacios.js · v0.3
+/* DESPIECE RH · prueba-espacios.js · v0.4
    CHANGELOG
+   v0.4: pruebas del motor despiece-espacios.js v0.4 (la caja ya no se pide a despiece-plantillas.js; el motor trae sus propias reglas). Los grupos 1 a 10
+     NO se tocaron (mismos casos y mismos valores esperados; el valor esperado del grupo 1 sigue saliendo de la tabla escrita a mano y de generar()).
+     Grupo 11 nuevo: (a) ES.VERSION y medidasIniciales() (formato igual a DespiecePlantillas.lista()[0].medidas y devuelve copia); (b) la caja propia = generar()
+     en las 8 combinaciones tapa/base/fondo × 6 medidas × 5 grosores, con las 4 piezas idénticas campo por campo; (c) cantos reemplazados = generar(); (d) medidas
+     y grosores inválidos: mismos textos de aviso que generar() y código 'caja'; (e) ya no existe el aviso sin_plantillas y op.plantillas se ignora;
+     (f) el archivo del motor no tiene require ni referencia al módulo de plantillas (fuera de sus comentarios).
+     DespiecePlantillas (PL) se sigue cargando aquí SOLO como referencia de comparación; es temporal hasta que se retire la pantalla «Desde plantilla» (paso 3):
+     entonces se decide si se congelan los valores esperados o se quita el grupo 11 (b)-(d).
    v0.3: se elige el formato B y se descarta A (motor despiece-espacios.js v0.3). Se borran el grupo 8 (lector A), los casos de A del grupo 10 y el
      cronómetro de A; el grupo 9 (B) pasa a ser el 8 y la comparación pasa a ser el 9 (v0.1 = B y formatos mezclados). Grupo 10 nuevo: salida
      `cajas` y `cruce` (contrato del visor). Los grupos 1 a 7 y todos los casos de v0.1 y B se conservan sin modificar su valor esperado
@@ -8,7 +16,7 @@
      original, 8) lector A (árbol), 9) lector B (lista plana), 10) comparación v0.1 = A = B y formatos mezclados. Los grupos 1 a 6 (las 78
      pruebas de la v0.1) NO se tocaron. Cuando se descarte A o B: borrar su grupo (8 o 9) y los casos de ese formato en el grupo 10.
    v0.1: pruebas del motor de caja + entrepaños + divisiones.
-   Pruebas en Node del motor de espacios. Poner junto a despiece-plantillas.js y despiece-espacios.js y correr:  node prueba-espacios.js
+   Pruebas en Node del motor de espacios. Poner junto a despiece-plantillas.js (solo como referencia) y despiece-espacios.js y correr:  node prueba-espacios.js
    Compara contra la tabla 2.2 del plan v1.7 (escrita a mano abajo) y contra DespiecePlantillas.generar(). Sale con código 1 si algo falla. */
 'use strict';
 const PL = require('./despiece-plantillas.js');
@@ -287,6 +295,60 @@ console.log('10) Cajas 3D y cruce con la lista de corte');
   const ent = JSON.stringify(TRES_B); ES.calcular(TRES_B);
   prueba('cajas no modifica los datos de entrada', JSON.stringify(TRES_B) === ent);
   prueba('cajas: mismo dato → mismo resultado', JSON.stringify(ES.calcular(TRES_B)) === JSON.stringify(ES.calcular(TRES_B)));
+}
+
+// 11) v0.4: la caja ya no depende de las plantillas
+console.log('11) Caja propia del motor (v0.4) contra generar()');
+{
+  const fs = require('fs'), path = require('path');
+  const med11 = [[450, 550, 400], [300, 700, 350], [800, 2000, 600], [100, 100, 100], [1200, 750, 500], [61, 31, 16]];
+  const grosores = [6, 9, 15, 18, 25];
+  const cantosEj = [undefined, { lateral: { l1: true, l2: true } }, { tapa: { a1: false, a2: true }, fondo: { l1: true } }, { base: {} }];
+
+  // (a) versión y medidas iniciales
+  prueba('ES.VERSION = 0.4', ES.VERSION === '0.4', ES.VERSION);
+  const mi = ES.medidasIniciales();
+  prueba('medidasIniciales: ancho 450, alto 550, fondo 400 (en ese orden)', mi.length === 3 && mi.map(x => x.id + '=' + x.valor).join() === 'ancho=450,alto=550,fondo=400', JSON.stringify(mi));
+  prueba('medidasIniciales: mismo formato y etiquetas que DespiecePlantillas.lista()[0].medidas', JSON.stringify(mi) === JSON.stringify(PL.lista()[0].medidas));
+  mi[0].valor = 1; mi.pop();
+  prueba('medidasIniciales: devuelve copia (cambiarla no afecta la siguiente llamada)', ES.medidasIniciales().length === 3 && ES.medidasIniciales()[0].valor === 450);
+
+  // (b) y (c) la caja propia = generar()
+  let casos = 0, malos = [];
+  [].concat(...['encima', 'entre'].map(tp => ['entre', 'fuera'].map(bs => ['dentro', 'fuera'].map(fd => [tp, bs, fd])))).forEach(tupla => {
+    tupla.forEach(([tapa, bs, fondo]) => med11.forEach(([ancho, alto, fon]) => grosores.forEach(grosor => cantosEj.forEach(cantos => {
+      const datos = { caja: { ancho, alto, fondo: fon }, grosor, tapa, base: bs, fondo };
+      const r = ES.calcular(datos, cantos ? { cantos } : undefined);
+      const g = PL.generar('mesa_noche', { ancho, alto, fondo: fon }, { grosor, descontar: true, tapa, base: bs, fondo, cantos });
+      casos++;
+      const igual = g.ok ? (r.ok && r.aplicable && JSON.stringify(r.piezas) === JSON.stringify(g.piezas)) : (!r.ok && !r.aplicable && r.piezas.length === 0);
+      if (!igual) malos.push([tapa, bs, fondo, ancho, alto, fon, grosor, cantos ? Object.keys(cantos).join('+') : '-'].join('/'));
+    }))));
+  });
+  prueba('caja propia = generar() en ' + casos + ' casos (8 combinaciones × 6 medidas × 5 grosores × 4 juegos de cantos; las 4 piezas idénticas, campo por campo)', casos === 8 * 6 * 5 * 4 && malos.length === 0, malos.slice(0, 5).join(' | '));
+
+  // (d) medidas y grosores inválidos: mismos textos que generar()
+  const invalidas = [[20, 550, 400, 15], [450, 10, 400, 15], [450, 550, 15, 15], [30, 550, 400, 15], [450, 30, 400, 15], [450, 550, 14, 15],
+    ['', 550, 400, 15], [0, 550, 400, 15], [-5, 550, 400, 15], ['abc', 550, 400, 15], [450, null, 400, 15], [450, 550, undefined, 15], [450, 550, Infinity, 15], [20, 20, 5, 15], [450, 550, 400, 300]];
+  let malosI = [];
+  invalidas.forEach(([ancho, alto, fon, grosor], i) => {
+    const r = ES.calcular({ caja: { ancho, alto, fondo: fon }, grosor });
+    const g = PL.generar('mesa_noche', { ancho, alto, fondo: fon }, { grosor, descontar: true });
+    const textos = r.avisos.map(a => a.texto), codigos = r.avisos.every(a => a.nivel === 'error' && a.codigo === 'caja');
+    if (r.ok || r.aplicable || g.ok || textos.join('|') !== g.avisos.join('|') || !codigos || r.avisos.length === 0) malosI.push('#' + i + ' ' + JSON.stringify(textos));
+  });
+  prueba('medidas inválidas (' + invalidas.length + ' casos): ok = false y los mismos textos de aviso que generar(), con código "caja"', malosI.length === 0, malosI.join(' '));
+  const sg = ES.calcular({ caja: caja, grosor: 0 }), sg2 = ES.calcular({ caja: caja });
+  prueba('sin grosor: aviso "grosor" (igual que antes)', !sg.ok && sg.avisos[0].codigo === 'grosor' && !sg2.ok && sg2.avisos[0].codigo === 'grosor');
+
+  // (e) ya no hay aviso sin_plantillas y op.plantillas se ignora
+  const dBase = { caja, grosor: 15, tapa: 'entre', base: 'fuera', fondo: 'fuera', entrepanos: [{ altura: 280, retiro: 20 }] };
+  const sin = ES.calcular(dBase), con = ES.calcular(dBase, { plantillas: {} }), nulo = ES.calcular(dBase, { plantillas: null });
+  prueba('op.plantillas se ignora (vacío o nulo): mismo resultado, sin aviso sin_plantillas', JSON.stringify(sin) === JSON.stringify(con) && JSON.stringify(sin) === JSON.stringify(nulo) && !sin.avisos.some(a => a.codigo === 'sin_plantillas') && sin.ok && sin.aplicable, cods(sin));
+
+  // (f) el archivo del motor ya no menciona ni carga el módulo de plantillas (fuera de sus comentarios)
+  const fuente = fs.readFileSync(path.join(__dirname, 'despiece-espacios.js'), 'utf8'), codigo = fuente.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  prueba('el motor no usa require ni nombra DespiecePlantillas / despiece-plantillas / sin_plantillas fuera de los comentarios', !/\brequire\s*\(/.test(codigo) && !/DespiecePlantillas|despiece-plantillas|sin_plantillas/.test(codigo), (codigo.match(/.{0,30}(require\s*\(|DespiecePlantillas|despiece-plantillas|sin_plantillas).{0,30}/) || [''])[0]);
 }
 
 console.log('\n' + ok + ' pruebas bien, ' + mal + ' con falla.');

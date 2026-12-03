@@ -1,5 +1,33 @@
-/* DESPIECE RH · despiece-vistas.js · v1.5
+/* DESPIECE RH · despiece-vistas.js · v1.7
    CHANGELOG
+   v1.7 · VISOR ADAPTABLE: ESPACIO DE TRABAJO EN ESCRITORIO E ISOMETRICA FIJA EN TELEFONO (aprobado con «dale como propones»). El dibujo, el orden de caras, el giro, el zoom, la perspectiva, la selección,
+          el color por pieza, la ventana aparte, el mini y la API NO cambian. Solo cambian la estructura de la pantalla del visor y su estilo:
+          A) EL VISOR SE ADAPTA AL ANCHO DEL PROPIO VISOR (container queries), no al de la pantalla; así sirve igual dentro de la página y en la ventana aparte.
+             Visor de 520 px o más // ESTIMADO: isométrica a la izquierda y RIEL de 190 px // ESTIMADO a la derecha con las 4 miniaturas en 2×2 y los botones de pieza en columna
+             (el riel se desplaza solo si no cabe). Visor de menos de 520 px: la isométrica queda FIJA arriba (sticky, bajo la barra de la app, a la distancia --vv-top) junto con la fila de controles;
+             debajo se desplazan las miniaturas (una fila de 4), los botones de pieza y el resto. Con la isométrica fija el dedo gira el dibujo y la página se desplaza tocando debajo
+             (ya no hay «trampa de desplazamiento» de la v1.6). Alto de la isométrica fija: 40 % del alto de pantalla o el ancho del visor, lo que sea menor // ESTIMADO;
+          B) UNA SOLA BARRA DE CONTROLES (antes eran dos): Frente, L. Izq, L. Der, Planta, Isométrica | ▲ ▼ | Sólido, Alambre | − zoom + | Ajustes. En el teléfono la barra se desplaza de lado
+             (una sola fila); en visores anchos se envuelve solo si hace falta. Botones de 44 px en todos los anchos (antes 48 px en pantalla ancha);
+          C) AJUSTES (Desarmar, Color por lado, Color por pieza, Perspectiva) pasan a un DESPLEGABLE bajo la barra en todos los anchos (antes en pantalla ancha iban siempre a la vista). Se cierra al
+             tocar fuera, en el dibujo o al volver a pulsar «Ajustes»;
+          D) VARIABLES DE ALTO que pone quien monta el visor: --vv-alto (alto máximo de la isométrica cuando el visor es ancho; sin ella: 62 % del alto de pantalla, máximo 720 px // ESTIMADO) y
+             --vv-top (separación de la isométrica fija arriba en el teléfono; sin ella: 0). En la ventana aparte el alto sigue el de la ventana (alto de la ventana − 170 px, mínimo 300 px // ESTIMADO);
+          E) la línea de información de la pieza seleccionada sube dentro del bloque fijo (se ve mientras se gira);
+          F) botones de pieza de 44 px en pantallas táctiles (antes 36 px);
+          G) navegadores sin container queries: se ve la disposición angosta (isométrica fija arriba) también en pantalla ancha. Nada se rompe. // POR VERIFICAR en el teléfono y en escritorio.
+          Sin otros cambios (dibujante, orden de caras, perspectiva, selección, color por pieza, ventana aparte, mini, API).
+   v1.6 · GIRO LIBRE TRAS UNA CARA, ZOOM QUE NO SE CORTA Y ZOOM BAJO 1× (visto en teléfono, aprobado con ★ en la conversación):
+          A) ALTURA SIN SALTO Y CON BOTONES ▲ ▼: dos botones cuadrados nuevos (junto a «Restablecer vista», antes de Ajustes) suben o bajan la altura de la cámara de 10° en 10° (mantenerlos
+             presionados repite). Sirven con dedo y con ratón y salen de Frente / L. Izq / L. Der / Planta a la vista libre sin soltar nada. Antes, con el dedo la altura nunca cambiaba y tras una cara
+             la vista quedaba «pegada» en esos ejes. Con el ratón el arrastre vertical sigue cambiando la altura, pero ahora de 0° a 90° (antes 5°-85°, lo que daba un brinco al salir de Frente o Planta);
+          B) EL PELLIZCO YA NO SE CORTA: la isométrica pasa de touch-action:pan-y a touch-action:none. Antes, si los dos dedos se movían un poco en vertical, el navegador tomaba el gesto para desplazar
+             la página y cancelaba el pellizco. COSTO ACEPTADO: con el dedo sobre el dibujo la página ya no se desplaza; se desplaza desde cualquier otra parte de la pantalla. El giro con un dedo
+             (horizontal) y el pellizco / desplazamiento con dos dedos siguen igual;
+          C) ZOOM ENTRE 0,6× Y 1× SIGUE LOS DEDOS: antes, con zoom ≤ 1× el dibujo se centraba siempre y al pasar de 1× hacia arriba el encuadre saltaba. Ahora el punto bajo los dedos (o bajo el cursor con
+             Ctrl + rueda) queda fijo también al alejar; el desplazamiento del encuadre se limita a lo que deja el dibujo dentro de la vista (|1 − 1/zoom| radios; vale 0 en 1× // ESTIMADO, solo estética).
+             Efecto lateral: el desplazamiento con dos dedos o con el botón central del ratón ahora también funciona entre 0,6× y 1×.
+          Sin otros cambios (dibujante, orden de caras, perspectiva, selección, color por pieza, ventana aparte, mini, ajustes, API). despiece.html no necesita cambios.
    v1.5 · ARREGLO DEL GIRO CON EL DEDO QUE SE QUEDA «PEGADO» (visto en teléfono tras usar el botón de zoom): el seguimiento de punteros podía conservar un dedo que ya no estaba (si el navegador
           se quedaba con el gesto para desplazar la página o el evento de soltar no llegaba), y con un dedo fantasma el siguiente toque se leía como pellizco y ya no giraba. Ahora:
           (1) cada gesto nuevo (puntero primario) limpia cualquier puntero que haya quedado guardado; (2) el visor captura el puntero al tocar, así el soltar o cancelar siempre llega aunque se
@@ -60,10 +88,11 @@
      limpiar()          quita eventos y animación (la app lo llama antes de redibujar la pantalla)
      colorPieza()       true si "Color por pieza" está encendido (preferencia de vista)
    op.color(id) → color CSS de la caja (o null) y op.alColor(on) → avisa cuando se enciende o apaga la casilla.
+   Variables CSS opcionales que puede poner quien monta (en `host` o en un ancestro): --vv-alto (alto máximo de la isométrica con visor ancho) y --vv-top (separación de la isométrica fija con visor angosto).
    Todo en milímetros. Valores marcados // ESTIMADO sin medir. */
 (function (root) {
   'use strict';
-  const VERSION = '1.5', NS = 'http://www.w3.org/2000/svg';
+  const VERSION = '1.7', NS = 'http://www.w3.org/2000/svg';
   const ZMIN = .6, ZMAX = 4;
   /* preferencias de vista: sobreviven entre montajes */
   let ZOOM = 1, ASP = 'sol', PAN = [0, 0], COL = false, DES = false, COLP = false, PER = 66, VISTA = 'is'; /* zoom 0,6×-4× // ESTIMADO · aspecto sol/alm · pan en radios de la esfera · perspectiva 0-100 % (66 // ESTIMADO) */
@@ -83,19 +112,18 @@
   /* Zoom centrado en (cx,cy) de pantalla; sin punto, en el centro de la vista. La esfera de encuadre se muestra con medio lado 1/Z y margen 12 % (total 2,24/Z, en radios) */
   function zoomEn(z, cx, cy) {
     const z0 = ZOOM; setZ(z);
-    if (ZOOM <= 1) { PAN = [0, 0]; return; }
-    let g = 0, gy = 0; const sv = isoSvg();
+    let g = 0, gy = 0; /* v1.6: ya no se reinicia el encuadre con zoom ≤ 1× */ const sv = isoSvg();
     if (cx != null && sv) {
       const r = sv.getBoundingClientRect(), sd = Math.min(r.width, r.height) || 1; /* el dibujo es cuadrado y va centrado en su caja */
       g = 2.24 * ((cx - r.left - (r.width - sd) / 2) / sd) - 1.12; gy = 2.24 * ((cy - r.top - (r.height - sd) / 2) / sd) - 1.12;
     }
-    const k = 1 / z0 - 1 / ZOOM, lim = 1 - 1 / ZOOM;
+    const k = 1 / z0 - 1 / ZOOM, lim = Math.abs(1 - 1 / ZOOM); /* v1.6: |1 − 1/zoom| sirve para acercar (la vista queda dentro de la esfera) y para alejar (la esfera queda dentro de la vista) */
     PAN = [Math.max(-lim, Math.min(lim, PAN[0] + g * k)), Math.max(-lim, Math.min(lim, PAN[1] - gy * k))];
   }
-  /* Pan: desplaza el encuadre (dx, dy en píxeles de pantalla); solo con zoom > 1×. Un píxel = 2,24/(zoom × lado) radios de la esfera de encuadre */
+  /* Pan: desplaza el encuadre (dx, dy en píxeles de pantalla); v1.6: con zoom ≠ 1×. Un píxel = 2,24/(zoom × lado) radios de la esfera de encuadre */
   function panPx(dx, dy) {
-    if (ZOOM <= 1) return; const sv = isoSvg(); if (!sv) return;
-    const r = sv.getBoundingClientRect(), sd = Math.min(r.width, r.height) || 1, k = 2.24 / (ZOOM * sd), lim = 1 - 1 / ZOOM, cl = v => Math.max(-lim, Math.min(lim, v));
+    const sv = isoSvg(); if (!sv) return; /* v1.6: también entre 0,6× y 1× (el límite vale 0 justo en 1×) */
+    const r = sv.getBoundingClientRect(), sd = Math.min(r.width, r.height) || 1, k = 2.24 / (ZOOM * sd), lim = Math.abs(1 - 1 / ZOOM), cl = v => Math.max(-lim, Math.min(lim, v));
     PAN = [cl(PAN[0] - dx * k), cl(PAN[1] + dy * k)];
   }
 
@@ -216,24 +244,43 @@
 
   const CSS = '.vv{--neutro:#85827b;--c-fr:#4c8dff;--c-iz:#3ecf6e;--c-de:#f472b6;--c-at:#a78bfa;--c-pl:#22d3ee;--c-ba:#94a3b8}' +
     ':root[data-tema="light"] .vv{--neutro:#b9b4a8;--c-fr:#1d4ed8;--c-iz:#15803d;--c-de:#be185d;--c-at:#6d28d9;--c-pl:#0e7490;--c-ba:#475569}' +
-    '.vv-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.vv-bar .chk,.vv-aj .chk{min-height:40px}' +
-    '.vv-ic{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}.vv-ic svg{width:24px;height:24px;display:block}' +
+    '.vv-root{container-type:inline-size;container-name:vv}' + /* v1.7: el visor se adapta a SU ancho */
+    '.vv-aj .chk{min-height:40px}' +
+    '.vv-ic{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;flex:none}.vv-ic svg{width:24px;height:24px;display:block}' +
     '.vv-ic[data-asp].on,.vv-ic[data-v].on,.vv-ajbtn.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold)}' +
     '.vv-av{font-size:.85rem;color:var(--err,#d4574a);border-left:3px solid currentColor;padding-left:8px;margin-bottom:8px}.vv-av[hidden]{display:none}' +
-    '.vv-aj{display:none;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}.vv-aj.open{display:flex}' +
-    '@media(min-width:641px){.vv-ic{width:48px;min-width:48px;height:48px;min-height:48px}.vv-aj{display:flex}.vv-ajbtn{display:none}}' +
-    '@media(max-width:640px){.vv-is svg{max-height:46vh}.vv-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.vv-chips .b{flex:none}}' +
-    '.vv-zv{font:500 .85rem var(--M);color:var(--muted);min-width:3.4em;text-align:center}' +
+    /* v1.7 · estructura: bloque (barra + isométrica) y riel (miniaturas + botones de pieza). Base = visor angosto: el bloque queda fijo arriba */
+    '.vv-main{display:block}' +
+    '.vv-stage{position:sticky;top:var(--vv-top,0px);z-index:3;background:var(--bg);padding:4px 0 6px;border-bottom:1px solid var(--brd)}' +
+    '.vv-tool{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.vv-tool::-webkit-scrollbar{display:none}' +
+    '.vv-sep{flex:none;width:1px;height:28px;background:var(--brd);margin:0 2px}' +
+    '.vv-aj{display:none;position:absolute;top:52px;right:0;z-index:6;min-width:230px;flex-direction:column;gap:2px;background:var(--surf,#151517);border:1px solid var(--brd);border-radius:10px;padding:8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}.vv-aj.open{display:flex}' +
+    '.vv-alt{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}' + /* v1.6: ▲ ▼ sin zoom por doble toque ni menú de mantener presionado */
+    '.vv-zv{flex:none;font:500 .85rem var(--M);color:var(--muted);min-width:3.4em;text-align:center}' +
     '.vv-per{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted)}.vv-per input{width:120px;min-height:0;padding:0;border:0;background:none;accent-color:var(--gold)}' +
-    '.vv-ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted);margin-bottom:8px}.vv-ley[hidden]{display:none}' +
+    '.vv-ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted);margin:4px 0 6px}.vv-ley[hidden]{display:none}' +
     '.vv-ley i{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}' +
     '.k-fr{border-color:var(--c-fr)}.k-iz{border-color:var(--c-iz)}.k-de{border-color:var(--c-de)}.k-at{border-color:var(--c-at)}.k-pl{border-color:var(--c-pl)}.k-ba{border-color:var(--c-ba)}' +
-    '.vv-is{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.vv-is:active{cursor:grabbing}.vv-is svg{width:100%;height:auto;max-height:360px;display:block}' +
+    '.vv-is{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.vv-is:active{cursor:grabbing}' +
+    '.vv-is svg{width:100%;height:auto;display:block;max-height:360px;max-height:min(40vh,100cqw)}' + /* angosto: 40 % del alto de pantalla o el ancho del visor // ESTIMADO (la primera línea es el respaldo sin container queries) */
     '.vv-cap{font-size:.78rem;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}.vv-cap b{color:var(--gold);font-weight:500}' +
-    '.vv-mini{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}@media(min-width:641px){.vv-mini{grid-template-columns:repeat(4,1fr)}}.vv-mini figure{border:1px solid var(--brd);border-radius:10px;padding:6px;margin:0}' +
+    '.vv-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.vv-mini figure{border:1px solid var(--brd);border-radius:10px;padding:4px;margin:0}' +
+    '.vv-mini .vv-cap{display:block;font-size:.68rem;line-height:1.25}.vv-mini .vv-cap span{display:block}' +
     '.vv-v{aspect-ratio:1}.vv-v svg{width:100%;height:100%;display:block}' +
-    '.vv-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:10px;padding-bottom:4px}.vv-chips .b{flex:none;min-height:36px;padding:0 10px;font-size:.82rem}' + /* v1.2: una sola fila que se desplaza de lado en todos los anchos (en v1.1 la regla de teléfono quedaba anulada por esta) */
-    '.vv-info{font-size:.82rem;color:var(--muted);margin-top:8px}.vv-msg{font-size:.85rem;color:var(--err,#d4574a);margin-top:8px}' +
+    '.vv-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:10px;padding-bottom:4px}.vv-chips .b{flex:none;min-height:36px;padding:0 10px;font-size:.82rem}' +
+    '@media(pointer:coarse){.vv-chips .b{min-height:44px}}' + /* v1.7: botones de pieza táctiles de 44 px */
+    '.vv-info{font-size:.82rem;color:var(--muted);margin-top:4px}.vv-msg{font-size:.85rem;color:var(--err,#d4574a);margin-top:8px}' +
+    /* v1.7 · visor ancho (520 px o más // ESTIMADO): isométrica a la izquierda y riel de 190 px a la derecha */
+    '@container vv (min-width:520px){' +
+    '.vv-main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:start}' +
+    '.vv-stage{position:relative;top:auto;z-index:auto;background:none;border:0;padding:0}' +
+    '.vv-tool{flex-wrap:wrap;overflow:visible;padding-bottom:6px}' +
+    '.vv-is svg{max-height:var(--vv-alto,min(62vh,720px))}' +
+    '.vv-info{margin-top:8px}' +
+    '.vv-rail{display:flex;flex-direction:column;gap:10px;max-height:calc(var(--vv-alto,min(62vh,720px)) + 34px);overflow-y:auto;padding-right:2px}' +
+    '.vv-mini{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:0}' +
+    '.vv-chips{flex-direction:column;flex-wrap:nowrap;overflow:visible;margin-top:0;padding-bottom:0}.vv-chips .b{width:100%;text-align:left}' +
+    '}' +
     '.vv svg polygon{fill:var(--neutro);stroke:var(--txt);stroke-opacity:.5;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}' +
     '.vv .r-lateral,.vv .r-entrepano,.vv .r-division,.vv .r-tapa{fill:var(--wood2)}.vv .r-base{fill:var(--wood)}.vv .r-fondo{fill:color-mix(in srgb,var(--wood) 55%,var(--bg))}' +
     '.vv svg polygon.dim{fill:var(--surf-light);fill-opacity:1;stroke-opacity:.25}' +
@@ -261,18 +308,26 @@
     sol: SV(cubo({ top: .75, izq: .35, der: .55 })),
     alm: SV('<polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><path d="M12 12L4 7.5M12 12L20 7.5M12 12L12 21"/><path d="M12 12L12 3M12 12L4 16.5M12 12L20 16.5" stroke-dasharray="1.6 2.2"/>'),
     menos: lupa(true), mas: lupa(false),
+    sube: SV('<path d="M5 15l7-7 7 7"/>'), baja: SV('<path d="M5 9l7 7 7-7"/>'), /* v1.6: ▲ ▼ de altura de cámara */
     aj: SV('<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surf-light,#222)"/><circle cx="15" cy="12" r="2" fill="var(--surf-light,#222)"/><circle cx="8" cy="17" r="2" fill="var(--surf-light,#222)"/>')
   };
   const BI = (att, ico, tit) => '<button class="b vv-ic" type="button" ' + att + ' title="' + tit + '" aria-label="' + tit + '">' + ICO[ico] + '</button>';
-  const HTML = '<div class="vv">' +
+  const SEP = '<span class="vv-sep" aria-hidden="true"></span>';
+  const HTML = '<div class="vv vv-root">' +
     '<p class="vv-av" data-vv="av" role="alert" hidden></p>' +
-    '<div class="vv-bar">' + BI('data-v="fr"', 'fr', 'Frente') + BI('data-v="li"', 'li', 'Lateral izquierdo') + BI('data-v="la"', 'la', 'Lateral derecho') + BI('data-v="pl"', 'pl', 'Planta') + BI('data-v="is"', 'is', 'Restablecer vista (isométrica)') + BI('data-vv="ajb" aria-expanded="false"', 'aj', 'Ajustes').replace('vv-ic', 'vv-ic vv-ajbtn') + '</div>' +
-    '<div class="vv-bar">' + BI('data-asp="sol"', 'sol', 'Sólido') + BI('data-asp="alm"', 'alm', 'Alambre') + BI('data-z="-"', 'menos', 'Alejar') + '<span class="vv-zv" data-vv="zv">1,0×</span>' + BI('data-z="+"', 'mas', 'Acercar') + '</div>' +
+    '<div class="vv-main"><div class="vv-stage">' +
+    '<div class="vv-tool">' + BI('data-v="fr"', 'fr', 'Frente') + BI('data-v="li"', 'li', 'Lateral izquierdo') + BI('data-v="la"', 'la', 'Lateral derecho') + BI('data-v="pl"', 'pl', 'Planta') + BI('data-v="is"', 'is', 'Restablecer vista (isométrica)') + SEP +
+    BI('data-h="+"', 'sube', 'Subir la cámara (mantén para repetir)').replace('vv-ic', 'vv-ic vv-alt') + BI('data-h="-"', 'baja', 'Bajar la cámara (mantén para repetir)').replace('vv-ic', 'vv-ic vv-alt') + SEP +
+    BI('data-asp="sol"', 'sol', 'Sólido') + BI('data-asp="alm"', 'alm', 'Alambre') + SEP +
+    BI('data-z="-"', 'menos', 'Alejar') + '<span class="vv-zv" data-vv="zv">1,0×</span>' + BI('data-z="+"', 'mas', 'Acercar') + SEP +
+    BI('data-vv="ajb" aria-expanded="false"', 'aj', 'Ajustes').replace('vv-ic', 'vv-ic vv-ajbtn') + '</div>' +
     '<div class="vv-aj" data-vv="aj"><label class="chk"><input type="checkbox" class="al-chk" data-vv="des">Desarmar</label><label class="chk"><input type="checkbox" class="al-chk" data-vv="col">Color por lado</label><label class="chk" data-vv="colpl"><input type="checkbox" class="al-chk" data-vv="colp">Color por pieza</label><label class="vv-per">Perspectiva <span data-vv="perv"></span> %<input type="range" data-vv="per" min="0" max="100" step="1"></label></div>' +
     '<div class="vv-ley" data-vv="ley" hidden><span><i class="k-fr"></i>Frente</span><span><i class="k-iz"></i>L. Izq</span><span><i class="k-de"></i>L. Der</span><span><i class="k-at"></i>Atrás</span><span><i class="k-pl"></i>Planta</span><span><i class="k-ba"></i>Base</span></div>' +
     '<div class="vv-is" data-vv="is"></div><div class="vv-cap"><span><b data-vv="tit">Isométrica</b> · arrastra para girar</span><span data-vv="c_is"></span></div>' +
-    '<div class="vv-mini">' + [['fr', 'Frente'], ['li', 'L. Izq'], ['la', 'L. Der'], ['pl', 'Planta']].map(a => '<figure><div class="vv-v" data-vv="' + a[0] + '"></div><div class="vv-cap"><b>' + a[1] + '</b><span data-vv="c_' + a[0] + '"></span></div></figure>').join('') + '</div>' +
-    '<div class="vv-chips" data-vv="chips"></div><p class="vv-info" data-vv="info"></p><p class="vv-msg" data-vv="msg" role="alert" hidden></p></div>';
+    '<p class="vv-info" data-vv="info"></p></div>' +
+    '<div class="vv-rail"><div class="vv-mini">' + [['fr', 'Frente'], ['li', 'L. Izq'], ['la', 'L. Der'], ['pl', 'Planta']].map(a => '<figure><div class="vv-v" data-vv="' + a[0] + '"></div><div class="vv-cap"><b>' + a[1] + '</b><span data-vv="c_' + a[0] + '"></span></div></figure>').join('') + '</div>' +
+    '<div class="vv-chips" data-vv="chips"></div></div></div>' +
+    '<p class="vv-msg" data-vv="msg" role="alert" hidden></p></div>';
 
   function limpiar() {
     OFF.forEach(f => f()); OFF = []; if (RAF) { try { RW.cancelAnimationFrame(RAF); } catch (e) { } RAF = 0; } RW = window; H = null;
@@ -287,9 +342,12 @@
     des.checked = DES; col.checked = COL; colp.checked = COLP && !!H.op.color; per.value = PER; perv.textContent = PER; setZ(ZOOM);
     if (!H.op.color) g('colpl').hidden = true;
     host.querySelectorAll('[data-asp]').forEach(b => b.classList.toggle('on', b.dataset.asp === ASP));
+    const cierraAj = () => { aj.classList.remove('open'); ajb.classList.remove('on'); ajb.setAttribute('aria-expanded', 'false'); };
     host.firstElementChild.addEventListener('click', e => { /* en el visor mismo (no en `host`) para que siga funcionando en la ventana aparte */
+      if (aj.classList.contains('open') && !e.target.closest('.vv-aj') && !e.target.closest('[data-vv="ajb"]')) cierraAj(); /* v1.7: el desplegable de Ajustes se cierra al tocar fuera */
       const a = e.target.closest('[data-asp]'); if (a) { ASP = a.dataset.asp; host.querySelectorAll('[data-asp]').forEach(x => x.classList.toggle('on', x === a)); dibuja(); return; }
       if (e.target.closest('[data-vv="ajb"]')) { const o = aj.classList.toggle('open'); ajb.classList.toggle('on', o); ajb.setAttribute('aria-expanded', o); return; }
+      const hb = e.target.closest('[data-h]'); if (hb) { if (e.detail === 0) alt(hb.dataset.h === '+' ? 10 : -10); return; } /* v1.6: con ratón o dedo ya actuó pointerdown; el clic sin ratón (teclado) da un paso */
       const z = e.target.closest('[data-z]'); if (z) { zoomEn(z.dataset.z === '+' ? ZOOM * 1.25 : ZOOM / 1.25); dibuja(); return; }
       const v = e.target.closest('[data-v]'); if (v) { VISTA = v.dataset.v; if (VISTA === 'is') { setZ(1); PAN = [0, 0]; } CAM.is.yaw = PRE[VISTA].yaw; CAM.is.pitch = PRE[VISTA].pitch; dibuja(); return; }
       if (e.target.closest('.vv-is')) return; /* en la isométrica la selección va por el puntero */
@@ -299,6 +357,13 @@
     col.addEventListener('input', () => { COL = col.checked; dibuja(); });
     colp.addEventListener('input', () => { COLP = colp.checked; dibuja(); if (H.op.alColor) H.op.alColor(COLP); });
     per.addEventListener('input', () => { PER = +per.value; perv.textContent = PER; dibuja(); });
+    /* v1.6 · ▲ ▼: altura de la cámara de 10° en 10° (0°-90°); mantener presionado repite. Sale de la cara elegida a la vista libre */
+    function alt(dp) { if (!H) return; if (VISTA) { VISTA = null; rotulo(); } CAM.is.pitch = Math.min(90, Math.max(0, CAM.is.pitch + dp)); redib(); }
+    host.querySelectorAll('[data-h]').forEach(b => { let t1 = 0, t2 = 0; const dp = b.dataset.h === '+' ? 10 : -10, W = () => b.ownerDocument.defaultView || window,
+      para = () => { if (t1) { W().clearTimeout(t1); t1 = 0; } if (t2) { W().clearInterval(t2); t2 = 0; } };
+      b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button > 0) return; para(); alt(dp); t1 = W().setTimeout(() => { t1 = 0; t2 = W().setInterval(() => alt(dp), 90); }, 400); }); /* 400 ms y 90 ms // ESTIMADO */
+      ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture', 'blur'].forEach(n => b.addEventListener(n, para));
+      b.addEventListener('contextmenu', e => e.preventDefault()); OFF.push(para); });
     /* Giro: arrastre en la isométrica; un toque sin mover (menos de 5 px) selecciona la pieza. Dos dedos: zoom (pellizco) y desplazamiento. Rueda: zoom. Botón central del mouse: desplazamiento */
     const h = H.is, P = new Map(); let d = null, pz = null, pn = null; /* pn: arrastre de desplazamiento con el botón central */
     h.addEventListener('pointerdown', e => {
@@ -316,7 +381,7 @@
       if (P.size >= 2) { if (pz) { const [a, b] = [...P.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; panPx(mx - pz.mx, my - pz.my); pz.mx = mx; pz.my = my; zoomEn(pz.z * Math.hypot(a.x - b.x, a.y - b.y) / pz.dist, mx, my); redib(); } return; } /* primero se traslada con el punto medio y luego se hace zoom sobre él */
       if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
       if (!d.mov && Math.hypot(dx, dy) < 5) return; d.mov = true; if (VISTA) { VISTA = null; rotulo(); }
-      CAM.is.yaw -= dx * .5; if (e.pointerType !== 'touch') CAM.is.pitch = Math.min(85, Math.max(5, CAM.is.pitch + dy * .5)); /* con el dedo la vertical es de la página */ /* límites de altura // ESTIMADO */
+      CAM.is.yaw -= dx * .5; if (e.pointerType !== 'touch') CAM.is.pitch = Math.min(90, Math.max(0, CAM.is.pitch + dy * .5)); /* con el dedo la vertical no cambia la altura (para eso están ▲ ▼) */ /* v1.6: límites de altura 0°-90° (antes 5°-85°) */
       d.x = e.clientX; d.y = e.clientY; redib();
     };
     const fin = e => {
@@ -366,7 +431,7 @@
     const d = w.document; d.open(); d.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="' + esc(root.location.href) + '"><title>Vistas · Despiece RH</title></head><body class="vv-ven"></body></html>'); d.close();
     d.documentElement.setAttribute('data-tema', document.documentElement.getAttribute('data-tema') || 'dark');
     document.head.querySelectorAll('style,link[rel~="stylesheet"]').forEach(n => { if (n.tagName === 'LINK') { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = n.href; d.head.appendChild(l); } else { const t = d.createElement('style'); t.textContent = n.textContent; d.head.appendChild(t); } });
-    const ex = d.createElement('style'); ex.textContent = 'body.vv-ven{margin:0;padding:12px;min-height:0}body.vv-ven::after{display:none}body.vv-ven .vv-is svg{max-height:62vh}'; d.head.appendChild(ex);
+    const ex = d.createElement('style'); ex.textContent = 'body.vv-ven{margin:0;padding:12px;min-height:0}body.vv-ven::after{display:none}body.vv-ven .vv-root{--vv-alto:max(300px,calc(100vh - 170px))}'; d.head.appendChild(ex); /* v1.7: el alto de la isométrica sigue el de la ventana (170 px = barra, texto y márgenes // ESTIMADO) */
     PW = w; PR = r; PCB = alCerrar || null; d.body.appendChild(d.adoptNode(r)); if (RAF) { window.cancelAnimationFrame(RAF); RAF = 0; } RW = w; H.mover(w);
     PMO = new MutationObserver(() => d.documentElement.setAttribute('data-tema', document.documentElement.getAttribute('data-tema') || 'dark')); PMO.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
     w.addEventListener('pagehide', () => traer('ventana (pagehide)')); PT = setInterval(() => { if (PW && PW.closed) traer('revisión (closed)'); }, 400);

@@ -1,5 +1,17 @@
-/* DESPIECE RH · despiece-espacios.js · v0.3
+/* DESPIECE RH · despiece-espacios.js · v0.4
    CHANGELOG
+   v0.4 (plan v1.8, paso 2 del desacople; pensado para el catálogo futuro): el motor ya NO depende de despiece-plantillas.js.
+     - Las 4 piezas de la caja (lateral, tapa, base, fondo trasero) ahora las calcula una función interna propia, piezasCaja(), con las MISMAS
+       reglas de la mesa de noche de despiece-plantillas.js v1.2 (siempre con descuento de grosor; tapa, base y fondo en dentro o fuera) y con los
+       mismos avisos de medidas inválidas (validarCaja). Quedó aislada en una sola función para poder cambiarla después sin tocar el cálculo de
+       entrepaños, divisiones, espacios, cajas y cruce.
+     - API nueva medidasIniciales(): devuelve [{ id, etiqueta, valor }] de ancho, alto y fondo (450 × 550 × 400 mm, ESTIMADO) para abrir el
+       constructor en blanco. Es el mismo formato que DespiecePlantillas.lista()[0].medidas.
+     - Se borran plantillas(), el parámetro op.plantillas y el aviso sin_plantillas. Ya no hay require ni referencia al módulo de plantillas.
+     - El cálculo NO se tocó: con los mismos datos las piezas, interior, columnas, espacios, geometria, cajas, cruce y avisos salen idénticos a
+       los de la v0.3 (comprobado contra DespiecePlantillas.generar() en prueba-espacios.js v0.4).
+     - El formato de entrada y el de lo guardado no cambian: un diseño guardado con la v0.3 se abre igual (ES.VERSION pasa a '0.4').
+     - Reglas de la caja duplicadas (aquí y en despiece-plantillas.js) hasta que se retire la pantalla «Desde plantilla»; prueba-espacios.js lo vigila.
    v0.3 (plan v1.8 y plan de vistas v0.3): se elige el formato B (lista plana de cortes con ids fijos) y se descarta el formato A.
      - Se borran el lector A (presenteA, lectorA), su línea en LECTORES y el aviso arbol_forma. El cálculo NO se tocó: piezas, interior,
        columnas, espacios, geometria y avisos de los formatos v0.1 y B salen idénticos a los de la v0.2 (comprobado en prueba-espacios.js v0.3).
@@ -33,14 +45,16 @@
      piso a tapa).
 
    Solo cálculo: sin DOM, sin Firebase, sin librerías y sin precios. Todo en milímetros. NO dibuja: devuelve las piezas, los rectángulos
-   para dibujar y los avisos. Las 4 piezas de la caja (lateral, tapa, base, fondo trasero) las pide a DespiecePlantillas.generar() con el
-   descuento de grosor encendido, así que no repite sus reglas y no puede diferir de ellas. La puerta NO está en esta versión.
+   para dibujar y los avisos. Las 4 piezas de la caja (lateral, tapa, base, fondo trasero) las calcula piezasCaja(), con el descuento de grosor
+   siempre encendido (reglas de la mesa de noche, ESTIMADO). La puerta NO está en esta versión.
    Reglas ESTIMADO, por confirmar con el almacén.
 
-   USO (navegador): <script src="despiece-plantillas.js"></script><script src="despiece-espacios.js"></script>
-   USO (node): const ES = require('./despiece-espacios.js');   (carga despiece-plantillas.js desde la misma carpeta)
+   USO (navegador): <script src="despiece-espacios.js"></script>
+   USO (node): const ES = require('./despiece-espacios.js');   (no necesita ningún otro módulo)
 
    API
+     DespieceEspacios.medidasIniciales()
+        -> [{ id:'ancho'|'alto'|'fondo', etiqueta, valor }]   medidas con que abre el constructor en blanco (mm, ESTIMADO)
      DespieceEspacios.calcular(datos, op)
         datos: {
           caja: { ancho, alto, fondo },                        mm
@@ -56,7 +70,7 @@
           B:     cortes: [{ id, tipo, pos, retiro, en }]       id fijo ('c1', 'c2'... sin puntos; no se reutiliza al borrar)
                         en = 'raiz' o 'cK.lado' (ej. 'c1.arriba', 'c2.derecha'); el orden de la lista no importa
         }
-        op (opcional): { cantos: {rol:{l1,l2,a1,a2}}, plantillas: módulo DespiecePlantillas (por si no está en el entorno) }
+        op (opcional): { cantos: {rol:{l1,l2,a1,a2}} }
         -> { ok, aplicable, avisos, piezas, interior, columnas, espacios, geometria, cajas, cruce }
            ok          false si la caja no se puede calcular (medidas inválidas) o llegaron dos formatos: entonces solo trae avisos
            aplicable   true si ok y ningún aviso es de nivel 'error' (para habilitar "Aplicar al proyecto")
@@ -81,7 +95,7 @@
 (function (raiz) {
   'use strict';
 
-  const VERSION = '0.3';
+  const VERSION = '0.4';
   const red = v => Math.round(v * 1000) / 1000;
   const num = v => (v === '' || v == null || !isFinite(+v)) ? NaN : +v;
   const L1 = { l1: true, l2: false, a1: false, a2: false };
@@ -91,11 +105,53 @@
   const FASE = { division_dato: 1, division_fuera: 1, division_cruce: 2, sin_ancho: 2, entrepano_dato: 3, entrepano_fuera: 3, entrepano_retiro: 3, espacio_inexistente: 3, cruce: 4, sin_altura: 4, corte_ignorado: 5 };
   const RESERVADOS = ['raiz', 'lat-izq', 'lat-der', 'base', 'tapa', 'fondo'];   // ids de cortes que chocarían con 'raiz' o con las cajas de la caja
 
-  function plantillas(op) {
-    if (op && op.plantillas) return op.plantillas;
-    if (raiz && raiz.DespiecePlantillas) return raiz.DespiecePlantillas;
-    if (typeof require !== 'undefined') { try { return require('./despiece-plantillas.js'); } catch (e) { /* sin módulo */ } }
-    return null;
+  // ================= CAJA (reglas de la mesa de noche, ESTIMADO; siempre con descuento de grosor) =================
+  const SIN = { l1: false, l2: false, a1: false, a2: false };
+  const cant = o => Object.assign({}, SIN, o);
+  const MEDIDAS_INICIALES = [
+    { id: 'ancho', etiqueta: 'Ancho total', valor: 450 },        // ESTIMADO
+    { id: 'alto', etiqueta: 'Alto total', valor: 550 },          // ESTIMADO
+    { id: 'fondo', etiqueta: 'Fondo (profundidad)', valor: 400 } // ESTIMADO
+  ];
+  function medidasIniciales() { return MEDIDAS_INICIALES.map(x => Object.assign({}, x)); }
+
+  // Avisos de medidas inválidas de la caja (mismo texto que la plantilla). m: {ancho, alto, fondo} ya limpias (0 si no sirven); t: grosor.
+  function validarCaja(m, t) {
+    const a = [];
+    if (!(m.ancho > 0) || !(m.alto > 0) || !(m.fondo > 0)) { a.push('Escribe el ancho, el alto y el fondo.'); return a; }
+    if (m.ancho <= 2 * t) a.push('El ancho debe ser mayor que dos veces el grosor de la lámina (' + red(2 * t) + ' mm).');
+    if (m.alto <= 2 * t) a.push('El alto debe ser mayor que dos veces el grosor de la lámina (' + red(2 * t) + ' mm).');
+    if (m.fondo <= t) a.push('El fondo debe ser mayor que el grosor de la lámina (' + red(t) + ' mm).');
+    return a;
+  }
+
+  // Las 4 piezas de la caja. W, H, D, t en mm; tapa 'encima'|'entre', base 'entre'|'fuera', fondo 'dentro'|'fuera'; cantos: reemplazo opcional por rol.
+  // -> { ok, avisos:[texto], piezas }   (mismo formato que despiece-plantillas.js generar() con descontar = true)
+  function piezasCaja(W, H, D, t, tapa, base, fondo, cantos) {
+    const lim = v => (isFinite(+v) && +v > 0) ? +v : 0;
+    const m = { ancho: lim(W), alto: lim(H), fondo: lim(D) };
+    const avisos = validarCaja(m, t);
+    if (avisos.length) return { ok: false, avisos, piezas: [] };
+    const entre = tapa === 'entre';      // tapa entre los laterales
+    const bajo = base === 'fuera';       // laterales apoyados sobre la base
+    const pega = fondo === 'fuera';      // fondo trasero pegado atrás, cubriendo
+    const piezas = [
+      { rol: 'lateral', matRol: 'principal', nombre: 'Lateral', cantidad: 2, veta: 'respetar',
+        largo: m.alto - (entre ? 0 : t) - (bajo ? t : 0), ancho: m.fondo - (pega ? t : 0), canto: cant({ l1: true }) },
+      { rol: 'tapa', matRol: 'principal', nombre: 'Tapa', cantidad: 1, veta: 'respetar',
+        largo: entre ? m.ancho - 2 * t : m.ancho, ancho: m.fondo - (pega ? t : 0), canto: cant({ l1: true, a1: true, a2: true }) },
+      { rol: 'base', matRol: 'principal', nombre: 'Base', cantidad: 1, veta: 'libre',
+        largo: !bajo ? m.ancho - 2 * t : m.ancho, ancho: pega ? m.fondo - t : m.fondo, canto: cant({ l1: true }) },
+      { rol: 'fondo', matRol: 'fondo', nombre: 'Fondo trasero', cantidad: 1, veta: 'libre',
+        largo: !pega ? m.ancho - 2 * t : m.ancho, ancho: !pega ? m.alto - 2 * t : m.alto, canto: cant({}) }
+    ].map(q => {
+      const r = Object.assign({}, q, { largo: red(q.largo), ancho: red(q.ancho) });
+      if (cantos && cantos[q.rol]) r.canto = cant(cantos[q.rol]);
+      return r;
+    });
+    const sin = piezas.filter(q => !(q.largo > 0 && q.ancho > 0));
+    if (sin.length) return { ok: false, avisos: ['Las medidas dejan piezas sin tamaño: ' + sin.map(q => q.nombre).join(', ') + '.'], piezas: [] };
+    return { ok: true, avisos: [], piezas };
   }
 
   // ================= REVISIÓN DE UN CORTE DENTRO DE SU ESPACIO (común a los dos formatos) =================
@@ -227,8 +283,6 @@
     op = op || {};
     const res = { ok: false, aplicable: false, avisos: [], piezas: [], interior: null, columnas: [], espacios: [], geometria: { frontal: [], lateral: [] }, cajas: [], cruce: [] };
     const av = (nivel, codigo, texto, marca) => { const a = { nivel, codigo, texto }; if (marca) a.marca = marca; res.avisos.push(a); };
-    const PL = plantillas(op);
-    if (!PL) { av('error', 'sin_plantillas', 'Falta cargar despiece-plantillas.js.'); return res; }
 
     const d = datos || {}, c = d.caja || {};
     const W = num(c.ancho), H = num(c.alto), D = num(c.fondo), t = num(d.grosor);
@@ -238,8 +292,8 @@
     const usados = LECTORES.filter(l => l.presente(d));
     if (usados.length > 1) { av('error', 'formato_mezclado', 'Llegaron dos formatos de cortes a la vez (' + usados.map(l => l.formato).join(' y ') + '): usa solo uno. No se calcula.'); return res; }
 
-    // ---- caja: las 4 piezas salen de la plantilla (no se repiten sus reglas)
-    const g = PL.generar('mesa_noche', { ancho: W, alto: H, fondo: D }, { grosor: t, descontar: true, tapa, base, fondo, cantos: op.cantos });
+    // ---- caja: las 4 piezas salen de piezasCaja() (reglas propias, siempre con descuento de grosor)
+    const g = piezasCaja(W, H, D, t, tapa, base, fondo, op.cantos);
     if (!g.ok) { g.avisos.forEach(x => av('error', 'caja', x)); return res; }
     res.ok = true;
     const iw = red(W - 2 * t), ih = red(H - 2 * t), idp = red(D - t);
@@ -354,7 +408,7 @@
     return res;
   }
 
-  const api = { VERSION, calcular };
+  const api = { VERSION, calcular, medidasIniciales };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.DespieceEspacios = api;
 })(typeof self !== 'undefined' ? self : this);
