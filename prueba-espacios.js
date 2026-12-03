@@ -1,5 +1,9 @@
-/* DESPIECE RH · prueba-espacios.js · v0.4
+/* DESPIECE RH · prueba-espacios.js · v0.5
    CHANGELOG
+   v0.5: pruebas del motor despiece-espacios.js v0.5 (grosorFondo). Los grupos 1 a 11 NO se tocaron (mismos casos y valores esperados); solo cambia la prueba de ES.VERSION ('0.4' pasa a '0.5').
+     Grupo 12 nuevo: (a) sin grosorFondo, null, vacío o igual al grosor = resultado idéntico al de antes (8 combinaciones × 5 valores, con un diseño de divisiones y entrepaños);
+     (b) valores calculados a mano con grosorFondo 6 y fondo dentro / fuera (450 × 550 × 400, grosor 15); (c) grosorFondo 18 (mayor que la lámina); (d) cajas = geometría y cruce = piezas
+     en 8 combinaciones × 3 fondos × 3 diseños; (e) valores inválidos y el aviso del fondo; (f) la entrada no se modifica y el resultado es repetible.
    v0.4: pruebas del motor despiece-espacios.js v0.4 (la caja ya no se pide a despiece-plantillas.js; el motor trae sus propias reglas). Los grupos 1 a 10
      NO se tocaron (mismos casos y mismos valores esperados; el valor esperado del grupo 1 sigue saliendo de la tabla escrita a mano y de generar()).
      Grupo 11 nuevo: (a) ES.VERSION y medidasIniciales() (formato igual a DespiecePlantillas.lista()[0].medidas y devuelve copia); (b) la caja propia = generar()
@@ -306,7 +310,7 @@ console.log('11) Caja propia del motor (v0.4) contra generar()');
   const cantosEj = [undefined, { lateral: { l1: true, l2: true } }, { tapa: { a1: false, a2: true }, fondo: { l1: true } }, { base: {} }];
 
   // (a) versión y medidas iniciales
-  prueba('ES.VERSION = 0.4', ES.VERSION === '0.4', ES.VERSION);
+  prueba('ES.VERSION = 0.5', ES.VERSION === '0.5', ES.VERSION);
   const mi = ES.medidasIniciales();
   prueba('medidasIniciales: ancho 450, alto 550, fondo 400 (en ese orden)', mi.length === 3 && mi.map(x => x.id + '=' + x.valor).join() === 'ancho=450,alto=550,fondo=400', JSON.stringify(mi));
   prueba('medidasIniciales: mismo formato y etiquetas que DespiecePlantillas.lista()[0].medidas', JSON.stringify(mi) === JSON.stringify(PL.lista()[0].medidas));
@@ -349,6 +353,80 @@ console.log('11) Caja propia del motor (v0.4) contra generar()');
   // (f) el archivo del motor ya no menciona ni carga el módulo de plantillas (fuera de sus comentarios)
   const fuente = fs.readFileSync(path.join(__dirname, 'despiece-espacios.js'), 'utf8'), codigo = fuente.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   prueba('el motor no usa require ni nombra DespiecePlantillas / despiece-plantillas / sin_plantillas fuera de los comentarios', !/\brequire\s*\(/.test(codigo) && !/DespiecePlantillas|despiece-plantillas|sin_plantillas/.test(codigo), (codigo.match(/.{0,30}(require\s*\(|DespiecePlantillas|despiece-plantillas|sin_plantillas).{0,30}/) || [''])[0]);
+}
+
+// 12) v0.5: grosor del fondo trasero (grosorFondo)
+console.log('12) Grosor del fondo trasero (v0.5)');
+{
+  const dB = o => Object.assign({ caja: { ancho: 450, alto: 550, fondo: 400 }, grosor: 15 }, o);
+  const combos = [];
+  ['encima', 'entre'].forEach(tp => ['entre', 'fuera'].forEach(bs => ['dentro', 'fuera'].forEach(fd => combos.push([tp, bs, fd]))));
+  const dis1 = { divisiones: [{ pos: 100 }, { pos: 250 }], entrepanos: [{ altura: 150, retiro: 20 }, { altura: 300, retiro: 0, espacio: 3 }] };
+
+  // (a) sin grosorFondo = igual que antes
+  let malosA = [];
+  combos.forEach(([tapa, bs, fondo]) => {
+    const r0 = JSON.stringify(ES.calcular(dB(Object.assign({ tapa, base: bs, fondo }, dis1))));
+    [undefined, null, '', 15, '15'].forEach(v => {
+      const r1 = JSON.stringify(ES.calcular(dB(Object.assign({ tapa, base: bs, fondo, grosorFondo: v }, dis1))));
+      if (r1 !== r0) malosA.push(tapa + '/' + bs + '/' + fondo + ' gf=' + JSON.stringify(v));
+    });
+  });
+  prueba('sin grosorFondo, null, vacío o igual al grosor: resultado idéntico (8 combinaciones × 5 valores)', malosA.length === 0, malosA.slice(0, 4).join(' | '));
+
+  // (b) a mano: tf = 6, fondo dentro (tapa encima, base entre)
+  let r6 = ES.calcular(dB({ grosorFondo: 6, entrepanos: [{ altura: 280, retiro: 20 }], divisiones: [{ pos: 200 }] }));
+  prueba('tf 6, fondo dentro: caja igual que siempre (535 × 400, 450 × 400, 420 × 400, 420 × 520)', r6.ok && med(pieza(r6, 'lateral')) === '535 × 400' && med(pieza(r6, 'tapa')) === '450 × 400' && med(pieza(r6, 'base')) === '420 × 400' && med(pieza(r6, 'fondo')) === '420 × 520', JSON.stringify(r6.piezas.slice(0, 4).map(med)));
+  prueba('tf 6: interior fondo 394 (antes 385)', r6.interior.fondo === 394 && r6.interior.ancho === 420 && r6.interior.alto === 520, JSON.stringify(r6.interior));
+  prueba('tf 6: entrepaños 200 × 374 y 205 × 374 (retiro 20) y división 520 × 394', r6.piezas.filter(q => q.rol === 'entrepano').map(med).sort().join(' | ') === '200 × 374 | 205 × 374' && med(pieza(r6, 'division')) === '520 × 394', txt(r6));
+  const fo6 = r6.cajas.find(c => c.id === 'fondo');
+  prueba('tf 6, dentro: caja del fondo x15 y15 z394, 420 × 520 × 6', [fo6.x, fo6.y, fo6.z, fo6.w, fo6.h, fo6.d].join() === '15,15,394,420,520,6', JSON.stringify(fo6));
+  const en6 = r6.cajas.find(c => c.rol === 'entrepano');
+  prueba('tf 6: caja del entrepaño con profundidad 374 y z 20', en6.d === 374 && en6.z === 20, JSON.stringify(en6));
+  const gl6 = r6.geometria.lateral.find(q => q.rol === 'fondo');
+  prueba('tf 6, dentro: geometría lateral del fondo (394, 15, 6 × 520); laterales de 400', gl6 && [gl6.x, gl6.y, gl6.w, gl6.h].join() === '394,15,6,520' && r6.cajas.find(c => c.id === 'lat-izq').d === 400, JSON.stringify(gl6));
+
+  // tf = 6, fondo fuera (pegado atrás)
+  let r6f = ES.calcular(dB({ grosorFondo: 6, fondo: 'fuera', entrepanos: [{ altura: 280, retiro: 20 }] }));
+  prueba('tf 6, fuera: lateral 535 × 394, tapa 450 × 394, base 420 × 394, fondo 450 × 550', r6f.ok && med(pieza(r6f, 'lateral')) === '535 × 394' && med(pieza(r6f, 'tapa')) === '450 × 394' && med(pieza(r6f, 'base')) === '420 × 394' && med(pieza(r6f, 'fondo')) === '450 × 550', JSON.stringify(r6f.piezas.slice(0, 4).map(med)));
+  prueba('tf 6, fuera: entrepaño 420 × 374 e interior fondo 394', med(pieza(r6f, 'entrepano')) === '420 × 374' && r6f.interior.fondo === 394, txt(r6f));
+  const fo6f = r6f.cajas.find(c => c.id === 'fondo'), gl6f = r6f.geometria.lateral.find(q => q.rol === 'fondo');
+  prueba('tf 6, fuera: caja del fondo x0 y0 z394, 450 × 550 × 6; laterales de 394; geometría lateral (394, 0, 6 × 550)', [fo6f.x, fo6f.y, fo6f.z, fo6f.w, fo6f.h, fo6f.d].join() === '0,0,394,450,550,6' && r6f.cajas.find(c => c.id === 'lat-izq').d === 394 && [gl6f.x, gl6f.y, gl6f.w, gl6f.h].join() === '394,0,6,550', JSON.stringify(fo6f));
+
+  // (c) tf mayor que la lámina
+  const r18 = ES.calcular(dB({ grosorFondo: 18, entrepanos: [{ altura: 280, retiro: 20 }] }));
+  prueba('tf 18 (mayor que la lámina): interior fondo 382 y entrepaño 420 × 362', r18.ok && r18.interior.fondo === 382 && med(pieza(r18, 'entrepano')) === '420 × 362', JSON.stringify(r18.interior) + ' ' + txt(r18));
+
+  // (d) cajas = geometría y cruce = piezas, 8 combinaciones × 3 fondos × 3 diseños
+  const disenos = [d => d, d => Object.assign(d, dis1), d => Object.assign(d, { cortes: TRES_B.cortes })];
+  const corte12 = c => c.rol === 'fondo' ? [c.w, c.h] : (c.rol === 'entrepano' || c.rol === 'tapa' || c.rol === 'base') ? [c.w, c.d] : [c.h, c.d];
+  let n12 = 0, malosD = [];
+  combos.forEach(([tapa, bs, fondo]) => [3, 6, 18].forEach(tf => disenos.forEach((mk, k) => {
+    const r = ES.calcular(dB(mk({ tapa, base: bs, fondo, grosorFondo: tf }))), H = 550, tag = tapa + '/' + bs + '/' + fondo + ' tf' + tf + '#' + k;
+    const okF = r.geometria.frontal.length === r.cajas.length && r.geometria.frontal.every(f => r.cajas.some(c => c.rol === f.rol && c.x === f.x && H - (c.y + c.h) === f.y && c.w === f.w && c.h === f.h));
+    const okL = r.geometria.lateral.every(l => r.cajas.some(c => c.rol === l.rol && c.z === l.x && H - (c.y + c.h) === l.y && c.d === l.w && c.h === l.h));
+    const okC = r.cruce.length === r.piezas.length && r.cruce.every((q, j) => q.pieza === j && q.cajas.length === r.piezas[j].cantidad && q.cajas.every(id => { const c = r.cajas.find(z => z.id === id); return c && c.rol === r.piezas[j].rol && corte12(c).join() === [r.piezas[j].largo, r.piezas[j].ancho].join(); }));
+    n12++; if (!(r.ok && okF && okL && okC)) malosD.push(tag + (okF ? '' : ' frontal') + (okL ? '' : ' lateral') + (okC ? '' : ' cruce'));
+  })));
+  prueba('cajas = geometría y cruce = piezas con grosorFondo 3, 6 y 18 (' + n12 + ' casos)', n12 === 8 * 3 * 3 && malosD.length === 0, malosD.slice(0, 5).join(' | '));
+
+  // (e) valores inválidos y avisos del fondo
+  const inv = [0, -3, 'abc', NaN, '0'];
+  const malosE = inv.filter(v => { const r = ES.calcular(dB({ grosorFondo: v })); return r.ok || r.aplicable || r.piezas.length || r.avisos.length !== 1 || r.avisos[0].codigo !== 'grosor_fondo' || r.avisos[0].nivel !== 'error'; });
+  prueba('grosorFondo inválido (0, −3, "abc", NaN, "0"): ok false y un solo aviso grosor_fondo', malosE.length === 0, JSON.stringify(malosE));
+  let rf = ES.calcular({ caja: { ancho: 450, alto: 550, fondo: 6 }, grosor: 15, grosorFondo: 6 });
+  prueba('fondo de la caja igual a tf: ok false y aviso "grosor del fondo trasero (6 mm)", código caja', !rf.ok && rf.avisos.length === 1 && rf.avisos[0].codigo === 'caja' && /grosor del fondo trasero \(6 mm\)/.test(rf.avisos[0].texto), JSON.stringify(rf.avisos));
+  rf = ES.calcular({ caja: { ancho: 450, alto: 550, fondo: 15 }, grosor: 15, grosorFondo: 15 });
+  prueba('con tf = t el texto del aviso es el de siempre ("…grosor de la lámina (15 mm).")', !rf.ok && rf.avisos[0].texto === 'El fondo debe ser mayor que el grosor de la lámina (15 mm).', JSON.stringify(rf.avisos));
+  rf = ES.calcular({ caja: { ancho: 450, alto: 550, fondo: 7 }, grosor: 15, grosorFondo: 6 });
+  prueba('fondo de la caja 7 con tf 6: se calcula (interior fondo 1)', rf.ok && rf.interior.fondo === 1, JSON.stringify(rf.avisos));
+  const mez = ES.calcular(dB({ grosorFondo: 6, cortes: TRES_B.cortes, entrepanos: [{ altura: 100 }] }));
+  prueba('formato mezclado con grosorFondo: sigue avisando formato_mezclado', !mez.ok && mez.avisos.length === 1 && mez.avisos[0].codigo === 'formato_mezclado');
+
+  // (f) no modifica la entrada y es repetible
+  const ent6 = dB({ grosorFondo: 6, cortes: TRES_B.cortes }), c6 = JSON.stringify(ent6);
+  ES.calcular(ent6);
+  prueba('grosorFondo: no modifica los datos de entrada y el mismo dato da el mismo resultado', JSON.stringify(ent6) === c6 && JSON.stringify(ES.calcular(ent6)) === JSON.stringify(ES.calcular(ent6)));
 }
 
 console.log('\n' + ok + ' pruebas bien, ' + mal + ' con falla.');

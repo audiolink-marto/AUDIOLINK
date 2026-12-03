@@ -1,5 +1,14 @@
-/* DESPIECE RH · despiece-espacios.js · v0.4
+/* DESPIECE RH · despiece-espacios.js · v0.5
    CHANGELOG
+   v0.5 (grosor del fondo trasero, aprobado con «dale como propones»): entrada nueva y OPCIONAL datos.grosorFondo (mm). Si falta, es null o está vacía, vale lo mismo que `grosor`
+     y el resultado es IDÉNTICO al de la v0.4 (comprobado en prueba-espacios.js v0.5, grupo 12 (a)); los diseños guardados se abren igual. Con grosorFondo (tf) distinto del grosor de la lámina (t):
+       - fondo útil del interior (y de ahí la profundidad de entrepaños y divisiones): D − tf (antes D − t);
+       - fondo pegado atrás: ancho de laterales y tapa, y profundidad de la base: D − tf (antes D − t);
+       - caja 3D del fondo: z = D − tf y grosor tf; geometría lateral del fondo: x = D − tf y ancho tf;
+       - aviso de medidas: «el fondo debe ser mayor que el grosor del fondo trasero» (con tf = t sigue el texto de siempre, «…grosor de la lámina»).
+     Un grosorFondo escrito pero inválido (0, negativo o no numérico) NO se calcula: ok = false y un aviso `grosor_fondo`. Las piezas no cambian de campos: el fondo sigue con matRol 'fondo'
+     (el costo con una lámina delgada llega con el segundo material, v1.6 de despiece.html; mientras tanto la app lo costea con la lámina 1).
+     Reglas del fondo ESTIMADO (por confirmar con el almacén). Nada más cambia: piezas, columnas, espacios, cruce y avisos de los grupos 1 a 11 salen igual.
    v0.4 (plan v1.8, paso 2 del desacople; pensado para el catálogo futuro): el motor ya NO depende de despiece-plantillas.js.
      - Las 4 piezas de la caja (lateral, tapa, base, fondo trasero) ahora las calcula una función interna propia, piezasCaja(), con las MISMAS
        reglas de la mesa de noche de despiece-plantillas.js v1.2 (siempre con descuento de grosor; tapa, base y fondo en dentro o fuera) y con los
@@ -60,6 +69,7 @@
           caja: { ancho, alto, fondo },                        mm
           grosor,                                              mm (espesor de la lámina)
           tapa: 'encima'|'entre', base: 'entre'|'fuera', fondo: 'dentro'|'fuera',     (por defecto encima, entre, dentro)
+          grosorFondo,                                         mm, OPCIONAL: espesor del fondo trasero (vacío = igual a grosor)
           ...y UNO solo de estos dos formatos de cortes (los arreglos vacíos no cuentan):
 
           v0.1:  entrepanos: [{ altura, retiro, espacio }]     altura = desde el piso hasta la cara de ABAJO del entrepaño (ESTIMADO)
@@ -77,7 +87,7 @@
            avisos      [{ nivel:'error'|'aviso', codigo, texto, marca?:{x,y,w,h} }]  marca = zona a señalar con aro rojo (corte frontal)
            piezas      mismo formato de hoy: { rol, matRol, nombre, largo, ancho, cantidad, veta, canto }
                        las iguales (mismo rol, largo y ancho) se juntan sumando cantidad
-           interior    { ancho: W−2t, alto: H−2t, fondo: D−t }
+           interior    { ancho: W−2t, alto: H−2t, fondo: D−tf }   (tf = grosorFondo; sin él, tf = t)
            columnas    [{ n, x, w }]   franjas en x entre las caras de todas las divisiones (x desde la izquierda del mueble)
            espacios    [{ col, x, y, w, h, altoLibre, id? }]   hojas (espacios sin partir); id solo en B ('raiz', 'c1.abajo'...)
            geometria   { frontal:[{rol,x,y,w,h,atras?,n?}], lateral:[...] }   x,y desde arriba a la izquierda (frontal) o desde el frente (lateral)
@@ -85,7 +95,7 @@
            cruce       [{ pieza, cajas:[id...] }]   pieza = índice en `piezas`; cajas = las que esa línea junta (cantidad)
 
    REGLAS (ESTIMADO)
-     Interior útil: ancho W−2t, alto H−2t, fondo D−t. Raíz: x de 0 a W−2t (desde el lateral izquierdo), altura de t a H−t (desde el piso).
+     Interior útil: ancho W−2t, alto H−2t, fondo D−tf (tf = grosorFondo; sin él, tf = t). Raíz: x de 0 a W−2t (desde el lateral izquierdo), altura de t a H−t (desde el piso).
      Entrepaño: largo = ancho del espacio · fondo = D−t−retiro · canto: frente · veta: respetar.
      División:  alto = alto del espacio · fondo = D−t · canto: frente · veta: respetar.
      Errores: panel fuera del espacio donde está, retiro inválido, cruce con el panel que limita su espacio (se cruzan X mm), espacio
@@ -95,7 +105,7 @@
 (function (raiz) {
   'use strict';
 
-  const VERSION = '0.4';
+  const VERSION = '0.5';
   const red = v => Math.round(v * 1000) / 1000;
   const num = v => (v === '' || v == null || !isFinite(+v)) ? NaN : +v;
   const L1 = { l1: true, l2: false, a1: false, a2: false };
@@ -116,32 +126,33 @@
   function medidasIniciales() { return MEDIDAS_INICIALES.map(x => Object.assign({}, x)); }
 
   // Avisos de medidas inválidas de la caja (mismo texto que la plantilla). m: {ancho, alto, fondo} ya limpias (0 si no sirven); t: grosor.
-  function validarCaja(m, t) {
+  function validarCaja(m, t, tf) {
     const a = [];
     if (!(m.ancho > 0) || !(m.alto > 0) || !(m.fondo > 0)) { a.push('Escribe el ancho, el alto y el fondo.'); return a; }
     if (m.ancho <= 2 * t) a.push('El ancho debe ser mayor que dos veces el grosor de la lámina (' + red(2 * t) + ' mm).');
     if (m.alto <= 2 * t) a.push('El alto debe ser mayor que dos veces el grosor de la lámina (' + red(2 * t) + ' mm).');
-    if (m.fondo <= t) a.push('El fondo debe ser mayor que el grosor de la lámina (' + red(t) + ' mm).');
+    if (m.fondo <= tf) a.push(tf === t ? 'El fondo debe ser mayor que el grosor de la lámina (' + red(t) + ' mm).' : 'El fondo debe ser mayor que el grosor del fondo trasero (' + red(tf) + ' mm).');
     return a;
   }
 
   // Las 4 piezas de la caja. W, H, D, t en mm; tapa 'encima'|'entre', base 'entre'|'fuera', fondo 'dentro'|'fuera'; cantos: reemplazo opcional por rol.
   // -> { ok, avisos:[texto], piezas }   (mismo formato que despiece-plantillas.js generar() con descontar = true)
-  function piezasCaja(W, H, D, t, tapa, base, fondo, cantos) {
+  function piezasCaja(W, H, D, t, tapa, base, fondo, cantos, tf) {
+    tf = tf > 0 ? tf : t;   // v0.5: grosor del fondo trasero (por defecto, el de la lámina)
     const lim = v => (isFinite(+v) && +v > 0) ? +v : 0;
     const m = { ancho: lim(W), alto: lim(H), fondo: lim(D) };
-    const avisos = validarCaja(m, t);
+    const avisos = validarCaja(m, t, tf);
     if (avisos.length) return { ok: false, avisos, piezas: [] };
     const entre = tapa === 'entre';      // tapa entre los laterales
     const bajo = base === 'fuera';       // laterales apoyados sobre la base
     const pega = fondo === 'fuera';      // fondo trasero pegado atrás, cubriendo
     const piezas = [
       { rol: 'lateral', matRol: 'principal', nombre: 'Lateral', cantidad: 2, veta: 'respetar',
-        largo: m.alto - (entre ? 0 : t) - (bajo ? t : 0), ancho: m.fondo - (pega ? t : 0), canto: cant({ l1: true }) },
+        largo: m.alto - (entre ? 0 : t) - (bajo ? t : 0), ancho: m.fondo - (pega ? tf : 0), canto: cant({ l1: true }) },
       { rol: 'tapa', matRol: 'principal', nombre: 'Tapa', cantidad: 1, veta: 'respetar',
-        largo: entre ? m.ancho - 2 * t : m.ancho, ancho: m.fondo - (pega ? t : 0), canto: cant({ l1: true, a1: true, a2: true }) },
+        largo: entre ? m.ancho - 2 * t : m.ancho, ancho: m.fondo - (pega ? tf : 0), canto: cant({ l1: true, a1: true, a2: true }) },
       { rol: 'base', matRol: 'principal', nombre: 'Base', cantidad: 1, veta: 'libre',
-        largo: !bajo ? m.ancho - 2 * t : m.ancho, ancho: pega ? m.fondo - t : m.fondo, canto: cant({ l1: true }) },
+        largo: !bajo ? m.ancho - 2 * t : m.ancho, ancho: pega ? m.fondo - tf : m.fondo, canto: cant({ l1: true }) },
       { rol: 'fondo', matRol: 'fondo', nombre: 'Fondo trasero', cantidad: 1, veta: 'libre',
         largo: !pega ? m.ancho - 2 * t : m.ancho, ancho: !pega ? m.alto - 2 * t : m.alto, canto: cant({}) }
     ].map(q => {
@@ -288,15 +299,17 @@
     const W = num(c.ancho), H = num(c.alto), D = num(c.fondo), t = num(d.grosor);
     if (!(t > 0)) { av('error', 'grosor', 'Falta el grosor de la lámina.'); return res; }
     const tapa = d.tapa === 'entre' ? 'entre' : 'encima', base = d.base === 'fuera' ? 'fuera' : 'entre', fondo = d.fondo === 'fuera' ? 'fuera' : 'dentro';
+    const hayGf = !(d.grosorFondo === undefined || d.grosorFondo === null || d.grosorFondo === ''), gf = hayGf ? num(d.grosorFondo) : t;   // v0.5
+    if (!(gf > 0)) { av('error', 'grosor_fondo', 'El grosor del fondo debe ser un número mayor que 0 (o déjalo vacío para usar el de la lámina).'); return res; }
 
     const usados = LECTORES.filter(l => l.presente(d));
     if (usados.length > 1) { av('error', 'formato_mezclado', 'Llegaron dos formatos de cortes a la vez (' + usados.map(l => l.formato).join(' y ') + '): usa solo uno. No se calcula.'); return res; }
 
     // ---- caja: las 4 piezas salen de piezasCaja() (reglas propias, siempre con descuento de grosor)
-    const g = piezasCaja(W, H, D, t, tapa, base, fondo, op.cantos);
+    const g = piezasCaja(W, H, D, t, tapa, base, fondo, op.cantos, gf);
     if (!g.ok) { g.avisos.forEach(x => av('error', 'caja', x)); return res; }
     res.ok = true;
-    const iw = red(W - 2 * t), ih = red(H - 2 * t), idp = red(D - t);
+    const iw = red(W - 2 * t), ih = red(H - 2 * t), idp = red(D - gf);
     res.interior = { ancho: iw, alto: ih, fondo: idp };
 
     // ---- espacio raíz y árbol
@@ -371,7 +384,7 @@
     pan.forEach(q => { if (q.c.tipo === 'entrepano') suma('entrepano', 'Entrepaño', q.w, idp - q.c.r, q.id); else suma('division', 'División', q.h, idp, q.id); });
 
     // ---- geometría para dibujar (mm). Frontal: desde arriba a la izquierda. Lateral: desde el frente.
-    const pega = fondo === 'fuera', top = tapa === 'encima' ? t : 0, bot = base === 'fuera' ? H - t : H, pf = pega ? D - t : D;
+    const pega = fondo === 'fuera', top = tapa === 'encima' ? t : 0, bot = base === 'fuera' ? H - t : H, pf = pega ? D - gf : D;
     const F = res.geometria.frontal, Lt = res.geometria.lateral, R = (rol, x, y, w, h, extra) => Object.assign({ rol, x: red(x), y: red(y), w: red(w), h: red(h) }, extra);
     F.push(pega ? R('fondo', 0, 0, W, H, { atras: true }) : R('fondo', t, t, iw, ih, { atras: true }));
     F.push(R('lateral', 0, top, t, bot - top), R('lateral', W - t, top, t, bot - top));
@@ -382,7 +395,7 @@
 
     Lt.push(R('lateral', 0, top, pf, bot - top, { atras: true }));
     Lt.push(R('tapa', 0, 0, pf, t), R('base', 0, H - t, pf, t));
-    Lt.push(pega ? R('fondo', D - t, 0, t, H) : R('fondo', D - t, t, t, ih));
+    Lt.push(pega ? R('fondo', D - gf, 0, gf, H) : R('fondo', D - gf, t, gf, ih));
     const visto = {};
     pan.forEach(q => {
       if (q.c.tipo !== 'entrepano') return;
@@ -396,7 +409,7 @@
     res.cajas.push(K('lat-izq', 'lateral', 0, yLat, 0, t, hLat, pf), K('lat-der', 'lateral', W - t, yLat, 0, t, hLat, pf));
     res.cajas.push(K('base', 'base', base === 'fuera' ? 0 : t, 0, 0, base === 'fuera' ? W : iw, t, pf));
     res.cajas.push(K('tapa', 'tapa', tapa === 'encima' ? 0 : t, H - t, 0, tapa === 'encima' ? W : iw, t, pf));
-    res.cajas.push(pega ? K('fondo', 'fondo', 0, 0, D - t, W, H, t) : K('fondo', 'fondo', t, t, D - t, iw, ih, t));
+    res.cajas.push(pega ? K('fondo', 'fondo', 0, 0, D - gf, W, H, gf) : K('fondo', 'fondo', t, t, D - gf, iw, ih, gf));
     pan.forEach(q => {
       const extra = q.eid != null ? { espacioId: q.eid } : null;
       if (q.c.tipo === 'entrepano') res.cajas.push(K(q.id, 'entrepano', t + q.x0, q.c.p, q.c.r, q.w, t, idp - q.c.r, extra));

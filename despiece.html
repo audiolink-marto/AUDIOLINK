@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>Despiece RH</title>
-<!-- DESPIECE RH · despiece.html · v1.9
+<!-- DESPIECE RH · despiece.html · v1.9.1
+     v1.9.1: GROSOR DEL FONDO TRASERO en el constructor (aprobado con «dale como propones»; necesita despiece-espacios.js v0.5). Solo cambia la tarjeta «La caja» y lo que se guarda:
+     (1) campo nuevo «Grosor del fondo trasero (mm)» bajo el selector del fondo; vacío = igual al grosor de la lámina del proyecto (lo que se mostraba hasta ahora). Con un fondo delgado (3 a 6 mm, estimado)
+     entrepaños y divisiones salen mas profundos, porque el fondo util del mueble pasa de D − grosor de la lamina a D − grosor del fondo;
+     (2) se guarda en diseno.grosorFondo SOLO si se escribio (los diseños guardados antes no cambian) y se restaura con el borrador y con «Volver al diseño aplicado»; un borrador anterior sin el campo se abre igual que antes;
+     (3) un valor invalido (0 o texto) lo avisa el motor y no deja aplicar; con un despiece-espacios.js anterior a la v0.5 el campo NO se muestra (para no aparentar un cambio que el motor ignoraria);
+     (4) LIMITE CONOCIDO: la pieza del fondo sigue costeandose con la lamina 1 hasta el segundo material (v1.6 del plan): las medidas salen bien, pero su costo queda sobrestimado.
+     Sin otros cambios (visor, pantallas, costos, informes, reglas, guardado, borrador local).
      v1.9: ESPACIO DE TRABAJO DEL CONSTRUCTOR EN ESCRITORIO Y MOVIL (aprobado con «dale como propones»; con despiece-vistas.js v1.7). Solo cambia la pantalla del constructor; calculo, motor, piezas que se aplican,
      formato guardado (diseno), costos, informes, reglas, borrador local y «donde estabas»: SIN CAMBIOS.
      (1) ESCRITORIO (1000 px o mas): mientras el constructor esta abierto la pagina usa hasta 1480 px // ESTIMADO (el resto de la app sigue en 940). Datos a la izquierda (340 px) y, a la derecha, un espacio de trabajo
@@ -34,7 +41,7 @@
      v1.5 a v1.5.2: plantillas de mueble (mesa de noche) con descuento de grosor y selectores de tapa, base y fondo. v1.6: constructor de muebles con despiece-espacios.js (campo nuevo «diseno» en el proyecto).
      v1.7 a v1.7.6: pestaña Vistas con despiece-vistas.js (isometrica, miniaturas, color por lado y por pieza, mini en vivo del telefono), ventana aparte (solo con raton), borrador local del constructor por proyecto (llave despiece_ct_<id>) y
      «donde estabas» al recargar (llave despiece_sesion, 12 h // ESTIMADO).
-     NECESITA: despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js (opcional, constructor), despiece-vistas.js v1.7 (opcional, vistas del constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
+     NECESITA: despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js v0.5 (opcional, constructor), despiece-vistas.js v1.7 (opcional, vistas del constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
 <link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-claro.svg" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-oscuro.svg" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
@@ -303,9 +310,10 @@ let CTX=null,CTM=null,CTR=null;         /* v1.6 · constructor abierto (borrador
 /* v1.7.6 · persistencia del borrador del constructor y de «dónde estabas» (solo en este equipo) */
 const BKEY='despiece_ct_',SKEY='despiece_sesion';let PESTINI=null;
 let RESTAURA=(()=>{try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');return o&&o.pid?o:null;}catch(e){return null;}})();
-const ctSnapDe=o=>JSON.stringify({m:o.m,tapa:o.tapa,base:o.base,fondo:o.fondo,ep:o.ep,dv:o.dv}),ctSnap=()=>ctSnapDe(CTX);
+const ctSnapDe=o=>JSON.stringify(Object.assign({m:o.m,tapa:o.tapa,base:o.base,fondo:o.fondo,ep:o.ep,dv:o.dv},(o.gf===''||o.gf==null)?{}:{gf:o.gf})),ctSnap=()=>ctSnapDe(CTX);/* v1.9.1 · gf solo entra si se escribió: los borradores anteriores siguen coincidiendo */
+const ctGfOk=()=>!!ES&&parseFloat(ES.VERSION)>=0.5;/* v1.9.1 · el grosor del fondo necesita el motor v0.5 */
 function ctDesdeDiseno(){const s=P.diseno,m={};ES.medidasIniciales().forEach(x=>{m[x.id]=(s&&s.caja&&s.caja[x.id]>0)?s.caja[x.id]:x.valor;});
- return{m,tapa:(s&&s.tapa==='entre')?'entre':'encima',base:(s&&s.base==='fuera')?'fuera':'entre',fondo:(s&&s.fondo==='fuera')?'fuera':'dentro',ep:(s&&Array.isArray(s.entrepanos))?clon(s.entrepanos):[],dv:(s&&Array.isArray(s.divisiones))?clon(s.divisiones):[],pregunta:false,fl:'',dat:true};}
+ return{m,tapa:(s&&s.tapa==='entre')?'entre':'encima',base:(s&&s.base==='fuera')?'fuera':'entre',fondo:(s&&s.fondo==='fuera')?'fuera':'dentro',ep:(s&&Array.isArray(s.entrepanos))?clon(s.entrepanos):[],dv:(s&&Array.isArray(s.divisiones))?clon(s.divisiones):[],gf:(s&&s.grosorFondo>0)?s.grosorFondo:'',pregunta:false,fl:'',dat:true};}
 function ctGuardaBorr(){if(!CTX||!PID||ro())return;const s=ctSnap();if(s===CTX.sg)return;CTX.sg=s;try{localStorage.setItem(BKEY+PID,JSON.stringify({t:Date.now(),s}));}catch(e){}}
 function ctLeeBorr(){try{const o=JSON.parse(localStorage.getItem(BKEY+PID)||'null');return o&&typeof o.s==='string'?o:null;}catch(e){return null;}}
 const ctBorrar=()=>{try{localStorage.removeItem(BKEY+PID);}catch(e){}};
@@ -314,6 +322,7 @@ function ctRecupera(){const b=ctLeeBorr();if(!b||!CTX)return;if(b.s===CTX.sg){ct
  Object.keys(CTX.m).forEach(k=>{if(d.m&&d.m[k]!==undefined)CTX.m[k]=d.m[k]===null?'':d.m[k];});
  if(ok(d.tapa,['encima','entre']))CTX.tapa=d.tapa;if(ok(d.base,['entre','fuera']))CTX.base=d.base;if(ok(d.fondo,['dentro','fuera']))CTX.fondo=d.fondo;
  CTX.ep=Array.isArray(d.ep)?d.ep.filter(x=>x&&typeof x==='object').map(nn):[];CTX.dv=Array.isArray(d.dv)?d.dv.filter(x=>x&&typeof x==='object').map(nn):[];
+ CTX.gf=(d.gf>0)?+d.gf:'';
  CTX.sg=ctSnap();CTX.rec=b.t;}
 function sesGuarda(){try{if(VISTA==='proyecto'&&PID&&!ro())localStorage.setItem(SKEY,JSON.stringify({pid:PID,u:YO&&YO.correo,tab:TAB,ct:!!CTX,pest:CTX?(CTX.pest||'cortes'):'',t:Date.now()}));else if(VISTA!=='acceso')localStorage.removeItem(SKEY);}catch(e){}}
 async function restaura(){const r=RESTAURA;RESTAURA=null;if(!r||!YO||VER)return;if(r.u&&r.u!==YO.correo)return;if(Date.now()-r.t>43200000)return;/* 12 h // ESTIMADO */
@@ -530,7 +539,7 @@ function tConstructor(){const vs=VW&&CTX&&CTX.pest==='vistas',dm=CTX&&CTX.dat!==
  '<div id="ct-cor"'+(vs?' hidden':'')+'></div><div id="ct-vis"'+(vs?'':' hidden')+'></div></div>'+
  '<details id="ct-pzd"'+(vs?'':' open')+'><summary id="ct-pzt">Piezas que salen</summary><div id="ct-pzs"></div></details></div></section>';}
 function montaCt(){if(ES&&CTX&&TAB==='piezas'&&!ro()){ctDatos();CTX.fl='';ctDibujo();}}
-const ctCalc=()=>({caja:CTX.m,grosor:plGrosor(),tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:CTX.ep,divisiones:CTX.dv});
+const ctCalc=()=>({caja:CTX.m,grosor:plGrosor(),grosorFondo:(ctGfOk()&&CTX.gf!==''&&CTX.gf!=null)?CTX.gf:undefined,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:CTX.ep,divisiones:CTX.dv});
 function ctDatos(){const e=$('ct-dat');if(!e||!CTX)return;const u=unidad(),n=CTX.dv.length+1;
  const ic=(a,t,svg,i)=>'<button class="b ct-ic" type="button" data-a="'+a+'"'+(i!==undefined?' data-i="'+i+'"':'')+' title="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg></button>',
   PAP='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
@@ -547,7 +556,8 @@ function ctDatos(){const e=$('ct-dat');if(!e||!CTX)return;const u=unidad(),n=CTX
   '<label class="f" style="margin-top:8px">Tapa'+sel('data-ct-s="tapa"',CTX.tapa,[['encima','Encima de los laterales'],['entre','Entre los laterales']])+'</label>'+
   '<label class="f" style="margin-top:8px">Base'+sel('data-ct-s="base"',CTX.base,[['entre','Entre los laterales'],['fuera','Bajo los laterales']])+'</label>'+
   '<label class="f" style="margin-top:8px">Fondo trasero'+sel('data-ct-s="fondo"',CTX.fondo,[['dentro','Embutido entre los laterales'],['fuera','Pegado atrás, cubriendo']])+'</label>'+
-  '<small>Grosor de la lámina del proyecto: '+fnum(plGrosor())+' mm.</small></section>'+
+  (ctGfOk()?'<label class="f" style="margin-top:8px">Grosor del fondo trasero (mm)<input type="text" inputmode="decimal" data-ct-gf placeholder="'+esc(fnum(plGrosor()))+'" value="'+esc(CTX.gf===''||CTX.gf==null?'':fnum(CTX.gf))+'"></label>':'')+
+  '<small>Grosor de la lámina del proyecto: '+fnum(plGrosor())+' mm.'+(ctGfOk()?' Con el fondo vacío usa ese mismo grosor; un fondo delgado (por ejemplo 3 a 6 mm, estimado) hace más profundos los entrepaños y las divisiones.':'')+'</small></section>'+
   '<section class="card"><div class="ct-th"><h2>Divisiones verticales</h2>'+ic('ct-dv-add','Agregar división',DIVP)+'</div>'+(dvF||'<p class="mu">Sin divisiones. Agrega una para partir el interior en dos espacios.</p>')+'</section>'+
   '<section class="card"><div class="ct-th"><h2>Entrepaños</h2>'+ic('ct-ep-add','Agregar entrepaño',ESTP)+'</div><small>La altura se mide desde el piso hasta la cara de abajo del entrepaño (estimado, por confirmar con el almacén).</small>'+epF+'</section>'+
   '<section class="card"><button class="b" type="button" data-a="ct-reset">Volver al diseño aplicado</button><small style="display:block;margin-top:8px">Descarta los cambios de este borrador y vuelve a lo que se aplicó al proyecto por última vez (o a las medidas de la plantilla si nunca se aplicó).</small></section>';}
@@ -621,14 +631,16 @@ function ctAplica(modo){if(!P||ro()||!CTX||!ES)return;const d=ctCalc(),r=ES.calc
  const nuevas=r.piezas.map(q=>piezaNueva({nombre:q.nombre,rol:q.rol,matRol:q.matRol,largo:q.largo,ancho:q.ancho,cantidad:q.cantidad,veta:q.veta,canto:Object.assign({},q.canto)}));
  P.piezas=modo==='agregar'?piezasValidas().concat(nuevas):nuevas;
  P.diseno={version:ES.VERSION,caja:{ancho:CTX.m.ancho,alto:CTX.m.alto,fondo:CTX.m.fondo},grosor:d.grosor,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:clon(CTX.ep),divisiones:clon(CTX.dv)};
+ if(ctGfOk()&&CTX.gf!==''&&CTX.gf!=null)P.diseno.grosorFondo=CTX.gf;/* v1.9.1 · solo si se escribió (Firestore no admite undefined) */
  ctBorrar();CTX=null;marcaCambio();pinta();aviso('Diseño aplicado: '+nuevas.length+' tipos de pieza.');}
 function ctLee(el){const d=el.dataset;
  if(d.ct)CTX.m[d.ct]=ctMed(el.value);
+ else if(d.ctGf!==undefined)CTX.gf=el.value.trim()===''?'':leeNum(el.value);
  else if(d.ctS)CTX[d.ctS]=el.value;
  else if(d.ctE){const a=d.ctE.split('|'),x=CTX.ep[+a[0]];if(x)x[a[1]]=a[1]==='espacio'?(el.value==='todos'?'todos':+el.value):ctMed(el.value);}
  else if(d.ctD!==undefined){const x=CTX.dv[+d.ctD];if(x)x.pos=ctMed(el.value);}}
 const ctProg=()=>{clearTimeout(CTM);CTM=setTimeout(ctDibujo,150);};
-const CTSEL='[data-ct],[data-ct-s],[data-ct-e],[data-ct-d]';
+const CTSEL='[data-ct],[data-ct-s],[data-ct-e],[data-ct-d],[data-ct-gf]';
 /* v1.9 · valores de partida de un entrepaño o una division nuevos: centro del hueco libre mas grande / de la columna mas ancha del ultimo calculo (sin calculo valido, el valor de antes) */
 function ctEpNuevo(){const t=plGrosor(),H=+CTX.m.alto,r=CTR&&CTR.ok?CTR:null;let alt=H>0?Math.round(H/2):'',esp='todos';
  if(r&&r.espacios&&r.espacios.length&&H>0){let b=null;r.espacios.forEach(s=>{if(!b||s.h>b.h)b=s;});
@@ -904,7 +916,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!PLX||!t||!t.closest)
 /* v1.6 · constructor: los datos se leen al teclear; el dibujo se recalcula 150 ms después de la última tecla y solo si algo cambió */
 document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest(CTSEL);if(!el||!CTX)return;ctLee(el);CTX.pregunta=false;ctProg();});
 document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest(CTSEL);if(!el||!CTX)return;ctLee(el);CTX.pregunta=false;
- if(el.tagName==='INPUT')el.value=el.value.trim()===''?'':ctU(ctMed(el.value));ctDibujo();});
+ if(el.tagName==='INPUT')el.value=el.value.trim()===''?'':(el.dataset.ctGf!==undefined?fnum(CTX.gf):ctU(ctMed(el.value)));ctDibujo();});
 
 let OCUPADO=false;
 const A={
