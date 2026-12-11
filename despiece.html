@@ -5,7 +5,127 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>Despiece RH</title>
-<!-- DESPIECE RH · despiece.html · v1.9.1
+<!-- DESPIECE RH · despiece.html · v2.16
+     v2.16: GLOSARIO DE EJES (aprobado: «todo como propones» y «dale de una a lo que falta»; usa despiece-espacios.js v0.9, despiece-accesorios.js v0.2 y despiece-vistas.js v1.17; despiece-plantillas.js NO cambia). El formato guardado (diseno) NO cambia: nunca llevó coordenadas y/z.
+         (1) CONVENCIÓN: x = ancho, y = profundidad, z = altura (w con x, d con y, h con z); los dibujos de pantalla usan u (horizontal) y v (vertical, desde arriba), con tamaños du y dv. La página lee ahora la salida `ejes` del motor y de los accesorios en vez de cajas / geometria / espacios / marca.
+         (2) ctEjes(r): si el motor o el módulo de accesorios es anterior (sin `ejes`), la página los arma al recibir el resultado (intercambia y ↔ z y renombra x,y,w,h → u,v,du,dv). Así sigue funcionando con despiece-espacios.js v0.8 o despiece-accesorios.js v0.1. ctCalcTodo suma también los `ejes` de las puertas y cajones.
+         (3) CAMBIAN SOLO LOS NOMBRES de lo que lee la página: ctEsp, ctHojas, ctMayor, ctTam, ctCentro, ctEspDe, ctReubica, el rótulo de medidas del árbol (ctAct), ctSvgs (Corte frontal y lateral: dibujo, ids por posición y medida, áreas de toque, cotas, aro rojo de los avisos con marcaUV y espacio resaltado). El dibujo y la selección salen igual que en v2.15 (comparado en pruebas aparte).
+         (4) VISOR: ctVis pasa a VW.datos las cajas de ejes (y = profundidad, z = altura) cuando el visor es v1.17 o posterior (DespieceVistas.EJES = 'xyz'); con un visor anterior sigue pasando las cajas viejas.
+         (5) NO CAMBIA: formato guardado, borrador local, Deshacer / Rehacer, costos, informes, reglas de Firestore, tabla «Piezas que salen», pantalla «Desde plantilla», columnas del motor ({n, x, w}: ya usan x como ancho).
+         // POR VERIFICAR en pantalla real: Corte frontal y lateral con puertas y cajones; visor con puertas sobrepuestas (y negativa); ventana aparte.
+     v2.15: PUERTAS Y CAJONES en el constructor (aprobado: «OK»; usa despiece-accesorios.js v0.1 NUEVO; despiece-espacios.js v0.8, despiece-vistas.js v1.15 y despiece-plantillas.js NO cambian).
+         (1) AL ELEGIR UN ESPACIO LIBRE aparecen «+ Puerta» y «+ Cajón» (un accesorio por espacio). Con el accesorio puesto se ve su fila: modo (embutida, sobrepuesta o semisobrepuesta), hojas (puerta) o largo de corredera (cajón; vacío = automático) y «Quitar».
+         (2) EN «LA CAJA» hay un bloque «Puertas y cajones (n)» con la lista de todos (por si un espacio ya no existe) y la tabla «Valores de partida (ESTIMADO)»: holguras, ranura y grosor del fondo del cajón. Vacío = el valor de partida; «Volver a los valores de partida» los borra.
+         (3) LO QUE SALE: las piezas de las puertas y cajones se suman a «Piezas que salen» y a «Aplicar»; las cajas 3D, al visor; los frentes y puertas se dibujan en el Corte frontal solo como contorno punteado (no tapan los entrepaños). El Corte lateral no los muestra todavía.
+         (4) FORMA GUARDADA: diseno.accesorios y diseno.paramAccesorios, SOLO si hay (los diseños anteriores se abren igual). Entran también en el borrador local, Deshacer/Rehacer y «Volver al diseño aplicado». Si falta despiece-accesorios.js, los accesorios guardados se conservan sin tocar y la sección no aparece.
+         (5) AVISOS: un accesorio cuyo espacio ya no existe, un cajón sin corredera que quepa, etc., salen en el chip de avisos y bloquean «Aplicar» como cualquier error.
+         (6) NO CAMBIA: motor, costos, informes, reglas de Firestore, pantalla «Desde plantilla», visor y el resto de la lógica de la v2.14. NO incluye conteo de herrajes.
+     v2.14: «SIN FONDO TRASERO» + MENOS PAUSAS AL TECLEAR (aprobado: «dale»; va con despiece-espacios.js v0.8; despiece-vistas.js v1.15 y despiece-plantillas.js NO cambian).
+         (1) FONDO TRASERO: el selector de «La caja» tiene una tercera opción, «Sin fondo trasero». La caja no lleva esa pieza (ni su dibujo ni su caja 3D), laterales, tapa y base usan la profundidad completa y el fondo útil es el fondo entero (entrepaños y divisiones salen más profundos). El campo «Grosor del fondo trasero» no cuenta con esa opción.
+         (2) FORMA GUARDADA: diseno.fondo = 'sin' (los diseños guardados antes se abren igual). Entra también en el borrador local, en Deshacer/Rehacer y en «Volver al diseño aplicado». Con un motor anterior a v0.8 la opción no aparece.
+         (3) ESPERA AL TECLEAR: ctProg esperaba 150 ms (ESTIMADO) después de cada dígito y redibujaba todo (cortes, tabla, visor, ventana) casi con cada tecla; ahora espera 500 ms (ESTIMADO). Enter o salir del campo siguen redibujando de inmediato. Si aún se siente lento, el siguiente paso es separar el redibujo liviano del pesado (visor y ventana).
+         (4) NO CAMBIA: costos, informes, reglas de Firestore, tabla «Piezas que salen», pantalla «Desde plantilla», visor y el resto de la lógica de la v2.13.
+     v2.13: TAPA HUNDIDA Y BASE LEVANTADA EN «LA CAJA» (aprobado: «dale a tapa y base»; va con despiece-espacios.js v0.7; despiece-vistas.js v1.15 y despiece-plantillas.js NO cambian).
+         (1) DOS CAMPOS NUEVOS en «La caja», debajo de Tapa y de Base: «Bajar la tapa» y «Subir la base» (en la unidad de la página; vacío o 0 = como antes, a ras). La tapa baja solo cuenta con Tapa «Entre los laterales»; la base subida, solo con Base «Entre los laterales». Con otra opción el motor los ignora.
+         (2) QUÉ PASA: los laterales no cambian (sobresalen sobre la tapa o llegan al piso bajo la base); el interior pierde ese alto; entrepaños, divisiones, huecos, visor, cortes y lista de piezas se ajustan solos con lo que calcula el motor. El fondo trasero embutido pierde ese alto.
+         (3) FORMA GUARDADA: diseno.tapaBaja y diseno.baseSube SOLO si son mayores que 0 (los diseños guardados antes se abren igual). Entran también en el borrador local, en Deshacer/Rehacer y en «Volver al diseño aplicado».
+         (4) MOTOR VIEJO: con un despiece-espacios.js anterior a v0.7 los dos campos no aparecen y todo funciona como en la v2.12.
+         (5) NO CAMBIA: costos, informes, reglas de Firestore, tabla «Piezas que salen», pantalla «Desde plantilla», visor y el resto de la lógica de la v2.12.
+     v2.12: SELECCIÓN DE ENTREPAÑOS Y DIVISIONES EN LOS CORTES DE LA PÁGINA + BOTÓN DE ESPEJO CUADRADO (aprobado: «has primero el 2.12»; va con despiece-vistas.js v1.15, que NO cambia por esto).
+         (1) CAUSA DEL FALLO: ctCortesPinta subía al final del SVG la pieza seleccionada para que su borde se viera. El fondo es un rectángulo opaco del tamaño de todo el interior: al subirlo quedaba ENCIMA de los entrepaños, de las divisiones y de las zonas de toque (rect.ct-hit), los tapaba y recibía él todos los toques (se veía en el Corte frontal sin entrepaño ni división). Reproducido en Chromium con una caja 450×550×400 y el fondo seleccionado; con la corrección el toque cae en el entrepaño y en la división.
+         (2) CORRECCIÓN (solo ctCortesPinta): el fondo seleccionado NO se sube (queda en su lugar); las demás piezas seleccionadas se suben solo hasta justo ANTES de la primera zona de toque (rect.ct-hit), así que las zonas de toque quedan siempre encima y el borde de color se sigue viendo sobre las piezas vecinas. Afecta al Corte frontal y al lateral de la página. La ventana aparte no se toca (dibuja con despiece-vistas.js).
+         (3) BOTÓN DE ESPEJO: cuadrado de 32 px, sin texto, con icono SVG propio (eje central punteado y dos triángulos enfrentados, trazo currentColor), al borde derecho de la línea del título «Corte lateral»; dorado cuando está activo (aria-pressed). El texto «frente a la izquierda / derecha» se quita (el dibujo ya lo dice con «frente» azul y «atrás» violeta); queda en el title y en aria-label. Mismo handler ct-espejo; no cambia el dibujo, los ids ni la selección.
+         NO CAMBIA: motor, formato guardado, borrador, Piezas, Deshacer/Rehacer, visor y ventana, cálculo, costos, informes, reglas.
+         POR VERIFICAR en pantalla real: el borde del fondo seleccionado cuando el motor lo dibuja antes que los laterales, y el botón y el título en pantalla angosta. // ESTIMADO: 32 px del botón y 18 px del icono.
+     v2.11: BOTÓN «⇆ ESPEJO» EN EL CORTE LATERAL Y COLORES DE «frente» / «atrás» COMO EN LA VENTANA (aprobado: «op. A con botón de espejo», «ok»; va con despiece-vistas.js v1.15, que NO cambia por esto).
+         (1) Junto al título «Corte lateral» hay un botón «⇆ Espejo» y un texto que dice hacia dónde mira: por defecto «frente a la izquierda» (como hasta ahora; es la orientación del Corte L. Der de la ventana); al tocarlo, «frente a la derecha» (la del Corte L. Izq). No se rotula «L. Izq» ni «L. Der»: el corte lo da el motor (geometria.lateral) y no se leyó despiece-espacios.js, así que solo se dice hacia dónde mira.
+         (2) El espejo es de coordenadas, no del dibujo entero: cada rectángulo pasa de x a D − x − ancho (ctSvgs, variable CTESP); los números y las palabras «frente» / «atrás» no salen al revés. Se espejan también el área de toque ancha y los textos de fondo de los entrepaños. Los ids (data-ids / data-hid) se calculan con la x ORIGINAL (campo ox), así que tocar, seleccionar, atenuar y la selección por nivel de entrepaños (A1 de v2.10) funcionan igual.
+         (3) El botón (handler nuevo ct-espejo) solo vuelve a dibujar el SVG del corte lateral y repinta la selección (ctCortesPinta); no recalcula el mueble, no toca el historial de Deshacer ni el borrador. El estado CTESP se conserva mientras la página siga abierta; NO se guarda en el proyecto ni en Firebase. Arranca en «frente a la izquierda».
+         (4) «frente» y «atrás» del corte lateral van en azul y violeta, con los colores de la leyenda del visor (oscuro #4c8dff / #a78bfa; claro #1d4ed8 / #6d28d9). Valores copiados del visor al CSS de la página.
+         NO CAMBIA: motor, formato guardado, borrador, Corte frontal, «Piezas», Deshacer/Rehacer, visor y ventana, cálculo, costos, informes, reglas.
+         NO HECHO: dos cortes laterales (L. Izq y L. Der) en la página (opción C); rotular qué lateral es.
+         POR VERIFICAR: página completa (pide ingreso con Google), tema claro, teléfono real, el título con el botón en pantalla angosta, y de qué lateral viene geometria.lateral.
+     v2.10: TOCAR UNA PIEZA EN LOS CORTES DE LA PÁGINA, ÁREA DE TOQUE ANCHA Y COTAS MÁS GRANDES (aprobado: «dale»; despiece-vistas.js NO cambia y sigue en v1.13).
+         (1) PICK: al tocar una pieza en el Corte frontal o en el Corte lateral de la página, queda seleccionada (mismo efecto que tocarla en la ventana: se marca en el árbol, en «Piezas que salen» y en el visor, se abre la pieza en «Piezas» y se salta a su campo). Si el rectángulo coincide con varias cajas (lateral con varias columnas a la misma altura) se seleccionan todas (A1). Tocar de nuevo la ya seleccionada la deselecciona (B1). Handler nuevo `ct-pick` (modelo: `ct-pz`); los rectángulos llevan data-a="ct-pick".
+         (2) ÁREA DE TOQUE ANCHA (C2): las piezas finas (menos de 64·k unidades de dibujo en un lado, ~26 px en teléfono // ESTIMADO) llevan un rectángulo transparente `ct-hit` que las ensancha hasta ese mínimo. Orden de prioridad (el último dibujado gana): lateral/base/tapa < división < entrepaño. No se ensanchan el fondo trasero ni las piezas «de atrás» del lateral. Los `ct-hit` usan data-hid (no data-ids) para que la marca de selección de v2.9 no los pinte.
+         (3) COTAS MÁS GRANDES: texto de las cotas de 22·k a 26·k (+18 %) // ESTIMADO. Para que no se recorte, el cuadro del dibujo sube 15·k arriba (viewBox y: -45·k → -60·k, alto +15·k; el borde de abajo queda igual) y la cota de ancho/fondo sube de -30·k a -34·k. Los números dentro de espacios muy chicos desaparecen un poco antes (filtro ya existente h > fs·1,5).
+         (4) CSS: mano al pasar sobre una pieza tocable, realce dorado leve con ratón (solo si hay hover), y las cotas, el resaltado de espacio y los avisos del dibujo no capturan toques (pointer-events:none).
+         NO CAMBIA: motor, formato guardado, borrador, «Piezas» (v2.8), Rehacer/Deshacer, ctCortesPinta, visor/ventana, cálculo, costos, informes, reglas, teléfono.
+         NO HECHO: color por pieza en la ventana con una pieza seleccionada (hoy las demás pierden el color; pendiente de decidir D1/D2); guía de uso y descripciones al pasar el ratón; cantos visibles.
+         SIN VERIFICAR EN PANTALLA REAL: página completa (pide ingreso con Google), teléfono real, tema claro. Probado aparte: ctSvgs real con datos de ejemplo (ids, ancho de toque, prioridad, cotas sin recorte) y clic con Chromium.
+     v2.9: REHACER, CENTRAR SOLO LO QUE YA NO CABE AL MOVER, Y COLOR + SELECCIÓN EN LOS CORTES DE LA PÁGINA (aprobado: «dale a rehacer…», «centrar con B», «colores y resaltado en pag. principal»; despiece-vistas.js NO cambia y sigue en v1.13).
+         (1) REHACER: botón «Rehacer» junto a «Deshacer» (página y ventana). Guarda hasta 40 pasos; se vacía al hacer cualquier cambio nuevo después de deshacer; no baja CTX.sig; se pierde junto con el historial (al cerrar el constructor o «Volver al diseño aplicado»). Sin atajos de teclado.
+         (2) CENTRAR (opción B): al «Mover a…» un corte, él se recentra como antes y, de lo que cuelga de él, solo se recentra lo que YA NO CABE en el espacio nuevo (que dejaría un lado sin tamaño); lo que sí cabe conserva sus medidas. Si se recentró algo, sale un aviso con cuántos. Deshacer lo revierte todo junto. Los rectángulos de los espacios se calculan con la misma regla de medidas absolutas de ctCentro (comprobado contra el motor).
+         (3) CORTES DE LA PÁGINA (Corte frontal y Corte lateral): cada pieza dibujada lleva ahora los ids de las cajas del motor (emparejados por posición y medida; sin id en el motor). Al seleccionar desde el árbol, desde «Piezas que salen» o desde el visor, la pieza se marca con borde grueso (color de la pieza si hay despiece-visual.js; dorado si no), sube al frente y las demás se atenúan. Con «Color por pieza» encendido en Ajustes del visor, las piezas se pintan con su color (el mismo de la lista «Piezas que salen»). Lateral: se marca si cualquiera de las cajas que coinciden (varias columnas a la misma altura) está seleccionada.
+         NO CAMBIA: motor, formato guardado, borrador, «Piezas» (v2.8), visor/ventana, cálculo, costos, informes, reglas, teléfono.
+         NO HECHO: resaltar en los cortes de la VENTANA el espacio libre elegido en el árbol (entendí que pedías la página); cantos visibles; abrir la pieza de «Piezas» al seleccionar en el visor.
+         SIN VERIFICAR: página completa (pide ingreso con Google). Probado aparte: Rehacer/Deshacer con la lógica real, el recentrado contra el motor (mesa de noche y casos que no caben), el emparejado cajas ↔ rectángulos en 12 combinaciones de tapa/base/fondo, y el aspecto de los cortes con la selección. POR VERIFICAR en tu equipo: selección con colores en tema claro, lateral con varias columnas, mover un corte con subárbol real.
+     v2.8: «PIEZAS» COMO ACORDEÓN: SOLO UNA PIEZA A LA VISTA (aprobado con «dale»; va con despiece-vistas.js v1.13, que no cambia por esto).
+         (1) En la lista «Piezas» solo la pieza abierta muestra medidas, veta, cantos y dibujo; las demás quedan en UNA línea (color, número, nombre, resumen «600 × 400 mm · ×1 · L1 A1 A2», Duplicar y Quitar). Tocar el número, la flecha o el resumen abre esa pieza y cierra la anterior; tocar la abierta la cierra (puede quedar todo cerrado). Escribir el nombre no abre ni cierra nada.
+         (2) Al entrar se abre la primera pieza. Agregar o Duplicar abre la pieza nueva; tocar una pieza en el plano de corte (editaPieza) abre esa. Quitar la abierta deja abierta la primera. La pieza abierta se recuerda mientras la página siga abierta (variable PZA, por id); NO se guarda en el proyecto.
+         (3) El resumen de la línea se actualiza al escribir medidas o tocar cantos. El dibujo de la pieza solo existe en la pieza abierta (se crea al abrir, se quita al cerrar).
+         (4) Se QUITA la regla de dos columnas de la v2.6 (940 px): con líneas compactas no hace falta y una tarjeta abierta alta descuadraba la fila. Cuando la lista mide 640 px o menos // ESTIMADO (teléfono, ventanas angostas) el resumen de las piezas cerradas pasa a una segunda línea (el salto va por el ancho de la lista, no de la pantalla).
+         NO CAMBIA: formato guardado, motor, cálculo, costos, informes, constructor, árbol, ni los nombres de los campos (data-f).
+         NO HECHO (se había dicho): abrir sola la pieza de «Piezas» al seleccionar en el visor del constructor. Ese visor muestra el borrador y esta lista es el diseño ya aplicado; pueden no coincidir. Se propone aparte.
+         SIN VERIFICAR: página completa (pide ingreso con Google); se probó la lógica y el aspecto con la lista sola. POR VERIFICAR en tu equipo: teléfono real, tema claro, dibujo de la pieza al abrir con despiece-visual.js real.
+     v2.7: SELECCIÓN ÁRBOL → VISOR, AVISOS EN LA VENTANA, DESHACER Y PÁGINA SIN DUPLICADOS (aprobado con «dale a las 3 mejoras y lo que recomiendas»; va con despiece-vistas.js v1.12).
+         (1) ÁRBOL → VISOR: tocar la fila de un corte (cN) en el árbol selecciona sus piezas en la isométrica y en los cortes (y la fila de «Piezas que salen»); tocar «La caja», un espacio libre o cerrar el formulario quita la selección del visor. Al agregar o mover un corte queda seleccionado también en el visor.
+             La selección que viene del árbol NO vuelve a saltar al árbol (no hay vuelta en bucle). Antes solo iba visor → árbol y «Piezas que salen» → ambos.
+         (2) AVISOS EN LA VENTANA: con el árbol en la ventana aparte aparece un chip «✓ Coherente / ⚠ n avisos» arriba del árbol; con avisos, al tocarlo se despliega su lista dentro del árbol. En la página sigue el chip de la barra fija (el del árbol solo se ve en la ventana).
+             PENDIENTE (igual que en la v2.5): marcar en el árbol QUÉ corte causa cada aviso (el motor no lo informa).
+         (3) DESHACER: botón «Deshacer» junto a «Contraer todo» (página y ventana). Guarda hasta 40 estados del diseño (medidas, tapa/base/fondo, grosor del fondo y cortes); los cambios seguidos en menos de 1,2 s // ESTIMADO cuentan como uno (escribir una cifra = un paso). Los ids cN no se reutilizan al deshacer.
+             Se pierde al cerrar el constructor o al «Volver al diseño aplicado». No hay «Rehacer» (no se pidió). Nada de esto se guarda en el proyecto.
+         (4) PÁGINA SIN DUPLICADOS: con la ventana aparte abierta, el panel «Cortes» de la página oculta el corte frontal, el lateral y la lista de espacios libres (ya están en la ventana) y deja los avisos; al cerrar la ventana vuelven.
+         (5) FRANJA «Borrador recuperado» más baja en la ventana (el estilo va en despiece-vistas.js).
+         NO CAMBIA: motor, formato guardado, borrador, cálculo, costos, informes, reglas, teléfono, ni lo de la v2.6.
+         SIN VERIFICAR: no se probó con la página completa (necesita ingreso con Google); la lógica de deshacer y de selección se probó aparte con datos de ejemplo. POR VERIFICAR en tu equipo: botón Deshacer con varios cambios seguidos, chip de avisos en la ventana, selección desde el árbol en la isométrica y los cortes.
+     v2.6: SELECCIÓN DE PIEZA ↔ CAMPO REFORZADA, ÁRBOL QUE SE PLIEGA SOLO, «CONTRAER TODO» Y PIEZAS EN DOS COLUMNAS (aprobado con «dale» / «OP. A»; necesita despiece-vistas.js v1.11 para las cotas, la planta real y la perspectiva al 100 %).
+         (1) Al seleccionar una pieza (tocándola en el visor o desde la lista «Piezas que salen») el árbol deja abiertas SOLO las ramas que llevan a su corte y cierra el resto (la caja, los laterales, la tapa, la base y el fondo cierran todo). Se puede volver a abrir a mano.
+         (2) Botón «Contraer todo» arriba del árbol (en la página y en la ventana aparte, porque va dentro del árbol). Con el árbol contraído NO se abre nada solo (opción A): al seleccionar una pieza el botón parpadea y cambia a «Mostrar la pieza»; al pulsarlo se abre solo la rama de esa pieza.
+             Sin pieza seleccionada el botón dice «Abrir todo». Abrir o cerrar una rama a mano quita el estado «contraído». Nada de esto se guarda.
+         (3) El campo que corresponde a la pieza seleccionada queda MARCADO mientras siga seleccionada (antes: 1,4 s) y usa el color que ya existe de esa pieza (el cuadrito #n de «Piezas»; sin el módulo visual, dorado). El mismo color marca la fila del árbol, el campo (o el corte entero) y la fila de «Piezas que salen».
+         (4) «Piezas» (lista final): en dos columnas cuando la lista mide 940 px o más // ESTIMADO (una sola por debajo); Duplicar y Quitar pasan a la fila del nombre y los cantos quedan en una línea. Mismos botones y mismas acciones.
+         NO CAMBIA: motor, formato guardado, borrador, cálculo, costos, informes, reglas de Firestore, teléfono (salvo lo del punto 1 a 3, que también rige allí).
+         SIN VERIFICAR: no se probó con la página completa (necesita ingreso con Google). POR VERIFICAR en tu equipo: parpadeo y estado del botón, colores en tema claro, dos columnas de «Piezas» a tu ancho real, árbol dentro de la ventana aparte.
+     v2.5: ÁRBOL DE CONTENIDO CON FORMULARIO (plan_despiece_arbol_v0_1.md; boceto despiece-arbol-boceto_v0_1.html aprobado con «todo ok»; necesita despiece-vistas.js v1.10 para alojar el árbol en la ventana aparte).
+         (1) Las tarjetas «La caja» y «Cortes» pasan a ser UN árbol «Contenido»: una línea por elemento (La caja, Interior, cortes, espacios libres con su medida) y un formulario SOLO del elemento seleccionado.
+             Cifra de cada línea: posición en los cortes y tamaño en los espacios. Ramas abiertas al empezar, con opción de cerrar. «Volver al diseño aplicado» queda al final del árbol.
+             Formulario: La caja (ancho, alto, fondo, tapa, base, fondo trasero, grosor del fondo; COLAPSABLE), un corte (posición, retiro solo en entrepaño, Mover a…, Borrar) o un espacio libre (medida, + Entrepaño, + División).
+             Al agregar un corte queda seleccionado; al borrar queda seleccionado el espacio que queda libre (la confirmación sigue igual). Tocar una pieza en el visor selecciona su corte; laterales, base, tapa y fondo llevan a «La caja».
+         (2) DÓNDE SE VE EL FORMULARIO: 1280 px o más con ratón // ESTIMADO: en su columna (Árbol | Formulario | dibujo). De 1000 a 1279 px: ventanita flotante (pop) junto al árbol; se cierra con ×, con Esc o tocando fuera. Teléfono y ventana aparte: se abre bajo la línea tocada y se cierra al tocarla otra vez.
+         (3) VENTANA APARTE: con el visor afuera, el árbol y su formulario viajan a la ventana (bajo los cortes) y en la página queda un aviso; al cerrar la ventana vuelven. Los eventos del árbol van en su propio elemento (no en document) para que sigan funcionando allá.
+         (4) TELÉFONO: las pestañas Datos y Cortes se unen en «Contenido» (árbol y, debajo, el dibujo y los avisos); quedan Contenido | Vistas.
+         NO CAMBIA: motor (despiece-espacios.js), formato guardado (diseno), borrador local, cálculo, costos, informes, reglas de Firestore, tabla «Piezas que salen». Los campos conservan sus atributos data-ct / data-ct-s / data-ct-c / data-ct-gf. La selección y las ramas cerradas NO se guardan.
+         SIN VERIFICAR: no se probó con la página completa (necesita ingreso con Google). POR VERIFICAR en tu equipo: pop (posición fija 368 px // ESTIMADO), mudanza a la ventana y regreso, foco al escribir, teléfono. PENDIENTE: marcar en el árbol los avisos del motor (hoy el aviso no trae a qué corte pertenece).
+     v2.4: ESCRITORIO CON RATON: VISOR SIEMPRE EN LA VENTANA APARTE Y TRES COLUMNAS FIJAS (opcion A, aprobada con «dale»; parte de la v2.1: las pruebas v2.2 y v2.3 con el visor dentro de la pagina se descartaron). Solo cambia la pantalla del constructor en escritorio con raton; calculo, motor, formato guardado, costos, informes, reglas, telefono y tabletas no cambian. Va con despiece-vistas.js v1.8.
+         (1) Escritorio (1000 px o mas) CON RATON (el mismo criterio que la ventana aparte: hover y puntero fino): el visor ya no se ve dentro de la pagina ni hay pestañas Cortes | Vistas. El diseño de la v2.1 «con el visor afuera» pasa a ser el fijo: desde 1280 px, La caja | Cortes | corte frontal, lateral y avisos en tres columnas; entre 1000 y 1279 px, Datos | panel (frontal, lateral, avisos y espacios).
+         (2) El visor sigue montado en la pagina pero fuera de la pantalla (para que el boton de la barra fija abra la ventana en cualquier momento, tambien sin haber pasado antes por Vistas; en la v2.1 ese caso no pude descartarlo). Se abre con el boton de la barra fija, que ahora dice «Visor»; con la ventana abierta dice «Visor en otra ventana» y el boton la cierra. Deshabilitado, con su ayuda, si el diseño tiene errores.
+         (3) UN SOLO SCROLL: en este modo la columna del dibujo ya no queda pegada con scroll propio (en la v2.1 se cortaba con scroll interno): se desplaza con la pagina.
+         (4) Sin raton (tactil), en tabletas de 641 a 999 px y en telefono: la v2.1 tal cual (pestañas Datos | Cortes | Vistas, visor dentro de la pagina), para que nunca se quede sin visor.
+         SIN CAMBIOS: despiece-vistas.js solo recibe el ajuste de v1.8 (ver su cabecera); motor, formato guardado, costos, informes y reglas.
+         // ESTIMADO: 1280 px para las tres columnas y 1000 px de quiebre (los de la v2.1).
+         SIN VERIFICAR: no se probo en navegador (solo sintaxis y estructura). Falta probar en tu equipo: abrir la ventana antes de pasar por Vistas, que el visor funcione igual en la ventana (seleccion, zoom, color por pieza, actualizar al editar), cerrarla con el boton y con la X, el scroll unico en las dos distribuciones (1000–1279 y 1280+), el cambio de tamaño de la ventana del navegador con el constructor abierto, y que tabletas y telefono sigan igual.
+     v2.1: «PIEZAS QUE SALEN» YA NO SE SOLAPA CON EL VISOR, BOTON «OTRA VENTANA» SIEMPRE VISIBLE Y DISEÑO CON EL VISOR AFUERA (aprobado con «dale», opcion 1). Solo cambia la pantalla del constructor en escritorio; calculo, motor, visor, guardado, informes y telefono no cambian.
+         (1) «Piezas que salen» sale de la grilla Datos | espacio de trabajo y queda como bloque propio debajo de ella: el visor fijo (sticky) ya no puede bajar por encima de la tabla (antes la tabla era una fila de la misma grilla). El espacio entre ambos es el mismo de antes.
+         (2) «Abrir en otra ventana» pasa a un cuadrado de 44 px con icono SVG en la barra fija (junto a Aplicar y Cerrar), visible en cualquier pestaña mientras haya ratón; deshabilitado, con su ayuda en el texto del boton, si el diseño tiene errores. Con el visor afuera queda activo en dorado, aparece «Vistas en otra ventana» y al pulsarlo lo trae de vuelta. Antes era un boton de texto dentro de la fila de pestañas y solo se veia en Vistas.
+         (3) Con el visor en otra ventana (escritorio): se ocultan las pestañas Cortes | Vistas y el panel derecho muestra siempre Cortes (frontal, lateral, avisos y espacios). Desde 1280 px el diseño pasa a tres columnas: La caja y «Volver al diseño aplicado» | Cortes | dibujo (fijo, con su propio scroll). Entre 1000 y 1279 px sigue Datos | panel. Al traer el visor de vuelta se regresa a la pestaña donde estaba.
+         SIN CAMBIOS: telefono (pestañas Datos | Cortes | Vistas y mini fijo), despiece-vistas.js, motor, formato guardado, costos, informes y reglas.
+         // ESTIMADO: 1280 px para las tres columnas; columnas de 340 y 320 px.
+         SIN VERIFICAR: no se probó en navegador (solo sintaxis y estructura del HTML del constructor). Falta probar en tu equipo el solape, el boton, el diseño con el visor afuera y el telefono.
+     v2.0: CONSTRUCTOR MIGRADO AL FORMATO B (lista de cortes con espacios anidados) Y TARJETA «CORTES» (aprobado con «dale»; necesita despiece-espacios.js v0.6 por aFormatoB; ver el boceto despiece-cortes-boceto_v0_2.html).
+     (1) La tarjeta «Cortes» reemplaza a «Divisiones verticales» y «Entrepaños»: lista ANIDADA por espacio (Interior > corte > sus dos lados > ...), con medidas en las filas «Espacio libre».
+         «+ Entrepaño» / «+ División» agregan en el espacio ELEGIDO (se elige tocando una fila «Espacio libre» del arbol o una fila de «Espacios libres» en Cortes); sin elección, en el MAYOR por area. Se colocan en el centro. Retiro nuevo = 0 // ESTIMADO (antes 20).
+         Cada corte tiene «Mover a…» (con lo que cuelga de él, que CONSERVA sus medidas: el motor avisa si ya no caben; deshabilitado si no hay destino) y «Borrar» (borra todo lo que cuelga, con confirmacion dentro de la pagina que dice cuantos cortes se van). Los ids cN no se reutilizan.
+         El espacio elegido se resalta en el frontal (y en el mini del telefono). El selector «Espacio» de cada entrepaño desaparece (se asigna solo).
+     (2) FORMA GUARDADA: diseno = { version, caja, grosor, grosorFondo?, tapa, base, fondo, cortes:[{id,tipo,pos,retiro?,en}], sig }. Ya NO se escriben entrepanos ni divisiones. LIMITE: un diseño guardado con v2.0 y abierto con v1.9.1 se ve sin entrepaños ni divisiones (las piezas ya aplicadas no cambian).
+     (3) DISEÑOS Y BORRADORES VIEJOS: un diseño guardado con entrepanos y divisiones, o un borrador local de v1.9.1 o anterior, se CONVIERTE en memoria al abrir el constructor con ES.aFormatoB (los numeros pasan a c1, c2...; el orden de las lineas puede cambiar). Lo guardado NO se toca hasta que se pulsa «Aplicar». Si la conversion falla el constructor no se abre y lo guardado queda intacto.
+         El borrador local nuevo guarda cortes y el siguiente numero libre; un borrador viejo que al convertirse queda igual a lo aplicado se descarta sin avisar.
+     (4) «Salto» al tocar una pieza en Vistas: ahora los ids de cortes son cN (antes e1, e1@2, d1) y llevan a la fila del corte.
+     (5) Dibujo: las etiquetas repetidas del corte lateral (entrepaños de varias columnas a la misma altura) y del lado derecho del frontal se unifican en una sola por altura; si en el lateral hay varias profundidades a la misma altura se muestran juntas separadas por « / ».
+     (6) Texto: «con el 1 corte que cuelga» se dice en singular.
+     SIN CAMBIOS: calculo, motor, visor, costos, informes, reglas, pestañas, ventana aparte, «La caja» (con grosor del fondo), «Volver al diseño aplicado», guardado y «donde estabas».
+     NO HECHO (del boceto): el panel derecho del escritorio sigue con un solo scroll (frente, avisos y espacios se desplazan juntos, como en v1.9); el frente fijo con avisos y espacios con scroll propio queda para otra version.
+     // ESTIMADO: retiro nuevo 0 mm; margen de desplazamiento de filas 90 px (escritorio) y 190 px (telefono) para que una fila nueva no quede tapada por las barras fijas.
      v1.9.1: GROSOR DEL FONDO TRASERO en el constructor (aprobado con «dale como propones»; necesita despiece-espacios.js v0.5). Solo cambia la tarjeta «La caja» y lo que se guarda:
      (1) campo nuevo «Grosor del fondo trasero (mm)» bajo el selector del fondo; vacío = igual al grosor de la lámina del proyecto (lo que se mostraba hasta ahora). Con un fondo delgado (3 a 6 mm, estimado)
      entrepaños y divisiones salen mas profundos, porque el fondo util del mueble pasa de D − grosor de la lamina a D − grosor del fondo;
@@ -41,7 +161,7 @@
      v1.5 a v1.5.2: plantillas de mueble (mesa de noche) con descuento de grosor y selectores de tapa, base y fondo. v1.6: constructor de muebles con despiece-espacios.js (campo nuevo «diseno» en el proyecto).
      v1.7 a v1.7.6: pestaña Vistas con despiece-vistas.js (isometrica, miniaturas, color por lado y por pieza, mini en vivo del telefono), ventana aparte (solo con raton), borrador local del constructor por proyecto (llave despiece_ct_<id>) y
      «donde estabas» al recargar (llave despiece_sesion, 12 h // ESTIMADO).
-     NECESITA: despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js v0.5 (opcional, constructor), despiece-vistas.js v1.7 (opcional, vistas del constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
+     NECESITA: despiece-motor.js, despiece-visual.js (opcional), despiece-graficas.js (opcional), despiece-plantillas.js (opcional), despiece-espacios.js v0.6 (opcional, constructor), despiece-vistas.js v1.7 (opcional, vistas del constructor), firebase-config.js, carpeta logo/ (con logo/transistor/png/audiolink-horizontal-claro-500.png) y las reglas firestore_v2_53.rules publicadas. -->
 <link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-claro.svg" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" sizes="any" href="logo/transistor/svg/audiolink-simbolo-oscuro.svg" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
@@ -147,6 +267,7 @@ tr.tot td{font-weight:700;color:var(--gold);font-size:.98rem}
 /* v1.2 · color por tipo de pieza y pieza marcada al llegar desde el plano */
 .num i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #4a3320;margin-right:5px;vertical-align:-1px}
 .pz{scroll-margin:12px}.pz.marcada{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.pz-lista{container-type:inline-size;container-name:pzl;display:grid;grid-template-columns:1fr;gap:10px}.pz-lista .pz{margin-bottom:0;min-width:0}.pz .top input{flex:1;min-width:0}.pz .top .b{flex:none}.pz-t{display:flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 4px 0 0;margin:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.pz-ch{font-size:.85rem;color:var(--muted);min-width:12px}.pz-ch::before{content:'▸'}.pz:not(.cer) .pz-ch::before{content:'▾'}.pz-res{font-family:var(--M);font-size:.78rem;color:var(--muted);white-space:nowrap;cursor:pointer;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.pz:not(.cer) .pz-res{display:none}.pz.cer{padding:4px 10px}.pz.cer .top{margin-bottom:0}.pz.cer .med,.pz.cer .cantos,.pz.cer [data-pv]{display:none}@container pzl (max-width:640px){.pz.cer .top{flex-wrap:wrap}.pz.cer .pz-res{order:9;flex:1 1 100%;white-space:normal;padding:0 0 4px 4px}}/* v2.8 · acordeón de piezas (sin dos columnas); 640 px de lista // ESTIMADO: con menos, el resumen baja a una segunda línea */
 /* vista previa de reportes: siempre en papel claro */
 #rep{position:fixed;inset:0;z-index:40;overflow:auto;background:#55524d;padding:0 10px 30px}
 #repbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;max-width:816px;margin:0 auto;background:#55524d}
@@ -186,26 +307,30 @@ tr.tot td{font-weight:700;color:var(--gold);font-size:.98rem}
 .ct-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .ct-sv{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
 .ct-pn{fill:color-mix(in srgb,var(--wood2) 75%,var(--surf));stroke:var(--wood);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ct-ac{fill:none;stroke:var(--gold);stroke-width:1.5;stroke-dasharray:7 4;vector-effect:non-scaling-stroke;pointer-events:none}/* v2.15 */
+.ct-acf{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:6px 0 10px}.ct-acf>b{flex:1 0 100%}.ct-acd{margin-top:10px}.ct-ph{margin:10px 0 4px;font-size:.9em}
 .ct-fo{fill:var(--surf-light);stroke:var(--brd);stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
 .ct-lat{fill:color-mix(in srgb,var(--wood2) 25%,transparent);stroke:var(--brd);stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
 .ct-ar{fill:none;stroke:var(--err);stroke-width:2.5;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}
 .ct-dm path{stroke:var(--muted);stroke-width:1.2;fill:none;vector-effect:non-scaling-stroke}
 .ct-sv text{fill:var(--muted);font-family:var(--S)}
 .ct-sv .ct-es{fill:var(--txt);font-weight:700;opacity:.75}
+.ct-sv text.ct-cf{fill:#4c8dff}.ct-sv text.ct-ca{fill:#a78bfa}:root[data-tema="light"] .ct-sv text.ct-cf{fill:#1d4ed8}:root[data-tema="light"] .ct-sv text.ct-ca{fill:#6d28d9}/* v2.11 · colores de la leyenda del visor */
+.ct-h3m{display:flex;align-items:center;justify-content:space-between;gap:8px}.ct-mir{width:32px;height:32px;min-height:0;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--surf);border:1px solid var(--brd);border-radius:8px;color:var(--txt);cursor:pointer}.ct-mir:hover{border-color:var(--gold)}.ct-mir[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}/* v2.12 · botón cuadrado // ESTIMADO 32 px */
 .aviso.ct-ok{border-color:var(--ok);background:transparent;color:var(--ok)}
 /* v1.7 · vistas del constructor */
 .ct-tabs{margin-bottom:10px}
 #ct-pzs tr[data-pz]{cursor:pointer}
-#ct-pzs tr.ct-sel td{background:var(--gold-bg);color:var(--gold)}
+#ct-pzs tr.ct-sel td{background:color-mix(in srgb,var(--selc,var(--gold)) 22%,transparent)}#ct-pzs tr.ct-sel td:first-child{box-shadow:inset 4px 0 0 var(--selc,var(--gold))}/* v2.6 · color de la pieza */
 .ct-dot{display:none;width:12px;height:12px;border-radius:3px;border:1px solid #4a3320;margin-right:6px;vertical-align:-1px}
 #ct-pzs.ct-col .ct-dot{display:inline-block}
-.ct-foco{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+.ct-foco{outline:2px solid var(--selc,var(--gold));outline-offset:3px;border-radius:6px;background:color-mix(in srgb,var(--selc,var(--gold)) 12%,transparent)}/* v2.6 · queda mientras la pieza esté seleccionada */
 .ct-ic{width:44px;min-width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .ct-ic svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .ct-fh{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}.ct-fh b{font-size:.84rem;font-weight:500}
 .ct-th{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.ct-th h2{margin-bottom:0}
 /* v1.9 · «Piezas que salen» ahora es una tarjeta propia, debajo de Datos y del espacio de trabajo */
-#ct-pzd{grid-column:1/-1;background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:0 14px}
+#ct-pzd{margin-top:12px;background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:0 14px}
 #ct-pzd>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.9rem;font-weight:500;color:var(--txt)}
 #ct-pzd[open]>summary{color:var(--gold)}
 #ct-pzd>#ct-pzs{padding-bottom:12px}
@@ -216,25 +341,66 @@ tr.tot td{font-weight:700;color:var(--gold);font-size:.98rem}
 .ct-chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--brd);background:transparent;font:inherit;font-size:.84rem;font-weight:500;cursor:pointer;color:var(--muted)}
 .ct-chip.ok{color:var(--ok);border-color:var(--ok)}.ct-chip.warn{color:var(--gold);border-color:var(--gold)}.ct-chip.err{color:var(--err);border-color:var(--err)}
 .ct-t3{display:none}
+/* v2.1 · boton «Abrir en otra ventana»: cuadrado con icono en la barra fija */
+#ct-ven{margin-left:auto;gap:8px}.ct-vf{font-size:.84rem;color:var(--muted);white-space:nowrap}
 #ct-card,#ct-cor{scroll-margin-top:70px}
+/* v2.0 · tarjeta «Cortes» (arbol anidado por espacio) */
+.ct-esp{margin-top:6px}.ct-et{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px}
+.ct-r{display:flex;align-items:center;gap:6px;min-height:36px;padding-right:8px;border:1px solid transparent;border-radius:8px;cursor:pointer;font-size:.9rem}@media(pointer:coarse){.ct-r{min-height:44px}}
+.ct-r:hover{background:var(--surf-light)}.ct-r.sel{background:var(--gold-bg);border-color:var(--gold)}.ct-r.esp .ct-lb{color:var(--muted);font-style:italic}.ct-r.g .ct-lb{color:var(--muted);font-size:.82rem}
+.ct-car{width:18px;text-align:center;color:var(--muted);flex:none}.ct-lb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct-ci{font-family:var(--M);font-size:.82rem;color:var(--muted);flex:none}
+.ct-form{background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:12px 14px;margin-top:8px}.ct-form details>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px}.ct-ft{font-size:.95rem;color:var(--gold);margin-bottom:6px}.ct-nt{display:block;margin-top:8px}.ct-x{float:right;min-height:36px;min-width:36px;padding:0}
+#ct-cw[data-modo="inline"] .ct-form{margin:4px 0 6px 10px}
+#ct-cw[data-modo="pop"] .ct-form{position:fixed;top:84px;left:368px;width:340px;max-height:calc(100vh - 110px);overflow-y:auto;z-index:30;margin:0;box-shadow:0 8px 28px rgba(0,0,0,.45)}/* v2.5 · pop entre 1000 y 1279 px: 368 px, 340 px y 84 px // ESTIMADO */
+.ct-hijos{margin-left:6px;padding-left:10px;border-left:2px solid var(--brd)}
+.ct-hoja{display:block;width:100%;text-align:left;min-height:44px;font-size:.84rem;color:var(--muted);border-style:dashed}.ct-hoja span{color:var(--txt)}
+.ct-corte{background:var(--surf-light);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;margin:4px 0}.ct-corte .ct-fila{margin-top:4px}
+.ct-id{font-style:normal;color:var(--muted);font-weight:400;margin-left:6px}
+.ct-ac{margin:8px 0 0;gap:8px}.ct-ac .b{min-height:44px}
+.ct-pan{margin:8px 0 0}.ct-lista{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ct-ef{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;min-height:44px}.ct-ef small{color:var(--muted)}
+.ct-esps{display:flex;flex-direction:column;gap:6px}
+/* v2.4 · el visor montado pero fuera de pantalla (escritorio con raton): con tamaño propio para que se dibuje bien al pasarlo a la ventana */
+.ct-voff{position:fixed;left:-10000px;top:0;width:1000px;visibility:hidden;pointer-events:none}
+.ct-sv rect.ct-sel{stroke:var(--sc,var(--gold));stroke-width:3.5;stroke-dasharray:none}.ct-sv.ct-hs rect[data-ids]:not(.ct-sel){opacity:.4}/* v2.9 · pieza seleccionada en los cortes de la página */
+.ct-sv rect[data-a]{cursor:pointer}.ct-sv rect.ct-hit{fill:transparent;stroke:none}.ct-sv .ct-dm,.ct-sv .ct-hl,.ct-sv .ct-ar{pointer-events:none}@media (hover:hover){.ct-sv rect[data-ids]:hover:not(.ct-sel){stroke:var(--gold);stroke-width:2.5}}/* v2.10 · piezas tocables en los cortes de la página */
+.ct-hl{fill:color-mix(in srgb,var(--gold) 30%,transparent);stroke:var(--gold);stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.ct-corte,.ct-hoja{scroll-margin-top:90px}/* ESTIMADO */
+.ct-r.ct-selp{border-color:var(--selc,var(--gold));background:color-mix(in srgb,var(--selc,var(--gold)) 16%,transparent);box-shadow:inset 4px 0 0 var(--selc,var(--gold))}/* v2.6 · fila del árbol de la pieza seleccionada */
+#ct-bcer.ct-parp{border-color:var(--gold);color:var(--gold);animation:ct-pa 1s ease-in-out 6}@keyframes ct-pa{0%,100%{background:transparent;box-shadow:none}50%{background:var(--gold-bg);box-shadow:0 0 0 3px var(--gold)}}@media(prefers-reduced-motion:reduce){#ct-bcer.ct-parp{animation:none;background:var(--gold-bg)}}/* v2.6 · parpadea 6 veces y queda en dorado */
+.ct-thb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}.ct-thb .ct-chip{min-height:36px;padding:0 12px}.ct-avw{margin:0 0 8px}.ct-avw[hidden]{display:none}/* v2.7 · fila de botones del árbol y lista de avisos de la ventana */
+#ct-card[data-f="1"] .ct-cortes,#ct-card[data-f="1"] .ct-espw{display:none}/* v2.7 · con la ventana abierta, la página no repite los cortes ni los espacios */
 /* v1.9 · ESCRITORIO (1000 px o mas): Datos a la izquierda y espacio de trabajo pegado arriba que cabe en la pantalla */
 @media(min-width:1000px){
  body.con-ct header,body.con-ct main,body.con-ct #banner,body.con-ct .regla,body.con-ct #dock>div{max-width:1480px}/* ESTIMADO */
  .ct-lay{grid-template-columns:340px minmax(0,1fr)}
+ #ct-card[data-w="1"] .ct-tabs{display:none}/* v2.1 · con el visor en otra ventana no hay pestañas: el panel muestra Cortes (v2.4: data-w = escritorio con raton, con el visor afuera o no) */
+ #ct-card[data-w="1"] #ct-dib{position:static;max-height:none;overflow:visible}/* v2.4 · un solo scroll: el de la pagina */
  #ct-dib{position:sticky;top:72px;align-self:start;max-height:calc(100vh - 146px);overflow-y:auto;--vv-alto:clamp(260px,calc(100vh - 340px),820px)}/* 72 px barra fija, 146 px = barra + dock + margen; 340 px = lo que ocupan pestañas, barra, texto y marcos // ESTIMADO */
+}
+/* v2.1 · visor en otra ventana, pantallas anchas: La caja | Cortes | dibujo */
+@media(min-width:1280px){/* 1280 px y columnas de 340 / 320 px // ESTIMADO */
+ #ct-card[data-w="1"] .ct-lay{grid-template-columns:340px minmax(320px,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;row-gap:0}
+ #ct-card[data-w="1"] #ct-dat{display:contents}
+ #ct-card[data-w="1"] #ct-rec{grid-column:1/-1;grid-row:1}
+ #ct-cw[data-modo="col"]{display:contents}
+ #ct-cw[data-modo="col"] #ct-cont{grid-column:1;grid-row:2/span 2}
+ #ct-cw[data-modo="col"] .ct-form{grid-column:2;grid-row:2/span 2;margin:0;align-self:start}
+ #ct-card[data-w="1"] #ct-dib{grid-column:3;grid-row:2/span 2}
 }
 /* v1.9 · TELEFONO (hasta 640 px, o apaisado tactil de 520 px de alto o menos): tres pestañas Datos | Cortes | Vistas */
 @media(max-width:640px),(orientation:landscape) and (max-height:520px) and (pointer:coarse){
- .ct-top{flex-wrap:nowrap;padding:6px 0;min-height:56px}.ct-top h2{display:none}.ct-lg{display:none}
+ .ct-top{flex-wrap:nowrap;padding:6px 0;min-height:56px}.ct-top h2{display:none}.ct-lg{display:none}.ct-vf{display:none}
  .ct-t3{display:flex;margin-bottom:10px}.ct-t3 .b{flex:1}
  .ct-tabs [data-p]{display:none}.ct-tabs{margin:0}
  .ct-mini{display:block;position:sticky;top:58px;z-index:5;background:var(--bg);border-bottom:1px solid var(--brd);padding:4px 0;margin-bottom:10px}
  .ct-mini svg{display:block;height:120px;width:auto;max-width:100%;margin:0 auto}/* 120 px // ESTIMADO (antes 150) */
- #ct-card[data-m="datos"] #ct-dib,#ct-card[data-m="datos"] #ct-pzd{display:none}
+ #ct-card[data-m="datos"] #ct-vis,#ct-card[data-m="datos"] #ct-pzd{display:none}.ct-t3 [data-p="cortes"]{display:none}/* v2.5 · teléfono: Contenido | Vistas */
  #ct-card:not([data-m="datos"]) #ct-dat,#ct-card:not([data-m="datos"]) .ct-mini{display:none}
  #ct-dib{padding:0;border:0;background:transparent;overflow:visible;--vv-top:58px}
  #ct-dib::before{display:none}
  body.con-ct #dock{display:none}
+ .ct-corte,.ct-hoja{scroll-margin-top:190px}/* v2.0 · ESTIMADO: queda bajo la barra fija y el mini de 120 px */
 }
 @media(orientation:landscape) and (max-height:520px) and (pointer:coarse){#ct-dib{--vv-alto:max(140px,calc(100vh - 150px))}}
 @page{size:letter;margin:12mm}
@@ -282,6 +448,7 @@ tr.tot td{font-weight:700;color:var(--gold);font-size:.98rem}
 <script src="despiece-graficas.js"></script>
 <script src="despiece-plantillas.js"></script>
 <script src="despiece-espacios.js"></script>
+<script src="despiece-accesorios.js"></script>
 <script src="despiece-vistas.js"></script>
 <script>
 'use strict';
@@ -295,6 +462,7 @@ const V=window.DespieceVisual||null;/* sin el módulo, la app se ve estática */
 const G=window.DespieceGraficas||null;/* sin el módulo, no hay gráficas */
 const PL=window.DespiecePlantillas||null;/* v1.5 · sin el módulo, no hay plantillas */
 const ES=window.DespieceEspacios||null;/* v1.6 · sin el módulo, no hay constructor */
+const DA=window.DespieceAccesorios||null;/* v2.15 · puertas y cajones (opcional) */
 const VW=window.DespieceVistas||null;/* v1.7 · sin el módulo, el constructor no tiene pestaña Vistas */
 
 /* ---------- estado ---------- */
@@ -305,24 +473,40 @@ let LISTA=[],USUARIOS=[],VISTA='carga',TAB='material';
 let PID=null,P=null,R=null,RF='';       /* proyecto abierto, resultado y firma con que se calculó */
 let SUCIO=0,GUARDADO=0,TMR=null,COLA=Promise.resolve(),EST='',SES=0;
 let PEND=[];                            /* v1.4 · fotos dejadas de usar, a la espera de que el proyecto guarde */
-let CTX=null,CTM=null,CTR=null;         /* v1.6 · constructor abierto (borrador): {m,tapa,base,fondo,ep,dv,pregunta,fl,pest,sel} (v1.7: pest = 'cortes'|'vistas', sel = ids de cajas marcadas), temporizador y último resultado */
+let PZA=null;/* v2.8 · id de la pieza abierta en «Piezas» (null o inexistente = la primera; '' = todas cerradas) */
+let CTX=null,CTM=null,CTR=null,CTESP=false;/* v2.11 · CTESP: corte lateral espejado (frente a la derecha); solo de esta sesión */         /* v1.6 · constructor abierto (borrador): {m,tapa,base,fondo,gf,cortes,sig,esp,conf,mov,pregunta,fl,pest,sel} (v1.7: pest = 'cortes'|'vistas', sel = ids de cajas marcadas), temporizador y último resultado */
 /*<BORR>*/
 /* v1.7.6 · persistencia del borrador del constructor y de «dónde estabas» (solo en este equipo) */
 const BKEY='despiece_ct_',SKEY='despiece_sesion';let PESTINI=null;
 let RESTAURA=(()=>{try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');return o&&o.pid?o:null;}catch(e){return null;}})();
-const ctSnapDe=o=>JSON.stringify(Object.assign({m:o.m,tapa:o.tapa,base:o.base,fondo:o.fondo,ep:o.ep,dv:o.dv},(o.gf===''||o.gf==null)?{}:{gf:o.gf})),ctSnap=()=>ctSnapDe(CTX);/* v1.9.1 · gf solo entra si se escribió: los borradores anteriores siguen coincidiendo */
+const ctSnapDe=o=>JSON.stringify(Object.assign({m:o.m,tapa:o.tapa,base:o.base,fondo:o.fondo,cortes:o.cortes},(o.gf===''||o.gf==null)?{}:{gf:o.gf},(o.tb>0)?{tb:o.tb}:{},(o.bs>0)?{bs:o.bs}:{},(o.acc&&o.acc.length)?{acc:o.acc}:{},(o.par&&Object.keys(o.par).length)?{par:o.par}:{})),ctSnap=()=>ctSnapDe(CTX);/* v2.0 · cortes (formato B) reemplaza a ep y dv; sig no entra (un id gastado no es un cambio); gf solo entra si se escribió */
+const ctAcOk=()=>!!DA&&!!ES&&parseFloat(ES.VERSION)>=0.8;/* v2.15 · puertas y cajones necesitan despiece-accesorios.js y el motor v0.8 */
+const ctSfOk=()=>!!ES&&parseFloat(ES.VERSION)>=0.8;/* v2.14 · «Sin fondo trasero» necesita el motor v0.8 */
+const ctTbOk=()=>!!ES&&parseFloat(ES.VERSION)>=0.7;/* v2.13 · tapa hundida y base levantada necesitan el motor v0.7 */
 const ctGfOk=()=>!!ES&&parseFloat(ES.VERSION)>=0.5;/* v1.9.1 · el grosor del fondo necesita el motor v0.5 */
+const ctBok=()=>!!ES&&typeof ES.aFormatoB==='function';/* v2.0 · el constructor necesita el motor v0.6 (aFormatoB) */
+const ctN=v=>(typeof v==='number'&&isFinite(v))?v:'';/* v2.0 · en el constructor un dato es un numero o queda vacio */
+const ctFilaB=c=>{const o={id:String(c.id==null?'':c.id),tipo:c.tipo==='division'?'division':'entrepano',pos:ctN(c.pos),en:c.en==null?'':String(c.en)};if(o.tipo==='entrepano')o.retiro=ctN(c.retiro);return o;};
+function ctConvierte(o,caja,gr){/* v2.0 · o = diseño guardado o borrador: con 'cortes' (formato B) los usa; con entrepanos y divisiones (v0.1) los convierte con aFormatoB. No toca lo guardado */
+ let cortes=[],sig=1;
+ if(o&&Array.isArray(o.cortes)){cortes=o.cortes.filter(c=>c&&typeof c==='object').map(ctFilaB);if(o.sig>0)sig=+o.sig;}
+ else if(o&&((Array.isArray(o.entrepanos)&&o.entrepanos.length)||(Array.isArray(o.divisiones)&&o.divisiones.length))){const r=ES.aFormatoB({caja:caja,grosor:gr,entrepanos:Array.isArray(o.entrepanos)?o.entrepanos:[],divisiones:Array.isArray(o.divisiones)?o.divisiones:[]});cortes=r.cortes.map(ctFilaB);sig=r.sig;}
+ let mx=0;cortes.forEach(c=>{const m=/^c(\d+)$/.exec(c.id);if(m&&+m[1]>mx)mx=+m[1];});
+ return{cortes,sig:Math.max(sig,mx+1)};}
 function ctDesdeDiseno(){const s=P.diseno,m={};ES.medidasIniciales().forEach(x=>{m[x.id]=(s&&s.caja&&s.caja[x.id]>0)?s.caja[x.id]:x.valor;});
- return{m,tapa:(s&&s.tapa==='entre')?'entre':'encima',base:(s&&s.base==='fuera')?'fuera':'entre',fondo:(s&&s.fondo==='fuera')?'fuera':'dentro',ep:(s&&Array.isArray(s.entrepanos))?clon(s.entrepanos):[],dv:(s&&Array.isArray(s.divisiones))?clon(s.divisiones):[],gf:(s&&s.grosorFondo>0)?s.grosorFondo:'',pregunta:false,fl:'',dat:true};}
-function ctGuardaBorr(){if(!CTX||!PID||ro())return;const s=ctSnap();if(s===CTX.sg)return;CTX.sg=s;try{localStorage.setItem(BKEY+PID,JSON.stringify({t:Date.now(),s}));}catch(e){}}
+ const c=ctConvierte(s,m,(s&&s.grosor>0)?s.grosor:plGrosor());/* v2.0 · un diseño v0.1 se convierte en memoria; lo guardado no cambia hasta Aplicar */
+ return{m,tapa:(s&&s.tapa==='entre')?'entre':'encima',base:(s&&s.base==='fuera')?'fuera':'entre',fondo:(s&&s.fondo==='fuera')?'fuera':(s&&s.fondo==='sin'&&ctSfOk())?'sin':'dentro',cortes:c.cortes,sig:c.sig,gf:(s&&s.grosorFondo>0)?s.grosorFondo:'',tb:(s&&s.tapaBaja>0)?s.tapaBaja:'',bs:(s&&s.baseSube>0)?s.baseSube:'',acc:(s&&Array.isArray(s.accesorios))?clon(s.accesorios):[],par:(s&&s.paramAccesorios&&typeof s.paramAccesorios==='object')?Object.assign({},s.paramAccesorios):{},esp:'',conf:'',mov:'',pregunta:false,fl:'',dat:true};}
+function ctGuardaBorr(){if(!CTX||!PID||ro())return;const s=ctSnap();if(s===CTX.sg)return;CTX.sg=s;try{localStorage.setItem(BKEY+PID,JSON.stringify({t:Date.now(),s,g:CTX.sig}));}catch(e){}}
 function ctLeeBorr(){try{const o=JSON.parse(localStorage.getItem(BKEY+PID)||'null');return o&&typeof o.s==='string'?o:null;}catch(e){return null;}}
 const ctBorrar=()=>{try{localStorage.removeItem(BKEY+PID);}catch(e){}};
 function ctRecupera(){const b=ctLeeBorr();if(!b||!CTX)return;if(b.s===CTX.sg){ctBorrar();return;}let d;try{d=JSON.parse(b.s);}catch(e){return;}if(!d||typeof d!=='object')return;
- const nn=o=>{Object.keys(o).forEach(k=>{if(o[k]===null)o[k]='';});return o;},ok=(v,l)=>l.indexOf(v)>=0;
- Object.keys(CTX.m).forEach(k=>{if(d.m&&d.m[k]!==undefined)CTX.m[k]=d.m[k]===null?'':d.m[k];});
- if(ok(d.tapa,['encima','entre']))CTX.tapa=d.tapa;if(ok(d.base,['entre','fuera']))CTX.base=d.base;if(ok(d.fondo,['dentro','fuera']))CTX.fondo=d.fondo;
- CTX.ep=Array.isArray(d.ep)?d.ep.filter(x=>x&&typeof x==='object').map(nn):[];CTX.dv=Array.isArray(d.dv)?d.dv.filter(x=>x&&typeof x==='object').map(nn):[];
- CTX.gf=(d.gf>0)?+d.gf:'';
+ const nn=o=>{Object.keys(o).forEach(k=>{if(o[k]===null)o[k]='';});return o;},ok=(v,l)=>l.indexOf(v)>=0,fl=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object').map(nn):[];
+ const m=Object.assign({},CTX.m);Object.keys(m).forEach(k=>{if(d.m&&d.m[k]!==undefined)m[k]=d.m[k]===null?'':d.m[k];});
+ let c;try{c=ctConvierte(Array.isArray(d.cortes)?{cortes:fl(d.cortes),sig:b.g}:{entrepanos:fl(d.ep),divisiones:fl(d.dv)},m,plGrosor());}catch(e){console.error(e);return;}/* v2.0 · un borrador viejo (ep y dv) se convierte; si falla se deja el diseño aplicado */
+ const base=CTX.sg;CTX.m=m;
+ if(ok(d.tapa,['encima','entre']))CTX.tapa=d.tapa;if(ok(d.base,['entre','fuera']))CTX.base=d.base;if(ok(d.fondo,ctSfOk()?['dentro','fuera','sin']:['dentro','fuera']))CTX.fondo=d.fondo;
+ CTX.cortes=c.cortes;CTX.sig=c.sig;CTX.gf=(d.gf>0)?+d.gf:'';CTX.tb=(d.tb>0)?+d.tb:'';CTX.bs=(d.bs>0)?+d.bs:'';CTX.acc=Array.isArray(d.acc)?clon(d.acc):[];CTX.par=(d.par&&typeof d.par==='object')?Object.assign({},d.par):{};
+ if(ctSnap()===base){ctBorrar();return;}/* v2.0 · el borrador viejo ya coincide con lo aplicado */
  CTX.sg=ctSnap();CTX.rec=b.t;}
 function sesGuarda(){try{if(VISTA==='proyecto'&&PID&&!ro())localStorage.setItem(SKEY,JSON.stringify({pid:PID,u:YO&&YO.correo,tab:TAB,ct:!!CTX,pest:CTX?(CTX.pest||'cortes'):'',t:Date.now()}));else if(VISTA!=='acceso')localStorage.removeItem(SKEY);}catch(e){}}
 async function restaura(){const r=RESTAURA;RESTAURA=null;if(!r||!YO||VER)return;if(r.u&&r.u!==YO.correo)return;if(Date.now()-r.t>43200000)return;/* 12 h // ESTIMADO */
@@ -491,11 +675,11 @@ function tMaterial(){const l=P.laminas[0],q=P.parametros,u=unidad();
  (ro()?'':'<section class="card"><h2>Mis valores por defecto</h2><p class="mu">Guarda la lámina, el corte y los precios de este proyecto para los proyectos nuevos. Los proyectos ya creados no cambian.</p><div class="bar"><button class="b" data-a="defectos">Usar estos valores por defecto</button></div></section>');}
 function tPiezas(){const u=unidad();
  return(PLX&&PL&&!ro()?tPlantilla():'')+(CTX&&ES&&!ro()?tConstructor():'')+'<section class="card"><h2>Piezas</h2>'+(!ro()&&ES?'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button><button class="b" data-a="ct-abrir">Constructor</button></div>':'')/* v1.8.1 · fila arriba, antes de la lista */+'<p class="mu" style="margin-bottom:10px">Medidas finales, con canto puesto. L1 y L2 son los lados que miden el largo; A1 y A2, los que miden el ancho. Con veta, «Respetar» pone el largo de la pieza en la dirección de la veta.</p>'+
- P.piezas.map((p,i)=>'<div class="pz"><div class="top"><span class="num">'+(V?'<i style="background:'+V.color(i)+'"></i>':'')+'#'+(i+1)+'</span><input type="text" data-f="piezas.'+i+'.nombre" data-t="text" maxlength="60" placeholder="Nombre de la pieza" aria-label="Nombre de la pieza" value="'+esc(p.nombre)+'"></div><div class="med">'+
+ '<div class="pz-lista">'+P.piezas.map((p,i)=>'<div class="pz'+(pzAb()===p.id?'':' cer')+'"><div class="top"><button type="button" class="pz-t" data-a="pz-abre" data-i="'+i+'" aria-expanded="'+(pzAb()===p.id)+'" aria-label="Abrir o cerrar la pieza"><span class="num">'+(V?'<i style="background:'+V.color(i)+'"></i>':'')+'#'+(i+1)+'</span><span class="pz-ch" aria-hidden="true"></span></button><input type="text" data-f="piezas.'+i+'.nombre" data-t="text" maxlength="60" placeholder="Nombre de la pieza" aria-label="Nombre de la pieza" value="'+esc(p.nombre)+'"><span class="pz-res" data-a="pz-abre" data-i="'+i+'">'+esc(pzTxt(p))+'</span>'+(ro()?'':'<button class="b s" data-a="pz-dup" data-i="'+i+'">Duplicar</button><button class="b s x" data-a="pz-del" data-i="'+i+'">Quitar</button>')+'</div><div class="med">'+
   campo('Largo ('+u+')','piezas.'+i+'.largo','med',aU(p.largo))+campo('Ancho ('+u+')','piezas.'+i+'.ancho','med',aU(p.ancho))+campo('Cantidad','piezas.'+i+'.cantidad','int',p.cantidad||'')+
   sel('Veta','piezas.'+i+'.veta',p.veta,[['respetar','Respetar'],['libre','Girar libre']])+'</div><div class="cantos"><small>Canto:</small>'+
   ['l1','l2','a1','a2'].map(k=>'<label><input type="checkbox" data-f="piezas.'+i+'.canto.'+k+'" data-t="chk"'+(p.canto[k]?' checked':'')+'>'+k.toUpperCase()+'</label>').join('')+
-  '<span class="sp"></span>'+(ro()?'':'<button class="b s" data-a="pz-dup" data-i="'+i+'">Duplicar</button><button class="b s x" data-a="pz-del" data-i="'+i+'">Quitar</button>')+'</div>'+(V?'<div data-pv="'+i+'"></div>':'')+'</div>').join('')+
+  '</div>'+(V&&pzAb()===p.id?'<div data-pv="'+i+'"></div>':'')+'</div>').join('')+'</div>'+
  (ro()?'':'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button>'+(ES?'<button class="b" data-a="ct-abrir">Constructor</button>':'')/* v1.8.2 · el Constructor tambien abajo; v1.8.1 · antes aqui tambien: (PL?'<button class="b" data-a="pl-abrir">Desde plantilla</button>':'') */+'</div>')+'</section>';}
 
 /* ---------- v1.5 · plantillas de mueble (despiece-plantillas.js) ---------- */
@@ -532,123 +716,307 @@ function montaPrev(){if(PL&&PLX&&TAB==='piezas'&&!ro())renderPrev();}
 /* ---------- v1.6 · constructor de muebles (usa despiece-espacios.js) ---------- */
 const ctMed=s=>String(s).trim()===''?'':leeMed(s);
 const ctU=v=>(v===''||v==null)?'':verU(v);/* v1.9 · como aU pero muestra el 0 */
-function tConstructor(){const vs=VW&&CTX&&CTX.pest==='vistas',dm=CTX&&CTX.dat!==false?'datos':(vs?'vistas':'cortes'),t3=(p,t)=>'<button class="b'+(dm===p?' on':'')+'" type="button" data-a="ct-tab3" data-p="'+p+'">'+t+'</button>';
- return'<section class="ct" id="ct-card" data-m="'+dm+'"><div class="ct-top"><div class="ct-tt"><h2>Constructor · Mesa de noche</h2><button class="ct-chip" type="button" id="ct-chip" data-a="ct-avisos" hidden></button></div><div class="bar ct-acc" id="ct-acc"></div></div>'+
- '<div class="bar ct-t3">'+t3('datos','Datos')+t3('cortes','Cortes')+(VW?t3('vistas','Vistas'):'')+'</div><div class="ct-mini" id="ct-mini"></div><div class="ct-lay"><div id="ct-dat"></div><div class="card" id="ct-dib">'+
- (VW?'<div class="bar ct-tabs"><button class="b'+(vs?'':' on')+'" type="button" data-a="ct-pest" data-p="cortes">Cortes</button><button class="b'+(vs?' on':'')+'" type="button" data-a="ct-pest" data-p="vistas">Vistas</button><div class="bar" id="ct-ven" hidden style="margin:0 0 0 auto"></div></div>':'')+
- '<div id="ct-cor"'+(vs?' hidden':'')+'></div><div id="ct-vis"'+(vs?'':' hidden')+'></div></div>'+
- '<details id="ct-pzd"'+(vs?'':' open')+'><summary id="ct-pzt">Piezas que salen</summary><div id="ct-pzs"></div></details></div></section>';}
+function tConstructor(){const mv=ctMV(),vs=VW&&CTX&&CTX.pest==='vistas',dm=CTX&&CTX.dat!==false?'datos':(vs?'vistas':'cortes'),t3=(p,t)=>'<button class="b'+(dm===p?' on':'')+'" type="button" data-a="ct-tab3" data-p="'+p+'">'+t+'</button>';
+ return'<section class="ct" id="ct-card" data-m="'+dm+'" data-f="'+(VW&&VW.afuera()?'1':'0')+'" data-w="'+(mv?'1':'0')+'"><div class="ct-top"><div class="ct-tt"><h2>Constructor · Mesa de noche</h2><button class="ct-chip" type="button" id="ct-chip" data-a="ct-avisos" hidden></button></div><div class="bar" id="ct-ven" hidden></div><div class="bar ct-acc" id="ct-acc"></div></div>'+
+ '<div class="bar ct-t3">'+t3('datos','Contenido')+t3('cortes','Cortes')+(VW?t3('vistas','Vistas'):'')+'</div><div class="ct-mini" id="ct-mini"></div><div class="ct-lay"><div id="ct-dat"></div><div class="card" id="ct-dib">'+
+ (VW?'<div class="bar ct-tabs"><button class="b'+(vs?'':' on')+'" type="button" data-a="ct-pest" data-p="cortes">Cortes</button><button class="b'+(vs?' on':'')+'" type="button" data-a="ct-pest" data-p="vistas">Vistas</button></div>':'')+
+ '<div id="ct-cor"'+(vs&&!mv?' hidden':'')+'></div><div id="ct-vis"'+(mv?' class="ct-voff"':(vs?'':' hidden'))+'></div></div></div>'+
+ '<details id="ct-pzd"'+(vs&&!mv?'':' open')+'><summary id="ct-pzt">Piezas que salen</summary><div id="ct-pzs"></div></details></section>';}
 function montaCt(){if(ES&&CTX&&TAB==='piezas'&&!ro()){ctDatos();CTX.fl='';ctDibujo();}}
-const ctCalc=()=>({caja:CTX.m,grosor:plGrosor(),grosorFondo:(ctGfOk()&&CTX.gf!==''&&CTX.gf!=null)?CTX.gf:undefined,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:CTX.ep,divisiones:CTX.dv});
-function ctDatos(){const e=$('ct-dat');if(!e||!CTX)return;const u=unidad(),n=CTX.dv.length+1;
- const ic=(a,t,svg,i)=>'<button class="b ct-ic" type="button" data-a="'+a+'"'+(i!==undefined?' data-i="'+i+'"':'')+' title="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg></button>',
-  PAP='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
-  MAS='<path d="M19 3v6M16 6h6"/>',
-  ESTP='<rect x="3" y="6" width="12" height="15" rx="1.5"/><path d="M3 13.5h12"/>'+MAS,
-  DIVP='<rect x="3" y="6" width="12" height="15" rx="1.5"/><path d="M9 6v15"/>'+MAS;
+const ctCalc=()=>({caja:CTX.m,grosor:plGrosor(),grosorFondo:(ctGfOk()&&CTX.gf!==''&&CTX.gf!=null)?CTX.gf:undefined,tapaBaja:(ctTbOk()&&CTX.tb!==''&&CTX.tb!=null)?CTX.tb:undefined,baseSube:(ctTbOk()&&CTX.bs!==''&&CTX.bs!=null)?CTX.bs:undefined,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,cortes:CTX.cortes});/* v2.0 · cortes (B) en vez de entrepanos y divisiones · v2.13 · tapaBaja y baseSube */
+/* v2.15 · resultado del motor + puertas y cajones pegados a sus espacios (el motor no se toca; si no hay accesorios o falta el módulo, es el mismo resultado) */
+const ctACajas=cs=>(cs||[]).map(c=>{const o=Object.assign({},c);o.y=c.z;o.z=c.y;return o;}),ctAUV=rs=>(rs||[]).map(q=>{const o={};Object.keys(q).forEach(k=>{o[k==='x'?'u':k==='y'?'v':k==='w'?'du':k==='h'?'dv':k]=q[k];});return o;});/* v2.16 · glosario de ejes: cajas con y = profundidad y z = altura; 2D en u, v, du, dv */
+function ctEjes(r){if(!r||(r.ejes&&r.ejes.cajas)||!r.geometria)return r;return Object.assign({},r,{ejes:{version:'xyz',cajas:ctACajas(r.cajas),geometria:{frontal:ctAUV(r.geometria.frontal),lateral:ctAUV(r.geometria.lateral)},espacios:ctAUV(r.espacios)},avisos:(r.avisos||[]).map(a=>a.marca&&!a.marcaUV?Object.assign({},a,{marcaUV:{u:a.marca.x,v:a.marca.y,du:a.marca.w,dv:a.marca.h}}):a)});}/* v2.16 · con un motor anterior a v0.9 se arma aquí lo mismo que entrega `ejes` */
+function ctCalcTodo(d){const r=ctEjes(ES.calcular(d));if(!ctAcOk()||!r||!r.ok||!CTX||!CTX.acc||!CTX.acc.length)return r;let a;try{a=DA.calcular(d,r,CTX.acc,{params:CTX.par||{}});}catch(x){console.error(x);return r;}
+ const off=r.piezas.length,ae=a.ejes||{cajas:ctACajas(a.cajas),geometria:{frontal:ctAUV(a.geometria.frontal)}};return Object.assign({},r,{ejes:r.ejes?{version:'xyz',cajas:r.ejes.cajas.concat(ae.cajas),geometria:Object.assign({},r.ejes.geometria,{frontal:r.ejes.geometria.frontal.concat(ae.geometria.frontal)}),espacios:r.ejes.espacios}:r.ejes,piezas:r.piezas.concat(a.piezas),cruce:(r.cruce||[]).concat(a.cruce.map(l=>({pieza:l.pieza+off,cajas:l.cajas}))),cajas:(r.cajas||[]).concat(a.cajas),geometria:Object.assign({},r.geometria,{frontal:r.geometria.frontal.concat(a.geometria.frontal)}),avisos:r.avisos.concat(a.avisos),aplicable:!!(r.aplicable&&a.aplicable)});}
+/* v2.5 · árbol de contenido con formulario: una línea por elemento y formulario solo del seleccionado. CTX.k = 'caja' | id de corte | id de espacio libre | '' (nada); CTX.cer = ramas cerradas; CTX.cc = formulario de la caja cerrado. Ninguno se guarda en el proyecto ni en el borrador. */
+let CTWE=null;/* «#ct-cw»: árbol + formulario; puede estar en la ventana aparte (se aloja con DespieceVistas.alojar) */
+const ctHost=()=>!!(CTWE&&CTWE.ownerDocument!==document);
+const ctW=()=>(CTWE&&CTWE.isConnected)?CTWE:null;
+const ctQ=s=>{const w=ctW();return w?w.querySelector(s):null;};
+const ctQA=s=>{const w=ctW();return w?[...w.querySelectorAll(s)]:[];};
+const ctTel=()=>window.matchMedia('(max-width:640px),(orientation:landscape) and (max-height:520px) and (pointer:coarse)').matches;
+function ctModo(){if(ctHost()||!ctDesk())return'inline';return(ctMV()&&window.innerWidth>=1280)?'col':'pop';}/* col: formulario en su columna (1280 px o más // ESTIMADO) · pop: ventanita flotante (1000 a 1279 px) · inline: bajo la línea tocada (teléfono y ventana aparte) */
+const ctVu=v=>(v===''||v==null)?'?':verU(v);
+const ctCaja=()=>ctVu(CTX.m.ancho)+'×'+ctVu(CTX.m.alto)+'×'+ctVu(CTX.m.fondo);
+const ctCer=k=>!!(CTX&&CTX.cer&&CTX.cer[k]);
+function ctCajaHtml(){const u=unidad();
  const num=(att,v,lab)=>'<label class="f">'+lab+' ('+u+')<input type="text" inputmode="decimal" '+att+' value="'+esc(ctU(v))+'"></label>';
  const sel=(att,val,ops)=>'<select '+att+'>'+ops.map(o=>'<option value="'+o[0]+'"'+(String(val)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
- const epF=CTX.ep.map((x,i)=>'<div class="ct-fila"><div class="ct-fh"><b>Entrepaño '+(i+1)+'</b>'+ic('ct-ep-del','Quitar entrepaño '+(i+1),PAP,i)+'</div>'+num('data-ct-e="'+i+'|altura"',x.altura,'Altura desde el piso')+num('data-ct-e="'+i+'|retiro"',x.retiro,'Retiro del frente')+
-  (CTX.dv.length?'<label class="f">Espacio'+sel('data-ct-e="'+i+'|espacio"',x.espacio||'todos',[['todos','Todos']].concat(Array.from({length:n},(_,j)=>[String(j+1),'Espacio '+(j+1)])))+'</label>':'')+
-  '</div>').join('');
- const dvF=CTX.dv.map((x,i)=>'<div class="ct-fila"><div class="ct-fh"><b>División '+(i+1)+'</b>'+ic('ct-dv-del','Quitar división '+(i+1),PAP,i)+'</div>'+num('data-ct-d="'+i+'"',x.pos,'Posición desde la izquierda')+'</div>').join('');
- e.innerHTML=(CTX.rec?'<div class="aviso" style="margin-bottom:12px">Borrador recuperado de este equipo ('+new Date(CTX.rec).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+').</div>':'')+'<section class="card"><h2>La caja</h2><div class="grid">'+[['ancho','Ancho'],['alto','Alto'],['fondo','Fondo']].map(k=>num('data-ct="'+k[0]+'"',CTX.m[k[0]],k[1])).join('')+'</div>'+
-  '<label class="f" style="margin-top:8px">Tapa'+sel('data-ct-s="tapa"',CTX.tapa,[['encima','Encima de los laterales'],['entre','Entre los laterales']])+'</label>'+
-  '<label class="f" style="margin-top:8px">Base'+sel('data-ct-s="base"',CTX.base,[['entre','Entre los laterales'],['fuera','Bajo los laterales']])+'</label>'+
-  '<label class="f" style="margin-top:8px">Fondo trasero'+sel('data-ct-s="fondo"',CTX.fondo,[['dentro','Embutido entre los laterales'],['fuera','Pegado atrás, cubriendo']])+'</label>'+
-  (ctGfOk()?'<label class="f" style="margin-top:8px">Grosor del fondo trasero (mm)<input type="text" inputmode="decimal" data-ct-gf placeholder="'+esc(fnum(plGrosor()))+'" value="'+esc(CTX.gf===''||CTX.gf==null?'':fnum(CTX.gf))+'"></label>':'')+
-  '<small>Grosor de la lámina del proyecto: '+fnum(plGrosor())+' mm.'+(ctGfOk()?' Con el fondo vacío usa ese mismo grosor; un fondo delgado (por ejemplo 3 a 6 mm, estimado) hace más profundos los entrepaños y las divisiones.':'')+'</small></section>'+
-  '<section class="card"><div class="ct-th"><h2>Divisiones verticales</h2>'+ic('ct-dv-add','Agregar división',DIVP)+'</div>'+(dvF||'<p class="mu">Sin divisiones. Agrega una para partir el interior en dos espacios.</p>')+'</section>'+
-  '<section class="card"><div class="ct-th"><h2>Entrepaños</h2>'+ic('ct-ep-add','Agregar entrepaño',ESTP)+'</div><small>La altura se mide desde el piso hasta la cara de abajo del entrepaño (estimado, por confirmar con el almacén).</small>'+epF+'</section>'+
-  '<section class="card"><button class="b" type="button" data-a="ct-reset">Volver al diseño aplicado</button><small style="display:block;margin-top:8px">Descarta los cambios de este borrador y vuelve a lo que se aplicó al proyecto por última vez (o a las medidas de la plantilla si nunca se aplicó).</small></section>';}
-function ctSvgs(r,W,H,D){const mx=Math.max(W,H,D),k=mx/550,fs=Math.round(22*k*10)/10,R=v=>Math.round(v*100)/100;
- const vb=[-90*k,-45*k,mx+180*k,H+115*k].map(R).join(' ');
- const rect=(q,c)=>'<rect class="'+c+'" x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'"/>';
- const cl=q=>q.rol==='fondo'?'ct-fo':(q.atras?'ct-lat':'ct-pn');
+ return'<details id="ct-cajad"'+(CTX.cc?'':' open')+'><summary><b>La caja</b> · <span data-ci="caja"></span></summary><div class="grid" style="margin-top:8px">'+[['ancho','Ancho'],['alto','Alto'],['fondo','Fondo']].map(k=>num('data-ct="'+k[0]+'"',CTX.m[k[0]],k[1])).join('')+'</div>'+
+ '<label class="f" style="margin-top:8px">Tapa'+sel('data-ct-s="tapa"',CTX.tapa,[['encima','Encima de los laterales'],['entre','Entre los laterales']])+'</label>'+
+  (ctTbOk()?'<label class="f" style="margin-top:8px">Bajar la tapa ('+u+')<input type="text" inputmode="decimal" data-ct-v="tb" placeholder="0" value="'+esc(ctU(CTX.tb))+'"></label>':'')+
+ '<label class="f" style="margin-top:8px">Base'+sel('data-ct-s="base"',CTX.base,[['entre','Entre los laterales'],['fuera','Bajo los laterales']])+'</label>'+
+  (ctTbOk()?'<label class="f" style="margin-top:8px">Subir la base ('+u+')<input type="text" inputmode="decimal" data-ct-v="bs" placeholder="0" value="'+esc(ctU(CTX.bs))+'"></label>':'')+
+ '<label class="f" style="margin-top:8px">Fondo trasero'+sel('data-ct-s="fondo"',CTX.fondo,[['dentro','Embutido entre los laterales'],['fuera','Pegado atrás, cubriendo']].concat(ctSfOk()?[['sin','Sin fondo trasero']]:[]))+'</label>'+
+ (ctGfOk()?'<label class="f" style="margin-top:8px">Grosor del fondo trasero (mm)<input type="text" inputmode="decimal" data-ct-gf placeholder="'+esc(fnum(plGrosor()))+'" value="'+esc(CTX.gf===''||CTX.gf==null?'':fnum(CTX.gf))+'"></label>':'')+
+ '<small>Grosor de la lámina del proyecto: '+fnum(plGrosor())+' mm.'+(ctGfOk()?' Con el fondo vacío usa ese mismo grosor; un fondo delgado (por ejemplo 3 a 6 mm, estimado) hace más profundos los entrepaños y las divisiones.':'')+(ctTbOk()?' Bajar la tapa solo cuenta con la tapa «Entre los laterales» y subir la base, con la base «Entre los laterales»; vacío o 0 = a ras.':'')+(ctSfOk()?' Con «Sin fondo trasero» la caja no lleva tapa trasera y el grosor del fondo no cuenta.':'')+'</small></details>'+(ctAcOk()?ctAccCajaHtml():'');}
+function ctDatos(){const e=$('ct-dat');if(!e||!CTX)return;
+ const rec=CTX.rec?'<div class="aviso" id="ct-rec" style="margin-bottom:12px">Borrador recuperado de este equipo ('+new Date(CTX.rec).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+').</div>':'';
+ const inner=rec+'<section class="card" id="ct-cont"><div class="ct-th"><h2>Contenido</h2><span class="ct-thb"><button class="ct-chip" type="button" id="ct-chipw" data-a="ct-avw" hidden></button><button class="b s" type="button" id="ct-bund" data-a="ct-deshacer" title="Deshace el último cambio del diseño" disabled>Deshacer</button><button class="b s" type="button" id="ct-brehac" data-a="ct-rehacer" title="Vuelve a poner el cambio que deshiciste" disabled>Rehacer</button><button class="b s" type="button" id="ct-bcer" data-a="ct-contraer" title="Cierra todas las ramas del árbol">Contraer todo</button></span></div><div class="ct-avw" id="ct-avw" hidden></div><div id="ct-arbol">'+ctArbolHtml()+'</div><div class="bar" style="margin-top:10px"><button class="b" type="button" data-a="ct-reset">Volver al diseño aplicado</button></div><small style="display:block;margin-top:6px">Descarta los cambios de este borrador y vuelve a lo que se aplicó al proyecto por última vez (o a las medidas de la plantilla si nunca se aplicó).</small></section><div id="ct-form" class="ct-form" hidden></div>';
+ if(CTWE&&CTWE.isConnected&&ctHost()){CTWE.innerHTML=inner;}/* el árbol está en la ventana aparte: se rellena allí y conserva sus eventos */
+ else{e.innerHTML='<div id="ct-cw" data-modo="'+ctModo()+'">'+inner+'</div>';CTWE=$('ct-cw');ctEnlaza(CTWE);}
+ ctForm();ctAct();ctSyncArbol();ctBtnCer();}
+/* los eventos van en el propio elemento (no en document) para que sigan funcionando cuando está en la ventana aparte; stopPropagation evita que document los trate dos veces */
+function ctEnlaza(w){
+ w.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!w.contains(b))return;e.stopPropagation();if(OCUPADO)return;OCUPADO=true;try{await A[b.dataset.a](b);}catch(er){console.error(er);aviso(msgErr(er));}finally{OCUPADO=false;}});
+ w.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest(CTSEL);if(!el||!CTX)return;e.stopPropagation();ctLee(el);CTX.pregunta=false;ctProg();});
+ w.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest(CTSEL);if(!el||!CTX)return;e.stopPropagation();ctLee(el);CTX.pregunta=false;if(el.tagName==='INPUT')el.value=el.value.trim()===''?'':(el.dataset.ctGf!==undefined?fnum(CTX.gf):ctU(ctMed(el.value)));ctDibujo();});
+ w.addEventListener('toggle',e=>{if(e.target&&e.target.id==='ct-cajad'&&CTX)CTX.cc=!e.target.open;},true);}
+function ctSuelta(){if(CTWE&&ctHost()){try{CTWE.remove();}catch(e){}}CTWE=null;const p=$('ct-ph');if(p)p.remove();}
+function ctSyncArbol(){if(!CTX||!CTWE)return;const d=$('ct-dat');
+ if(d&&VW&&typeof VW.alojar==='function'){const fuera=VW.afuera();
+  if(fuera&&!ctHost()&&CTWE.isConnected&&d.contains(CTWE))VW.alojar(CTWE,d);
+  else if(!fuera&&!CTWE.isConnected){try{d.appendChild(document.adoptNode(CTWE));}catch(e){}}
+  const ph=$('ct-ph');
+  if(ctHost()&&!ph)d.insertAdjacentHTML('afterbegin','<div class="aviso" id="ct-ph">El contenido está en la ventana aparte. <button class="b s" type="button" data-a="ct-ven-traer">Cerrar la ventana</button></div>');
+  else if(!ctHost()&&ph)ph.remove();}
+ if(ctW()){CTWE.dataset.modo=ctModo();ctForm();ctBtnCer(false);}}
+window.matchMedia('(min-width:1280px)').addEventListener('change',()=>{if(CTX)ctSyncArbol();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CTX&&ctW()&&ctModo()==='pop'&&CTX.k){CTX.k='';CTX.esp='';ctSelPon();ctDibujo();}});
+document.addEventListener('click',e=>{if(!CTX||!ctW()||ctModo()!=='pop'||!CTX.k)return;if(e.target.closest&&e.target.closest('#ct-cw'))return;CTX.k='';ctSelPon();},true);
+
+/* ---------- v2.0 · tarjeta «Cortes» (formato B) ---------- */
+const ctEn=c=>c.tipo==='entrepano';
+const ctLados=c=>ctEn(c)?[['arriba','Arriba'],['abajo','Abajo']]:[['izquierda','Izquierda'],['derecha','Derecha']];
+const ctPorId=id=>CTX.cortes.find(c=>c.id===id);
+const ctDeEn=id=>CTX.cortes.find(c=>c.en===id);
+const ctEsp=()=>(CTR&&CTR.ok&&CTR.ejes&&CTR.ejes.espacios)?CTR.ejes.espacios.map(e=>e.id?e:Object.assign({},e,{id:'raiz'})):[];/* v2.16 · espacios de ejes: u, v, du, dv *//* el espacio unico de un mueble sin cortes no trae id: es la raiz */
+const ctHojas=()=>ctEsp().slice().sort((a,b)=>a.u-b.u||a.v-b.v);
+const ctMayor=()=>{let b=null;ctEsp().forEach(e=>{if(!b||e.du*e.dv>b.du*b.dv)b=e;});return b;};
+const ctTam=e=>verU(e.du)+' × '+verU(e.dv)+' '+unidad();
+const ctNumF=(att,v,lab)=>'<label class="f">'+lab+' ('+unidad()+')<input type="text" inputmode="decimal" '+att+' value="'+esc(ctU(v))+'"></label>';
+function ctSub(id){const out=[id];for(let i=0;i<out.length;i++)CTX.cortes.forEach(c=>{if(c.en.indexOf(out[i]+'.')===0&&out.indexOf(c.id)<0)out.push(c.id);});return out;}/* el corte y todo lo que cuelga de él */
+function ctAlcanza(){const v={},cola=['raiz'];while(cola.length){const c=ctDeEn(cola.shift());if(c&&!v[c.id]){v[c.id]=1;ctLados(c).forEach(l=>cola.push(c.id+'.'+l[0]));}}return v;}
+function ctDestino(){const s=CTX.esp?ctEsp().find(e=>e.id===CTX.esp):null;return s?{e:s,elegido:true}:{e:ctMayor(),elegido:false};}/* destino de «+»: el espacio elegido si sigue existiendo; si no, el mayor */
+function ctCentro(tipo,e){const t=plGrosor(),H=+CTX.m.alto;let v;if(tipo==='entrepano')v=(H-(e.v+e.dv))+(e.dv-t)/2;else v=(e.u-t)+(e.du-t)/2;return Math.round(v*10)/10;}/* medidas absolutas: altura desde el piso; posicion desde la cara interior del lateral izquierdo */
+/* v2.9 · rectángulo (v2.16: u, v, du, dv; v medido desde arriba, como espacios de `ejes`) del espacio «raiz» o «cM.lado»; mismas medidas absolutas que ctCentro */
+function ctEspDe(id,n){n=n||0;if(n>60)return null;if(id==='raiz'){try{const q=ctEjes(ES.calcular(Object.assign({},ctCalc(),{cortes:[]}))),e=q&&q.ok&&q.ejes&&q.ejes.espacios&&q.ejes.espacios[0];return e?{u:e.u,v:e.v,du:e.du,dv:e.dv}:null;}catch(x){return null;}}/* el espacio de un mueble sin cortes (el motor no da el interior como rectángulo) */
+ const m=/^(c\d+)\.(\w+)$/.exec(id);if(!m)return null;const c=ctPorId(m[1]);if(!c)return null;const S=ctEspDe(c.en,n+1),t=plGrosor(),H=+CTX.m.alto,p=+c.pos;if(!S||!isFinite(p))return null;
+ if(ctEn(c)){const yb=H-p,yt=H-p-t;return m[2]==='arriba'?{u:S.u,v:S.v,du:S.du,dv:yt-S.v}:{u:S.u,v:yb,du:S.du,dv:S.v+S.dv-yb};}
+ const xl=t+p;return m[2]==='izquierda'?{u:S.u,v:S.v,du:xl-S.u,dv:S.dv}:{u:xl+t,v:S.v,du:S.u+S.du-xl-t,dv:S.dv};}
+/* v2.9 · al mover un corte: de lo que cuelga de él se recentra SOLO lo que ya no cabe en su espacio (dejaría un lado sin tamaño); devuelve cuántos */
+function ctReubica(c){let n=0;const cola=[c.id],t=plGrosor(),H=+CTX.m.alto;
+ while(cola.length){const pid=cola.shift(),pc=ctPorId(pid);if(!pc)continue;ctLados(pc).forEach(l=>{const en=pid+'.'+l[0],S=ctEspDe(en);CTX.cortes.filter(d=>d.en===en).forEach(d=>{
+  if(S){const q=+d.pos;let cabe=isFinite(q);if(cabe)cabe=ctEn(d)?(H-q-t>S.v&&H-q<S.v+S.dv):(t+q>S.u&&t+q+t<S.u+S.du);
+   if(!cabe&&(ctEn(d)?S.dv>t:S.du>t)){d.pos=ctCentro(d.tipo,S);n++;}}
+  cola.push(d.id);});});}
+ return n;}
+function ctDestinosDe(id){const sub=ctSub(id);return ctHojas().filter(e=>!sub.some(x=>(e.id||'').indexOf(x+'.')===0));}/* espacios libres donde puede ir un corte: todos menos los de su propio subarbol */
+function ctCuerpoMover(c){const dest=ctDestinosDe(c.id),idx={},otros=ctSub(c.id).length-1;ctHojas().forEach((e,i)=>{idx[e.id]=i+1;});
+ let h='Mover «'+(ctEn(c)?'Entrepaño':'División')+' '+esc(c.id)+'»'+(otros?(otros===1?' con el corte que cuelga de él':' con los '+otros+' cortes que cuelgan de él'):'')+' a:';
+ if(!dest.length)h+='<p class="mu">No hay un espacio de destino disponible.</p>';
+ else h+='<div class="ct-lista">'+dest.map(e=>'<button class="b ct-ef" type="button" data-a="ct-movera" data-e="'+esc(e.id)+'"><span>Espacio '+idx[e.id]+'<br><small>'+esc(e.id)+'</small></span><span>'+ctTam(e)+'</span></button>').join('')+'</div>';
+ return h+'<div class="bar" style="margin:8px 0 0"><button class="b" type="button" data-a="ct-no">Cancelar</button></div>';}
+function ctFilaCorte(c){const ent=ctEn(c),nom=ent?'Entrepaño':'División',id=esc(c.id);
+ let h='<div class="ct-corte" data-corte="'+id+'"><div class="ct-fila"><div class="ct-fh"><b>'+nom+'<i class="ct-id">'+id+'</i></b></div>'+ctNumF('data-ct-c="'+id+'|pos"',c.pos,ent?'Altura desde el piso':'Posición desde el lateral izq.');
+ if(ent)h+=ctNumF('data-ct-c="'+id+'|retiro"',c.retiro,'Retiro del frente');
+ h+='</div><div class="bar ct-ac"><button class="b s" type="button" data-a="ct-mov" data-i="'+id+'"'+(ctDestinosDe(c.id).length?'':' disabled')+'>Mover a…</button><button class="b s x" type="button" data-a="ct-del" data-i="'+id+'">Borrar</button></div>';
+ if(CTX.mov===c.id)h+='<div class="aviso ct-pan" data-panel="'+id+'">'+ctCuerpoMover(c)+'</div>';
+ if(CTX.conf===c.id){const otros=ctSub(c.id).slice(1);
+  h+='<div class="aviso r ct-pan">'+esc(otros.length?'¿Borrar «'+nom+' '+c.id+'» y '+(otros.length===1?'el corte que cuelga de él':'los '+otros.length+' cortes que cuelgan de él')+' ('+otros.join(', ')+')?':'¿Borrar «'+nom+' '+c.id+'»?')+'<div class="bar" style="margin:8px 0 0"><button class="b x" type="button" data-a="ct-delsi" data-i="'+id+'">Sí, borrar</button><button class="b" type="button" data-a="ct-no">Cancelar</button></div></div>';}
+ return h+'</div>';}
+function ctFl(k,n,lb,o){o=o||{};const car=o.rama?(ctCer(k)?'▸':'▾'):'•';
+ return'<div class="ct-r'+(!o.g&&CTX.k===k?' sel':'')+(o.esp?' esp':'')+(o.g?' g':'')+'" role="treeitem" data-a="'+(o.g?'ct-plg':'ct-sel')+'" data-k="'+esc(k)+'" style="padding-left:'+(6+n*14)+'px"><span class="ct-car"'+(o.rama&&!o.g?' data-a="ct-plg" data-k="'+esc(k)+'"':'')+'>'+car+'</span><span class="ct-lb">'+esc(lb)+'</span>'+(o.ci===false?'':'<span class="ct-ci" data-ci="'+esc(k)+'"></span>')+'</div>';}
+function ctNodoT(id,nombre,n){const c=ctDeEn(id),gk='g:'+id;let h=ctFl(gk,n,nombre,{rama:1,g:1,ci:false});
+ if(ctCer(gk))return h;
+ if(!c)return h+ctFl(id,n+1,'Espacio libre',{esp:1});
+ h+=ctFl(c.id,n+1,(ctEn(c)?'Entrepaño ':'División ')+c.id,{rama:1});
+ if(!ctCer(c.id))ctLados(c).forEach(l=>{h+=ctNodoT(c.id+'.'+l[0],l[1],n+2);});
+ return h;}
+function ctArbolHtml(){let h=ctFl('caja',0,'La caja')+ctNodoT('raiz','Interior',0);const ok=ctAlcanza(),hu=CTX.cortes.filter(c=>!ok[c.id]);
+ if(hu.length){h+=ctFl('g:huerf',0,'Cortes sin espacio válido (el motor los avisa)',{rama:1,g:1,ci:false});if(!ctCer('g:huerf'))h+=hu.map(c=>ctFl(c.id,1,(ctEn(c)?'Entrepaño ':'División ')+c.id)).join('');}
+ return h;}
+/* v2.15 · puertas y cajones: filas, bloque de «La caja» y botones del espacio libre */
+const ctModosAc=[['embutida','Embutida'],['sobrepuesta','Sobrepuesta'],['semi','Semisobrepuesta']];
+function ctAccFila(a,enHueco){const u=unidad(),sl=(att,val,ops)=>'<select '+att+'>'+ops.map(o=>'<option value="'+o[0]+'"'+(String(val)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ return'<div class="ct-acf"><b>'+(a.tipo==='cajon'?'Cajón ':'Puerta ')+esc(a.id)+(enHueco?'':' · '+(a.en==='raiz'?'interior':esc(a.en)))+'</b><label class="f">Modo '+sl('data-ct-ac="'+esc(a.id)+'|modo"',a.modo,ctModosAc)+'</label>'+(a.tipo==='puerta'?'<label class="f">Hojas '+sl('data-ct-ac="'+esc(a.id)+'|hojas"',String(a.hojas===2?2:1),[['1','Una'],['2','Dos']])+'</label>':'<label class="f">Largo de corredera ('+u+')<input type="text" inputmode="decimal" placeholder="automático" data-ct-ac="'+esc(a.id)+'|lc" value="'+esc(ctU(a.largoCorredera))+'"></label>')+'<button class="b s" type="button" data-a="ct-acc-del" data-i="'+esc(a.id)+'">Quitar</button></div>';}
+function ctAccHuecoHtml(e){const a=(CTX.acc||[]).find(x=>x.en===e.id);return a?ctAccFila(a,true):'<div class="bar"><button class="b g" type="button" data-a="ct-acc-add" data-t="puerta">+ Puerta</button><button class="b g" type="button" data-a="ct-acc-add" data-t="cajon">+ Cajón</button></div><small class="ct-nt">Un espacio lleva una puerta o un cajón. Para varios cajones, parte el espacio con entrepaños.</small>';}
+function ctAccCajaHtml(){const u=unidad(),ac=CTX.acc||[],pr=CTX.par||{};
+ return'<details class="ct-acd"'+(ac.length?' open':'')+'><summary>Puertas y cajones ('+ac.length+')</summary>'+(ac.length?ac.map(a=>ctAccFila(a,false)).join(''):'<p class="mu">Elige un espacio libre y usa «+ Puerta» o «+ Cajón».</p>')+'<h4 class="ct-ph">Valores de partida (ESTIMADO)</h4>'+DA.parametrosIniciales().map(p=>'<label class="f">'+esc(p.etiqueta)+' ('+u+')<input type="text" inputmode="decimal" data-ct-p="'+p.id+'" placeholder="'+esc(ctU(p.valor))+'" value="'+esc(ctU(pr[p.id]))+'" title="'+esc(p.nota)+'"></label>').join('')+'<div class="bar"><button class="b s" type="button" data-a="ct-par-reset">Volver a los valores de partida</button></div><small class="ct-nt">Vacío = el valor de partida (el que se ve en gris). Todos son estimados: ninguno viene de una medida del taller.</small></details>';}
+function ctForm(){const f=ctQ('#ct-form');if(!f||!CTX)return;
+ if(CTX.k===undefined)CTX.k=ctModo()==='col'?'caja':'';
+ let k=CTX.k;const e=ctEsp().find(x=>x.id===k),c=ctPorId(k),m=ctModo();
+ if(k&&k!=='caja'&&!c&&!e)k=CTX.k='caja';/* lo elegido ya no existe */
+ if(m==='col'&&!k)k='caja';
+ let h='';
+ if(k==='caja')h=ctCajaHtml();
+ else if(c)h=ctFilaCorte(c)+(ctEn(c)?'<small class="ct-nt">La altura se mide desde el piso hasta la cara de abajo del entrepaño (estimado, por confirmar con el almacén).</small>':'');
+ else if(e)h='<h3 class="ct-ft">Espacio libre</h3><p class="mu">Medida del espacio: <b data-cf="'+esc(e.id)+'"></b></p><div class="bar"><button class="b g" type="button" data-a="ct-add" data-t="entrepano">+ Entrepaño</button><button class="b g" type="button" data-a="ct-add" data-t="division">+ División</button></div>'+(ctAcOk()?ctAccHuecoHtml(e):'');
+ f.innerHTML=(m==='pop'&&h?'<button class="b s ct-x" type="button" data-a="ct-xf" aria-label="Cerrar">×</button>':'')+h;
+ f.hidden=!h;ctUbica();ctAct();ctFocoPon();}
+function ctUbica(){const w=ctW();if(!w||!CTX)return;const m=ctModo();w.dataset.modo=m;const f=w.querySelector('#ct-form'),cont=w.querySelector('#ct-cont');if(!f||!cont)return;
+ if(m==='inline'&&CTX.k){const r=[...w.querySelectorAll('#ct-arbol .ct-r[data-k]')].find(x=>x.dataset.k===CTX.k&&!x.classList.contains('g'));if(r){r.after(f);return;}}
+ if(f.previousElementSibling!==cont)cont.after(f);}
+function ctSelPon(){ctQA('#ct-arbol .ct-r[data-k]').forEach(r=>{if(!r.classList.contains('g'))r.classList.toggle('sel',r.dataset.k===CTX.k);});ctForm();}
+function ctArbol(){const w=ctW(),e=ctQ('#ct-arbol');if(!w||!e||!CTX)return;const f=w.querySelector('#ct-form');if(f&&e.contains(f))w.appendChild(f);e.innerHTML=ctArbolHtml();ctForm();ctAct();ctBtnCer();}
+
+function ctMarcaEsp(){if(!CTX)return;document.querySelectorAll('[data-a="ct-esp"]').forEach(el=>el.classList.toggle('on',el.dataset.e===CTX.esp));}
+function ctListaEsp(){const hs=ctHojas(),may=ctMayor();return hs.length?'<div class="ct-esps">'+hs.map((e,i)=>'<button class="b ct-ef'+(CTX.esp===e.id?' on':'')+'" type="button" data-a="ct-esp" data-e="'+esc(e.id)+'"><span>Espacio '+(i+1)+(may&&e.id===may.id?' · el mayor':'')+'<br><small>'+esc(e.id)+'</small></span><span>'+ctTam(e)+'</span></button>').join('')+'</div>':'<p class="mu">Sin espacios (revisa las medidas).</p>';}
+/* medidas de las filas «Espacio libre», botones «Mover a…», destino de «+» y marca de seleccion, sin rehacer el arbol (no se pierde el foco al escribir) */
+function ctAct(){if(!CTX||!ctW())return;const hs={};ctEsp().forEach(e=>{hs[e.id]=e;});
+ ctQA('[data-ci]').forEach(el=>{const k=el.dataset.ci;let t='';if(k==='caja')t=ctCaja();else if(hs[k])t=verU(hs[k].du)+'×'+verU(hs[k].dv);else{const c=ctPorId(k);if(c)t=ctU(c.pos);}el.textContent=t;});
+ ctQA('[data-cf]').forEach(el=>{const e=hs[el.dataset.cf];el.textContent=e?ctTam(e):'sin medida';});
+ ctQA('#ct-form [data-a="ct-mov"]').forEach(b=>{b.disabled=ctDestinosDe(b.dataset.i).length===0;});
+ if(CTX.mov){const c=ctPorId(CTX.mov),p=ctQA('#ct-form [data-panel]').find(x=>x.dataset.panel===CTX.mov);if(c&&p)p.innerHTML=ctCuerpoMover(c);}
+ ctMarcaEsp();}/* medidas del árbol, botones «Mover a…» y marca de selección, sin rehacer el formulario (no se pierde el foco al escribir) */
+function ctVerFila(id){const r=ctQA('#ct-arbol .ct-r[data-k]').find(x=>x.dataset.k===id);if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'});}
+
+function ctSvgs(r,W,H,D,hl){const mx=Math.max(W,H,D),k=mx/550,fs=Math.round(26*k*10)/10,R=v=>Math.round(v*100)/100;
+ const vb=[-90*k,-60*k,mx+180*k,H+130*k].map(R).join(' ');
+ const nr=(a,b)=>Math.abs(a-b)<0.05,ca=(r.ejes&&r.ejes.cajas)||[];/* v2.9 · ids de las cajas del motor que coinciden con cada rectángulo (v2.16, ejes: frontal x/ancho; lateral y/profundidad; v medido desde arriba = H − z − h) */
+ const idsF=q=>ca.filter(b=>b.rol===q.rol&&nr(b.x,q.u)&&nr(b.w,q.du)&&nr(H-b.z-b.h,q.v)&&nr(b.h,q.dv)).map(b=>b.id).join(' '),idsL=q=>ca.filter(b=>b.rol===q.rol&&nr(b.y,q.ou!=null?q.ou:q.u)&&nr(b.d,q.du)&&nr(H-b.z-b.h,q.v)&&nr(b.h,q.dv)).map(b=>b.id).join(' ');
+ const rect=(q,c,ids)=>'<rect class="'+c+'"'+(ids?' data-ids="'+esc(ids)+'" data-a="ct-pick"':'')+' x="'+q.u+'" y="'+q.v+'" width="'+q.du+'" height="'+q.dv+'"/>';
+ const MH=64*k,RK=r=>r==='entrepano'?3:r==='division'?2:1,hits=(Q,fi)=>Q.filter(q=>q.rol!=='fondo'&&q.rol!=='puerta'&&q.rol!=='frente'&&!q.atras&&Math.min(q.du,q.dv)<MH).map(q=>({q:q,i:fi(q)})).filter(o=>o.i).sort((a,b)=>RK(a.q.rol)-RK(b.q.rol)).map(o=>{const w=Math.max(o.q.du,MH),h=Math.max(o.q.dv,MH);return'<rect class="ct-hit" data-a="ct-pick" data-hid="'+esc(o.i)+'" x="'+R(o.q.u+o.q.du/2-w/2)+'" y="'+R(o.q.v+o.q.dv/2-h/2)+'" width="'+R(w)+'" height="'+R(h)+'"/>';}).join('');/* v2.10 · área de toque ancha para piezas finas (el último dibujado gana: entrepaño > división > lateral/base/tapa) */
+ const cl=q=>q.rol==='puerta'||q.rol==='frente'?'ct-ac':(q.rol==='fondo'?'ct-fo':(q.atras?'ct-lat':'ct-pn'));/* v2.15 · puertas y frentes: solo contorno */
  const tx=(x,y,s,a,ex)=>'<text x="'+R(x)+'" y="'+R(y)+'" font-size="'+fs+'" text-anchor="'+(a||'middle')+'"'+(ex||'')+'>'+esc(s)+'</text>';
- const hd=(w,s)=>'<path d="M0 '+R(-26*k)+'V'+R(-10*k)+'M'+w+' '+R(-26*k)+'V'+R(-10*k)+'M0 '+R(-18*k)+'H'+w+'"/>'+tx(w/2,-30*k,s);
+ const hd=(w,s)=>'<path d="M0 '+R(-26*k)+'V'+R(-10*k)+'M'+w+' '+R(-26*k)+'V'+R(-10*k)+'M0 '+R(-18*k)+'H'+w+'"/>'+tx(w/2,-34*k,s);
  const vd=s=>'<path d="M'+R(-34*k)+' 0H'+R(-18*k)+'M'+R(-34*k)+' '+H+'H'+R(-18*k)+'M'+R(-26*k)+' 0V'+H+'"/><text transform="translate('+R(-38*k)+' '+R(H/2)+') rotate(-90)" font-size="'+fs+'" text-anchor="middle">'+esc(s)+'</text>';
- const uno=(arr)=>{const v={};return arr.filter(q=>q.rol==='entrepano'&&!v[q.n]&&(v[q.n]=1));};
- const F=r.geometria.frontal,L=r.geometria.lateral,eF=uno(F),eL=uno(L),W2=W;
- const ar=r.avisos.filter(a=>a.marca).map(a=>{const m=a.marca,p=6*k;return'<rect class="ct-ar" x="'+R(m.x-p)+'" y="'+R(m.y-p)+'" width="'+R(m.w+2*p)+'" height="'+R(m.h+2*p)+'" rx="'+R(14*k)+'"/>';}).join('');
- const f='<svg class="ct-sv" viewBox="'+vb+'" role="img" aria-label="Corte frontal">'+F.map(q=>rect(q,cl(q))).join('')+ar+
-  '<g class="ct-dm">'+hd(W2,verU(W2))+vd(verU(H))+eF.map(q=>'<path d="M'+W2+' '+R(q.y+q.h/2)+'h'+R(8*k)+'"/>'+tx(W2+12*k,q.y+q.h/2+fs/3,verU(H-q.y-q.h),'start')).join('')+
-  r.espacios.filter(s=>s.h>fs*1.5&&s.w>fs*2.4).map(s=>tx(s.x+s.w/2,s.y+s.h/2+fs/3,verU(s.altoLibre),'middle',' class="ct-es"')).join('')+
+ const grp=(arr,f)=>{const m={},o=[];arr.filter(q=>q.rol==='entrepano').forEach(q=>{const k=Math.round(q.v*10);if(!m[k]){m[k]={q:q,ws:[]};o.push(m[k]);}const w=f(q);if(m[k].ws.indexOf(w)<0)m[k].ws.push(w);});return o;};/* v2.0 · un grupo por altura: etiquetas unificadas */
+ const F=r.ejes.geometria.frontal,L=CTESP?r.ejes.geometria.lateral.map(q=>Object.assign({},q,{ou:q.u,u:R(D-q.u-q.du)})):r.ejes.geometria.lateral,/* v2.11 · espejo: u → D − u − du; ou = u original (para los ids) */eF=grp(F,q=>q.du).map(g=>g.q),eL=grp(L,q=>q.du),W2=W,hlr=hl?'<rect class="ct-hl" x="'+hl.u+'" y="'+hl.v+'" width="'+hl.du+'" height="'+hl.dv+'"/>':'';
+ const ar=r.avisos.filter(a=>a.marcaUV).map(a=>{const m=a.marcaUV,p=6*k;return'<rect class="ct-ar" x="'+R(m.u-p)+'" y="'+R(m.v-p)+'" width="'+R(m.du+2*p)+'" height="'+R(m.dv+2*p)+'" rx="'+R(14*k)+'"/>';}).join('');
+ const f='<svg class="ct-sv" viewBox="'+vb+'" role="img" aria-label="Corte frontal">'+F.map(q=>rect(q,cl(q),idsF(q))).join('')+hits(F,idsF)+hlr+ar+
+  '<g class="ct-dm">'+hd(W2,verU(W2))+vd(verU(H))+eF.map(q=>'<path d="M'+W2+' '+R(q.v+q.dv/2)+'h'+R(8*k)+'"/>'+tx(W2+12*k,q.v+q.dv/2+fs/3,verU(H-q.v-q.dv),'start')).join('')+
+  r.ejes.espacios.filter(s=>s.dv>fs*1.5&&s.du>fs*2.4).map(s=>tx(s.u+s.du/2,s.v+s.dv/2+fs/3,verU(s.altoLibre),'middle',' class="ct-es"')).join('')+
   (r.columnas.length>1?r.columnas.filter(c=>c.w>0).map(c=>tx(c.x+c.w/2,H+26*k,verU(c.w))).join(''):'')+'</g></svg>';
- const l='<svg class="ct-sv" viewBox="'+vb+'" role="img" aria-label="Corte lateral">'+L.map(q=>rect(q,cl(q))).join('')+
-  '<g class="ct-dm">'+hd(D,verU(D))+vd(verU(H))+(eL.length<=4?eL.map(q=>tx(q.x+q.w/2,q.y+q.h+fs*1.15,verU(q.w))).join(''):'')+tx(0,H+46*k,'frente','start')+tx(D,H+46*k,'atrás','end')+'</g></svg>';
+ const l='<svg class="ct-sv" viewBox="'+vb+'" role="img" aria-label="Corte lateral">'+L.map(q=>rect(q,cl(q),idsL(q))).join('')+hits(L,idsL)+
+  '<g class="ct-dm">'+hd(D,verU(D))+vd(verU(H))+(eL.length<=4?eL.map(g=>tx(g.q.u+g.q.du/2,g.q.v+g.q.dv+fs*1.15,g.ws.map(verU).join(' / '))).join(''):'')+(CTESP?tx(D,H+46*k,'frente','end',' class="ct-cf"')+tx(0,H+46*k,'atrás','start',' class="ct-ca"'):tx(0,H+46*k,'frente','start',' class="ct-cf"')+tx(D,H+46*k,'atrás','end',' class="ct-ca"'))+'</g></svg>';
  return{f,l};}
-function ctDibujo(){clearTimeout(CTM);const dib=$('ct-cor'),pz=$('ct-pzs');if(!CTX||!ES||!dib||!pz)return;const d=ctCalc(),fl=JSON.stringify(d);if(fl===CTX.fl&&dib.firstChild){renderCtAcc();return;}CTX.fl=fl;ctGuardaBorr();
- const r=CTR=ES.calcular(d),u=unidad();
+const ctEspBtn=()=>'<button type="button" class="ct-mir" data-a="ct-espejo" aria-pressed="'+(CTESP?'true':'false')+'" title="Espejo: voltea el corte lateral" aria-label="Espejo: voltea el corte lateral"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 3"/><path d="M9 7 3.5 17H9z"/><path d="M15 7l5.5 10H15z"/></svg></button>';/* v2.12 · cuadrado, solo icono */
+function ctDibujo(){clearTimeout(CTM);const dib=$('ct-cor'),pz=$('ct-pzs');if(!CTX||!ES||!dib||!pz)return;ctHist();const d=ctCalc(),fl=JSON.stringify([d,CTX.esp,CTX.acc,CTX.par]);if(fl===CTX.fl&&dib.firstChild){renderCtAcc();return;}CTX.fl=fl;ctGuardaBorr();
+ const r=CTR=ctCalcTodo(d),u=unidad();if(CTX.esp&&!ctEsp().some(e=>e.id===CTX.esp)){CTX.esp='';CTX.fl=JSON.stringify([d,'',CTX.acc,CTX.par]);}/* v2.0 · el espacio elegido ya no existe */
  const avs=r.avisos.length?r.avisos.map(a=>'<div class="aviso'+(a.nivel==='error'?' r':'')+'" style="margin-top:8px">'+esc(a.texto)+'</div>').join(''):'<div class="aviso ct-ok" style="margin-top:8px">Todo es coherente: no hay cruces ni huecos sin altura.</div>';
- const pd=$('ct-pzd');if(!r.ok){dib.innerHTML=avs;pz.innerHTML='';if(pd)pd.hidden=true;ctMini();renderCtAcc();ctVis();ctVen();return;}
+ const pd=$('ct-pzd');if(!r.ok){dib.innerHTML=avs;pz.innerHTML='';if(pd)pd.hidden=true;ctMini();renderCtAcc();ctVis();ctVen();ctAct();return;}
  if(pd)pd.hidden=false;
- const s=ctSvgs(r,CTX.m.ancho,CTX.m.alto,CTX.m.fondo);
+ const s=ctSvgs(r,CTX.m.ancho,CTX.m.alto,CTX.m.fondo,ctEsp().find(e=>e.id===CTX.esp)||null);
  const cn=q=>['l1','l2','a1','a2'].filter(c=>q.canto&&q.canto[c]).map(c=>c.toUpperCase()).join(' ')||'ninguno';
- dib.innerHTML='<div class="ct-par"><div><h3>Corte frontal</h3>'+s.f+'</div><div><h3>Corte lateral</h3>'+s.l+'</div></div><small>Las cifras dentro del mueble son el alto libre de cada hueco ('+u+').</small>'+
-  '<h3>Avisos</h3>'+avs;
+ dib.innerHTML='<div class="ct-cortes"><div class="ct-par"><div><h3>Corte frontal</h3>'+s.f+'</div><div><h3 class="ct-h3m">Corte lateral '+ctEspBtn()+'</h3>'+s.l+'</div></div><small>Las cifras dentro del mueble son el alto libre de cada hueco ('+u+').</small></div>'+
+  '<h3>Avisos</h3>'+avs+'<div class="ct-espw"><h3>Espacios libres</h3>'+ctListaEsp()+'</div>';/* v2.7 · los dos bloques se ocultan con la ventana abierta */
  const pt=$('ct-pzt');if(pt)pt.textContent='Piezas que salen ('+u+')';
  pz.innerHTML='<div class="scroll"><table><thead><tr><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th><th>Canto</th></tr></thead><tbody>'+
   r.piezas.map((q,i)=>'<tr data-a="ct-pz" data-pz="'+i+'"><td>'+(V?'<i class="ct-dot" style="background:'+V.color(i)+'"></i>':'')+esc(q.nombre)+'</td><td class="n">'+q.cantidad+'</td><td class="n">'+verU(q.largo)+' × '+verU(q.ancho)+'</td><td>'+cn(q)+'</td></tr>').join('')+'</tbody></table></div>';
- CTMF=s.f;ctMini();renderCtAcc();ctMarca();ctColor();ctVis();ctVen();}
+ CTMF=s.f;ctMini();renderCtAcc();ctMarca();ctColor();ctVis();ctVen();ctAct();}
 /* v1.7 · vistas del constructor: el visor lee CTR.cajas (motor v0.3); la selección vive en CTX.sel (ids de cajas) */
-function ctVista(){if(!CTX)return;const c=$('ct-card');if(!c)return;const v=CTX.pest==='vistas',d=CTX.dat!==false;c.dataset.m=d?'datos':CTX.pest;/* v1.8 · pestaña visible (en telefono Datos | Cortes | Vistas; en escritorio Cortes | Vistas) */
- const co=$('ct-cor'),vi=$('ct-vis');if(co)co.hidden=v;if(vi)vi.hidden=!v;
+function ctVista(){if(!CTX)return;const c=$('ct-card');if(!c)return;const v=CTX.pest==='vistas',d=CTX.dat!==false,mv=ctMV();c.dataset.m=d?'datos':CTX.pest;c.dataset.w=mv?'1':'0';/* v1.8 · pestaña visible (en telefono Datos | Cortes | Vistas; en escritorio Cortes | Vistas) */
+ const vd=v&&!(d&&ctTel()),co=$('ct-cor'),vi=$('ct-vis');if(co)co.hidden=mv?false:vd;if(vi){vi.hidden=mv?false:!vd;vi.classList.toggle('ct-voff',mv);}/* v2.5 · teléfono: Contenido muestra el árbol y, debajo, el dibujo y los avisos *//* v2.4 · con el visor solo en la ventana: el dibujo siempre se ve y el visor queda montado fuera de pantalla */
  c.querySelectorAll('.ct-tabs [data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===CTX.pest));
  c.querySelectorAll('.ct-t3 [data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===(d?'datos':CTX.pest)));
- ctPzAbre(!v);ctMini();ctVis();ctVen();sesGuarda();}
-function ctVis(){if(!VW||!CTX)return;const fuera=VW.afuera();if(CTX.pest!=='vistas'&&!fuera)return;const h=$('ct-vis');if(!h)return;/* v1.7.3 · con la ventana aparte abierta el visor se actualiza también desde Cortes */
+ ctPzAbre(mv||!v);ctMini();ctVis();ctVen();ctUbica();sesGuarda();}
+function ctVis(){if(!VW||!CTX)return;const fuera=VW.afuera();if(!ctMV()&&CTX.pest!=='vistas'&&!fuera)return;const h=$('ct-vis');/* v2.4 · con raton en escritorio el visor se monta siempre (fuera de pantalla) para poder abrir la ventana */if(!h)return;/* v1.7.3 · con la ventana aparte abierta el visor se actualiza también desde Cortes */
  if(!CTR||!CTR.ok||!CTR.cajas||!CTR.cajas.length){if(fuera){VW.datos([],'');return;}VW.limpiar();h.innerHTML='<p class="mu">'+(CTR&&CTR.ok?'Esta versión del motor no entrega la lista de piezas para las vistas (se necesita despiece-espacios.js v0.3).':'Corrige los avisos de «Cortes» para ver el mueble.')+'</p>';return;}
  CTMP={};(CTR.cruce||[]).forEach(l=>l.cajas.forEach(id=>{CTMP[id]=l.pieza;}));
  if(!VW.montado(h)){const op={fmt:verU,unid:unidad,sel:CTX.sel||[],alSeleccionar:ctSelecciona,alColor:ctColor};if(V)op.color=id=>CTMP[id]!=null?V.color(CTMP[id]):null;VW.montar(h,op);}
  const ne=(CTR.avisos||[]).filter(a=>a.nivel==='error').length;
- VW.datos(CTR.cajas,ne?(ne===1?'Hay 1 aviso de error':'Hay '+ne+' avisos de error')+': el dibujo puede no incluir lo que el motor no pudo calcular. Revísalos en «Cortes».':'');}
-/* v1.7.3 · ventana aparte: botón (solo con ratón) y aviso "Vistas en otra ventana · Traer aquí" */
-function ctVen(){const e=$('ct-ven');if(!e)return;const fuera=!!(VW&&VW.afuera()),ok=!!(VW&&VW.ventanaOk()&&CTX&&CTR&&CTR.ok&&CTR.cajas&&CTR.cajas.length);
- e.hidden=!(fuera||(ok&&CTX.pest==='vistas'));
- e.innerHTML=fuera?'<span class="sp">Vistas en otra ventana</span><button class="b" type="button" data-a="ct-ven-traer">Traer aquí</button>':'<button class="b" type="button" data-a="ct-ven-sacar">Abrir en otra ventana</button>';}
+ VW.datos((VW.EJES==='xyz'&&CTR.ejes)?CTR.ejes.cajas:CTR.cajas,ne?(ne===1?'Hay 1 aviso de error':'Hay '+ne+' avisos de error')+': el dibujo puede no incluir lo que el motor no pudo calcular. Revísalos en «Cortes».':'');}
+/* v2.1 · ventana aparte: cuadrado con icono SVG en la barra fija (solo con ratón); activo en dorado con el visor afuera. Antes: texto dentro de la fila de pestañas y solo en Vistas. */
+const CT_SVG_VEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+let CTVF=false;/* v2.1 · el visor estaba afuera en la llamada anterior */
+const CT_MQD=window.matchMedia('(min-width:1000px) and (not ((orientation:landscape) and (max-height:520px) and (pointer:coarse)))');/* v2.4 · escritorio: igual que el CSS (un navegador que no entienda «not» queda con la v2.1) */
+const ctDesk=()=>CT_MQD.matches;
+const ctMV=()=>!!(ctDesk()&&VW&&(VW.ventanaOk()||VW.afuera()));/* v2.4 · escritorio con raton (o con el visor ya afuera): el visor va solo en la ventana aparte */
+(CT_MQD.addEventListener?CT_MQD.addEventListener('change',()=>{if(CTX&&$('ct-card'))ctVista();}):CT_MQD.addListener&&CT_MQD.addListener(()=>{if(CTX&&$('ct-card'))ctVista();}));/* al cruzar los 1000 px con el constructor abierto se acomoda solo */
+function ctVen(){const e=$('ct-ven');if(!e)return;const fuera=!!(VW&&VW.afuera()),ok=!!(VW&&VW.ventanaOk()&&CTX&&CTR&&CTR.ok&&CTR.cajas&&CTR.cajas.length),c=$('ct-card'),mv=ctMV();
+ if(c){c.dataset.f=fuera?'1':'0';c.dataset.w=mv?'1':'0';}
+ e.hidden=!(VW&&(fuera||VW.ventanaOk()));
+ e.innerHTML=fuera?'<span class="ct-vf">'+(mv?'Visor en otra ventana':'Vistas en otra ventana')+'</span><button class="b ct-ic on" type="button" data-a="ct-ven-traer" aria-pressed="true" title="'+(mv?'Cerrar la ventana del visor':'Traer las vistas de vuelta aquí')+'" aria-label="'+(mv?'Cerrar la ventana del visor':'Traer las vistas de vuelta aquí')+'">'+CT_SVG_VEN+'</button>'
+  :(mv?'<span class="ct-vf">Visor</span>':'')+'<button class="b ct-ic" type="button" data-a="ct-ven-sacar" aria-pressed="false"'+(ok?'':' disabled')+' title="'+(ok?'Abrir las vistas en otra ventana':'Corrige los avisos para abrir las vistas en otra ventana')+'" aria-label="Abrir las vistas en otra ventana">'+CT_SVG_VEN+'</button>';
+ if(CTVF&&!fuera&&CTX&&CTX.pvf){CTX.pest=CTX.pvf;CTX.pvf=null;CTVF=fuera;ctVista();return;}/* v2.1 · al traer el visor de vuelta regresa a la pestaña donde estaba (ctVista vuelve a llamar a ctVen, ya sin cambio) */
+ CTVF=fuera;ctSyncArbol();}
 let CTMF='';/* v1.7.2 · corte frontal del mini fijo (pestaña Cortes) */
 function ctMini(){const m=$('ct-mini');if(!m)return;/* mini fijo del teléfono: en Vistas, isométrica pequeña en vivo; en Cortes, el corte frontal */
- const v=!!(VW&&CTX&&CTX.pest==='vistas'&&CTR&&CTR.ok&&CTR.cajas&&CTR.cajas.length);
+ const v=!!(VW&&!ctMV()&&CTX&&CTX.pest==='vistas'&&CTR&&CTR.ok&&CTR.cajas&&CTR.cajas.length);
  if(v){if(m.dataset.m!=='v'){m.dataset.m='v';m.innerHTML='<button type="button" class="vv ct-miv" id="ct-miv" data-a="ct-mini-ir" title="Ver la isométrica completa" aria-label="Ver la isométrica completa"></button>';}VW.mini($('ct-miv'));}
  else{if(VW)VW.mini(null);m.dataset.m='f';m.innerHTML=CTR&&CTR.ok?CTMF:'';}}
 const ctPzAbre=on=>{const d=$('ct-pzd');if(d)d.open=!!on;};
 let CTMP={};/* v1.7.1 · caja → índice de pieza (campo cruce), para el color por pieza */
-function ctColor(){const e=$('ct-pzs');if(e)e.classList.toggle('ct-col',!!(VW&&VW.colorPieza()));}
+function ctColor(){const e=$('ct-pzs');if(e)e.classList.toggle('ct-col',!!(VW&&VW.colorPieza()));ctCortesPinta();}
+/* v2.9 · color por pieza y pieza seleccionada en los cortes de la página (rect con data-ids; no se redibuja nada) */
+function ctCortesPinta(){const w=$('ct-cor');if(!w||!CTX)return;const s=CTX.sel||[],col=!!(V&&VW&&VW.colorPieza());
+ w.querySelectorAll('svg.ct-sv').forEach(sv=>{sv.classList.toggle('ct-hs',s.length>0);const ref=sv.querySelector('.ct-hl,.ct-ar,.ct-dm');
+  sv.querySelectorAll('rect[data-ids]').forEach(e=>{const ids=e.getAttribute('data-ids').split(' '),on=ids.filter(i=>s.indexOf(i)>=0),c=ctColSel(on.length?on[0]:ids[0]);
+   e.classList.toggle('ct-sel',on.length>0);
+   if(col&&e.classList.contains('ct-pn'))e.style.fill=c;else e.style.removeProperty('fill');
+   if(on.length){e.style.setProperty('--sc',c);if(!e.classList.contains('ct-fo')){const h0=sv.querySelector('rect.ct-hit')||ref;if(h0)sv.insertBefore(e,h0);}/* v2.12 · el fondo no se sube y el resto queda debajo de las zonas de toque */}else e.style.removeProperty('--sc');});});}
+/* v2.6 · pieza seleccionada ↔ campo: el campo y la fila quedan marcados con el color de la pieza mientras siga seleccionada; el árbol se pliega solo salvo que esté contraído (entonces parpadea «Contraer todo») */
+const ctColPz=i=>(V&&i!=null&&i>=0)?V.color(i):'var(--gold)';
+function ctColSel(id){const l=((CTR&&CTR.cruce)||[]).find(x=>x.cajas.indexOf(id)>=0);return l?ctColPz(l.pieza):'var(--gold)';}
+function ctRamas(){const r=['g:raiz','g:huerf'];CTX.cortes.forEach(c=>{r.push(c.id);ctLados(c).forEach(l=>r.push('g:'+c.id+'.'+l[0]));});return r;}
+function ctCierraTodo(){const cer={};ctRamas().forEach(r=>{cer[r]=true;});CTX.cer=cer;}
+function ctPlegar(k){/* deja abiertas solo las ramas que llevan al elemento k (los ancestros) y cierra el resto, incluido lo que cuelga de k */
+ if(!CTX)return;const ab={};let cur=ctPorId(k),n=0;
+ if(cur&&!ctAlcanza()[cur.id])ab['g:huerf']=1;
+ while(cur&&n++<200){ab['g:'+cur.en]=1;if(cur.en==='raiz')break;const p=ctPorId(cur.en.split('.')[0]);if(!p)break;ab[p.id]=1;cur=p;}
+ const cer={};ctRamas().forEach(r=>{if(!ab[r])cer[r]=true;});CTX.cer=cer;}
+function ctObjetivo(id){let k=null,q=null;/* elemento que define la pieza: «La caja» (alto, tapa, base, fondo) o el corte cN */
+ if(id==='lat-izq'||id==='lat-der'){k='caja';q='[data-ct="alto"]';}else if(id==='tapa'||id==='base'||id==='fondo'){k='caja';q='[data-ct-s="'+id+'"]';}else if(/^c\d+$/.test(id))k=id;
+ return{k,q};}
+function ctFocoPon(ir){if(!CTX||!ctW())return;
+ ctQA('.ct-foco,.ct-selp').forEach(x=>{x.classList.remove('ct-foco','ct-selp');x.style.removeProperty('--selc');});
+ const s=CTX.sel||[];if(!s.length)return;const o=ctObjetivo(s[0]);if(!o.k)return;const col=ctColSel(s[0]);
+ const r=ctQA('#ct-arbol .ct-r[data-k]').find(x=>x.dataset.k===o.k&&!x.classList.contains('g'));
+ if(r){r.classList.add('ct-selp');r.style.setProperty('--selc',col);}
+ let f=o.q?ctQ(o.q):ctQ('.ct-corte[data-corte="'+o.k+'"]');f=f?(f.closest('.ct-fila')||f.closest('label')||f):r;
+ if(!f)return;f.classList.add('ct-foco');f.style.setProperty('--selc',col);
+ if(ir)f.scrollIntoView({block:'center',behavior:'smooth'});}
+function ctBtnCer(reinicia){const b=ctQ('#ct-bcer');if(!b||!CTX)return;const n=(CTX.sel||[]).length;
+ b.textContent=CTX.contraido?(n?'Mostrar la pieza':'Abrir todo'):'Contraer todo';
+ b.title=CTX.contraido?(n?'Abre solo la rama de la pieza seleccionada':'Abre todas las ramas'):'Cierra todas las ramas del árbol';
+ if(reinicia)b.classList.remove('ct-parp');if(reinicia)void b.offsetWidth;b.classList.toggle('ct-parp',!!(CTX.contraido&&CTX.pend&&n));
+ const u=ctQ('#ct-bund');if(u)u.disabled=!(CTX.hist&&CTX.hist.pila.length);const rh=ctQ('#ct-brehac');if(rh)rh.disabled=!(CTX.hist&&CTX.hist.rehac&&CTX.hist.rehac.length);ctChipW();}
+/* v2.7 · Deshacer: el estado es el mismo texto que ya usa el borrador (ctSnap: medidas, tapa, base, fondo, cortes y grosor del fondo). Pila de 40; los cambios seguidos en menos de 1,2 s // ESTIMADO cuentan como uno */
+function ctHist(){if(!CTX)return;const s=ctSnap();if(!CTX.hist){CTX.hist={pila:[],ult:s,t:0,rehac:[]};return;}const h=CTX.hist;if(s===h.ult)return;
+ const ya=Date.now();if(ya-h.t>1200){h.pila.push(h.ult);if(h.pila.length>40)h.pila.shift();}h.ult=s;h.t=ya;h.rehac=[];ctBtnCer(false);}/* v2.9 · un cambio nuevo vacía Rehacer */
+function ctDeshacer(){if(!CTX||!CTX.hist||!CTX.hist.pila.length)return;const h=CTX.hist,s=h.pila.pop();let d;try{d=JSON.parse(s);}catch(e){return;}if(!d||!d.m||!Array.isArray(d.cortes))return;
+ (h.rehac=h.rehac||[]).push(h.ult);if(h.rehac.length>40)h.rehac.shift();/* v2.9 · lo deshecho queda para Rehacer */
+ clearTimeout(CTM);CTX.m=d.m;CTX.tapa=d.tapa;CTX.base=d.base;CTX.fondo=d.fondo;CTX.cortes=d.cortes;CTX.gf=(d.gf===undefined||d.gf===null)?'':d.gf;CTX.tb=(d.tb>0)?+d.tb:'';CTX.bs=(d.bs>0)?+d.bs:'';CTX.acc=Array.isArray(d.acc)?clon(d.acc):[];CTX.par=(d.par&&typeof d.par==='object')?Object.assign({},d.par):{};/* CTX.sig no baja: un id gastado no se reutiliza */
+ h.ult=s;h.t=0;CTX.mov='';CTX.conf='';CTX.esp='';CTX.pregunta=false;CTX.fl='';ctArbol();ctDibujo();ctSelVisor(CTX.k);ctBtnCer(false);}
+/* v2.9 · Rehacer: vuelve a poner lo que se acaba de deshacer (misma restauración que ctDeshacer; el estado actual pasa a la pila de Deshacer) */
+function ctRehacer(){if(!CTX||!CTX.hist||!CTX.hist.rehac||!CTX.hist.rehac.length)return;const h=CTX.hist,s=h.rehac.pop();let d;try{d=JSON.parse(s);}catch(e){return;}if(!d||!d.m||!Array.isArray(d.cortes))return;
+ h.pila.push(h.ult);if(h.pila.length>40)h.pila.shift();
+ clearTimeout(CTM);CTX.m=d.m;CTX.tapa=d.tapa;CTX.base=d.base;CTX.fondo=d.fondo;CTX.cortes=d.cortes;CTX.gf=(d.gf===undefined||d.gf===null)?'':d.gf;CTX.tb=(d.tb>0)?+d.tb:'';CTX.bs=(d.bs>0)?+d.bs:'';CTX.acc=Array.isArray(d.acc)?clon(d.acc):[];CTX.par=(d.par&&typeof d.par==='object')?Object.assign({},d.par):{};/* CTX.sig no baja */
+ h.ult=s;h.t=0;CTX.mov='';CTX.conf='';CTX.esp='';CTX.pregunta=false;CTX.fl='';ctArbol();ctDibujo();ctSelVisor(CTX.k);ctBtnCer(false);}
+/* v2.7 · chip de coherencia y lista de avisos dentro del árbol (solo cuando el árbol está en la ventana aparte) */
+function ctChipW(){const ch=ctQ('#ct-chipw'),pn=ctQ('#ct-avw');if(!ch||!CTX)return;
+ if(!ctHost()||!CTR){ch.hidden=true;if(pn)pn.hidden=true;return;}
+ const av=CTR.avisos||[],k=av.length,er=!CTR.ok||av.some(a=>a.nivel==='error');
+ ch.hidden=false;ch.className='ct-chip '+(er?'err':k?'warn':'ok');ch.textContent=(!k&&CTR.ok)?'✓ Coherente':(k?'⚠ '+k+(k===1?' aviso':' avisos'):'⚠ Revisa los datos');ch.title=k?'Ver los avisos':'Todo es coherente';
+ if(pn){const abre=!!(CTX.avw&&k);pn.hidden=!abre;pn.innerHTML=abre?av.map(a=>'<div class="aviso'+(a.nivel==='error'?' r':'')+'" style="margin-top:6px">'+esc(a.texto)+'</div>').join(''):'';}}
+/* v2.7 · árbol → visor: un corte cN selecciona sus piezas (cN y cN@columna); lo demás quita la selección del visor */
+function ctSelVisor(k){if(!CTX)return;let ids=[];
+ if(k&&CTR&&CTR.cajas&&/^c\d+$/.test(k)){const re=new RegExp('^'+k+'(@\\d+)?$');ids=CTR.cajas.filter(b=>re.test(b.id)).map(b=>b.id);}
+ CTX.sel=ids;if(VW&&$('ct-vis')&&VW.montado($('ct-vis')))VW.seleccionar(ids);ctMarca();}
 function ctMarca(){const s=(CTX&&CTX.sel)||[],c=(CTR&&CTR.cruce)||[];
- document.querySelectorAll('#ct-pzs tr[data-pz]').forEach(tr=>{const l=c.find(x=>x.pieza===+tr.dataset.pz);tr.classList.toggle('ct-sel',!!(l&&l.cajas.some(i=>s.indexOf(i)>=0)));});}
+ document.querySelectorAll('#ct-pzs tr[data-pz]').forEach(tr=>{const l=c.find(x=>x.pieza===+tr.dataset.pz),on=!!(l&&l.cajas.some(i=>s.indexOf(i)>=0));tr.classList.toggle('ct-sel',on);if(on)tr.style.setProperty('--selc',ctColPz(+tr.dataset.pz));else tr.style.removeProperty('--selc');});
+ if(CTX&&!s.length)CTX.pend=false;ctFocoPon(false);ctBtnCer(false);ctCortesPinta();}
 function ctSelecciona(ids,o){if(!CTX)return;CTX.sel=ids;ctMarca();if(o==='toque'&&ids.length){ctPzAbre(true);ctSalto(ids[0]);}}
-function ctSalto(id){let q=null,m;/* lleva a la fila de datos que define la pieza: caja (alto, tapa, base, fondo), Entrepaño n o División n */
- if(id==='lat-izq'||id==='lat-der')q='[data-ct="alto"]';else if(id==='tapa'||id==='base'||id==='fondo')q='[data-ct-s="'+id+'"]';
- else if((m=/^e(\d+)(?:@\d+)?$/.exec(id)))q='[data-ct-e="'+(m[1]-1)+'|altura"]';else if((m=/^d(\d+)$/.exec(id)))q='[data-ct-d="'+(m[1]-1)+'"]';
- const e=q&&document.querySelector('#ct-dat '+q);if(!e)return;const f=e.closest('.ct-fila')||e.closest('label')||e;
- f.scrollIntoView({block:'center',behavior:'smooth'});f.classList.add('ct-foco');setTimeout(()=>f.classList.remove('ct-foco'),1400);}
-function renderCtAcc(){const e=$('ct-acc');if(!e||!CTX)return;const n=piezasValidas().length,ok=CTR&&CTR.aplicable;
+function ctSalto(id){if(!CTX)return;const k=ctObjetivo(id).k;if(!k)return;
+ if(k==='caja')CTX.cc=false;CTX.k=k;CTX.esp='';CTX.mov='';CTX.conf='';
+ if(CTX.contraido)CTX.pend=true;else ctPlegar(k);/* contraído: no se abre nada solo, parpadea el botón */
+ ctArbol();ctMarcaEsp();ctBtnCer(true);ctFocoPon(true);}
+
+function renderCtAcc(){ctChipW();const e=$('ct-acc');if(!e||!CTX)return;const n=piezasValidas().length,ok=CTR&&CTR.aplicable;
  const ch=$('ct-chip');if(ch){if(!CTR)ch.hidden=true;else{const av=CTR.avisos||[],k=av.length,er=!CTR.ok||av.some(a=>a.nivel==='error');ch.hidden=false;ch.className='ct-chip '+(er?'err':k?'warn':'ok');ch.textContent=(!k&&CTR.ok)?'✓ Coherente':(k?'⚠ '+k+(k===1?' aviso':' avisos'):'⚠ Revisa los datos');ch.title='Ver los avisos en Cortes';}}
  e.innerHTML=CTX.pregunta?'<span class="sp">El proyecto ya tiene '+n+(n===1?' tipo de pieza':' tipos de pieza')+'. ¿Qué hago con el diseño?</span><button class="b g" type="button" data-a="ct-reemplazar">Reemplazar las piezas</button><button class="b" type="button" data-a="ct-agregar">Agregar al final</button><button class="b" type="button" data-a="ct-cancelar">Cancelar</button>'
  :'<button class="b g" type="button" data-a="ct-aplicar"'+(ok?'':' disabled title="Corrige los avisos para poder aplicar"')+'>Aplicar<span class="ct-lg"> al proyecto</span></button><button class="b" type="button" data-a="ct-cerrar">Cerrar</button>';}
-function ctAplica(modo){if(!P||ro()||!CTX||!ES)return;const d=ctCalc(),r=ES.calcular(d);if(!r.aplicable){aviso('Corrige los avisos del dibujo antes de aplicar.');return;}
+function ctAplica(modo){if(!P||ro()||!CTX||!ES)return;const d=ctCalc(),r=ctCalcTodo(d);if(!r.aplicable){aviso('Corrige los avisos del dibujo antes de aplicar.');return;}
  const nuevas=r.piezas.map(q=>piezaNueva({nombre:q.nombre,rol:q.rol,matRol:q.matRol,largo:q.largo,ancho:q.ancho,cantidad:q.cantidad,veta:q.veta,canto:Object.assign({},q.canto)}));
  P.piezas=modo==='agregar'?piezasValidas().concat(nuevas):nuevas;
- P.diseno={version:ES.VERSION,caja:{ancho:CTX.m.ancho,alto:CTX.m.alto,fondo:CTX.m.fondo},grosor:d.grosor,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,entrepanos:clon(CTX.ep),divisiones:clon(CTX.dv)};
+ P.diseno={version:ES.VERSION,caja:{ancho:CTX.m.ancho,alto:CTX.m.alto,fondo:CTX.m.fondo},grosor:d.grosor,tapa:CTX.tapa,base:CTX.base,fondo:CTX.fondo,cortes:clon(CTX.cortes),sig:CTX.sig};/* v2.0 · formato B */
  if(ctGfOk()&&CTX.gf!==''&&CTX.gf!=null)P.diseno.grosorFondo=CTX.gf;/* v1.9.1 · solo si se escribió (Firestore no admite undefined) */
- ctBorrar();CTX=null;marcaCambio();pinta();aviso('Diseño aplicado: '+nuevas.length+' tipos de pieza.');}
+ if(ctTbOk()&&CTX.tb>0)P.diseno.tapaBaja=CTX.tb;if(ctTbOk()&&CTX.bs>0)P.diseno.baseSube=CTX.bs;/* v2.13 · solo si son mayores que 0 */
+ if(CTX.acc&&CTX.acc.length)P.diseno.accesorios=clon(CTX.acc);if(CTX.par&&Object.keys(CTX.par).length)P.diseno.paramAccesorios=Object.assign({},CTX.par);/* v2.15 · solo si hay (Firestore no admite undefined) */
+ ctBorrar();ctSuelta();CTX=null;marcaCambio();pinta();aviso('Diseño aplicado: '+nuevas.length+' tipos de pieza.');}
 function ctLee(el){const d=el.dataset;
  if(d.ct)CTX.m[d.ct]=ctMed(el.value);
  else if(d.ctGf!==undefined)CTX.gf=el.value.trim()===''?'':leeNum(el.value);
+ else if(d.ctV)CTX[d.ctV]=ctMed(el.value);/* v2.13 · tb = bajar la tapa, bs = subir la base (mm) */
+ else if(d.ctAc){const a=d.ctAc.split('|'),x=CTX.acc.find(q=>q.id===a[0]);if(x){if(a[1]==='modo')x.modo=el.value;else if(a[1]==='hojas')x.hojas=+el.value===2?2:1;else if(a[1]==='lc'){const v=ctMed(el.value);if(v===''||!(v>0))delete x.largoCorredera;else x.largoCorredera=v;}}}/* v2.15 · puerta o cajón */
+ else if(d.ctP!==undefined){const v=ctMed(el.value);if(v==='')delete CTX.par[d.ctP];else CTX.par[d.ctP]=v;}/* v2.15 · valor de partida (mm); un texto inválido queda como NaN y el módulo lo avisa */
  else if(d.ctS)CTX[d.ctS]=el.value;
- else if(d.ctE){const a=d.ctE.split('|'),x=CTX.ep[+a[0]];if(x)x[a[1]]=a[1]==='espacio'?(el.value==='todos'?'todos':+el.value):ctMed(el.value);}
- else if(d.ctD!==undefined){const x=CTX.dv[+d.ctD];if(x)x.pos=ctMed(el.value);}}
-const ctProg=()=>{clearTimeout(CTM);CTM=setTimeout(ctDibujo,150);};
-const CTSEL='[data-ct],[data-ct-s],[data-ct-e],[data-ct-d],[data-ct-gf]';
-/* v1.9 · valores de partida de un entrepaño o una division nuevos: centro del hueco libre mas grande / de la columna mas ancha del ultimo calculo (sin calculo valido, el valor de antes) */
-function ctEpNuevo(){const t=plGrosor(),H=+CTX.m.alto,r=CTR&&CTR.ok?CTR:null;let alt=H>0?Math.round(H/2):'',esp='todos';
- if(r&&r.espacios&&r.espacios.length&&H>0){let b=null;r.espacios.forEach(s=>{if(!b||s.h>b.h)b=s;});
-  if(b&&b.h>t){alt=Math.round(H-(b.y+b.h)+(b.h-t)/2);if(CTX.dv.length&&b.col)esp=b.col;}}
- return{altura:alt,retiro:20,espacio:esp};}
-function ctDvNuevo(){const t=plGrosor(),r=CTR&&CTR.ok?CTR:null;let pos=CTX.m.ancho>0?Math.round((CTX.m.ancho-3*t)/2):'';
- if(r&&r.columnas&&r.columnas.length){let b=null;r.columnas.forEach(c=>{if(!b||c.w>b.w)b=c;});if(b&&b.w>t)pos=Math.round(b.x-t+(b.w-t)/2);}
- return{pos};}
+ else if(d.ctC){const a=d.ctC.split('|'),x=ctPorId(a[0]);if(x&&(a[1]==='pos'||a[1]==='retiro'))x[a[1]]=ctMed(el.value);}}
+const ctProg=()=>{clearTimeout(CTM);CTM=setTimeout(ctDibujo,500);}/* v2.14 · 500 ms (ESTIMADO); antes 150 ms redibujaba casi con cada dígito */;
+const CTSEL='[data-ct],[data-ct-s],[data-ct-c],[data-ct-gf],[data-ct-v],[data-ct-ac],[data-ct-p]';
+/* v2.0 · los valores de partida de un corte nuevo salen del espacio elegido o del mayor (ct-add y ctCentro); antes: ctEpNuevo y ctDvNuevo */
 function plAplica(modo){if(!P||ro()||!PLX)return;const op=plOp(),g=PL.generar(PLX.id,PLX.m,op);if(!g.ok){aviso(g.avisos[0]);return;}
  const nuevas=g.piezas.map(q=>piezaNueva({nombre:q.nombre,rol:q.rol,matRol:q.matRol,largo:q.largo,ancho:q.ancho,cantidad:q.cantidad,veta:q.veta,canto:Object.assign({},q.canto)}));
  P.piezas=modo==='agregar'?piezasValidas().concat(nuevas):nuevas;
@@ -674,13 +1042,19 @@ const graficasCosto=(k,claro)=>grafica('costos',k.filas,claro)+(k.margenMal?'':g
 
 /* ---------- dibujos interactivos (despiece-visual.js) ---------- */
 const planoFijo=()=>R.laminas.map(h=>dibujaHoja(h)).join('');
-function dibujaPieza(i){const e=$('app').querySelector('[data-pv="'+i+'"]'),p=P&&P.piezas[i];if(!V||!e||!p)return;
+const pzAb=()=>{if(!P||!P.piezas.length)return'';return P.piezas.some(p=>p.id===PZA)?PZA:(PZA===''?'':P.piezas[0].id);};/* v2.8 · id de la pieza abierta */
+const pzTxt=p=>(p.largo?verU(p.largo):'?')+' × '+(p.ancho?verU(p.ancho):'?')+' '+unidad()+' · ×'+(p.cantidad||0)+' · '+(['l1','l2','a1','a2'].filter(k=>p.canto[k]).map(k=>k.toUpperCase()).join(' ')||'sin canto');
+function pzRes(i){const p=P&&P.piezas[i],e=$('app').querySelectorAll('.pz-lista>.pz')[i],r=e&&e.querySelector('.pz-res');if(r&&p)r.textContent=pzTxt(p);}
+function pzAplica(sube){const a=pzAb();let ab=null;$('app').querySelectorAll('.pz-lista>.pz').forEach((e,i)=>{const p=P.piezas[i];if(!p)return;const on=p.id===a;e.classList.toggle('cer',!on);const t=e.querySelector('.pz-t');if(t)t.setAttribute('aria-expanded',on);
+ let d=e.querySelector('[data-pv]');if(V){if(on&&!d){d=document.createElement('div');d.setAttribute('data-pv',i);e.appendChild(d);dibujaPieza(i);}else if(!on&&d)d.remove();}if(on)ab=e;});
+ if(sube&&ab&&ab.scrollIntoView)ab.scrollIntoView({block:'start'});}
+function dibujaPieza(i){pzRes(i);const e=$('app').querySelector('[data-pv="'+i+'"]'),p=P&&P.piezas[i];if(!V||!e||!p)return;
  try{V.pieza(e,{largo:p.largo,ancho:p.ancho,canto:p.canto,veta:p.veta,vetaLamina:P.laminas[0].veta,color:V.color(i),texto:(p.largo?verU(p.largo):'?')+' × '+(p.ancho?verU(p.ancho):'?')+' '+unidad(),soloLectura:ro()},lado=>tocaCanto(i,lado));}
  catch(er){console.error(er);e.innerHTML='';}}
 function tocaCanto(i,lado){if(!P||ro()||!P.piezas[i])return;const c=P.piezas[i].canto;c[lado]=!c[lado];
  const x=$('app').querySelector('[data-f="piezas.'+i+'.canto.'+lado+'"]');if(x)x.checked=c[lado];
  marcaCambio();dibujaPieza(i);}
-function editaPieza(id){const i=P?P.piezas.findIndex(p=>p.id===id):-1;if(i<0)return;TAB='piezas';pinta();
+function editaPieza(id){const i=P?P.piezas.findIndex(p=>p.id===id):-1;if(i<0)return;TAB='piezas';PZA=id;pinta();
  const e=$('app').querySelectorAll('.pz')[i];if(!e)return;e.classList.add('marcada');e.scrollIntoView({block:'start'});
  setTimeout(()=>e.classList.remove('marcada'),2600);/* ESTIMADO */}
 function montaVisual(){if(!V||!P)return;
@@ -942,8 +1316,9 @@ const A={
  async borrar(b){const it=LISTA.find(d=>d.id===b.dataset.id);if(!it||!confirm('¿Borrar «'+it.x.nombre+'»? No se puede deshacer.'))return;await COLA;await DB.collection(CP).doc(it.id).delete();if(YO.staff&&it.x.cot&&it.x.cot.fotoId)anota({id:it.x.cot.fotoId,url:it.x.cot.foto,proyecto:it.x.nombre});await irLista();},
  tab(b){TAB=b.dataset.tab;pinta();},
  calc(){calcular();},
- 'pz-add'(){P.piezas.push(piezaNueva());marcaCambio();pinta();const i=$('app').querySelector('[data-f="piezas.'+(P.piezas.length-1)+'.nombre"]');if(i)i.focus();},
- 'pz-dup'(b){const i=+b.dataset.i,c=clon(P.piezas[i]);c.id='p'+idn();P.piezas.splice(i+1,0,c);marcaCambio();pinta();},
+ 'pz-abre'(b){const p=P&&P.piezas[+b.dataset.i];if(!p)return;PZA=pzAb()===p.id?'':p.id;pzAplica(PZA===p.id);},
+ 'pz-add'(){const n=piezaNueva();P.piezas.push(n);PZA=n.id;marcaCambio();pinta();const i=$('app').querySelector('[data-f="piezas.'+(P.piezas.length-1)+'.nombre"]');if(i)i.focus();},
+ 'pz-dup'(b){const i=+b.dataset.i,c=clon(P.piezas[i]);c.id='p'+idn();P.piezas.splice(i+1,0,c);PZA=c.id;marcaCambio();pinta();},
  'pz-del'(b){const i=+b.dataset.i,p=P.piezas[i];if((p.largo||p.ancho)&&!confirm('¿Quitar la pieza «'+nomPieza(p)+'»?'))return;P.piezas.splice(i,1);marcaCambio();pinta();},
  'pl-abrir'(){if(!P||ro()||!PL)return;CTX=null;const d=PL.lista()[0],pr=P.plantilla&&P.plantilla.id===d.id?P.plantilla:null,m={};
   d.medidas.forEach(x=>{m[x.id]=(pr&&pr.medidas&&pr.medidas[x.id]>0)?pr.medidas[x.id]:x.valor;});
@@ -953,27 +1328,52 @@ const A={
  'pl-reemplazar'(){plAplica('reemplazar');},
  'pl-agregar'(){plAplica('agregar');},
  'pl-cancelar'(){if(!PLX)return;PLX.pregunta=false;renderAcc();},
- 'ct-abrir'(){if(!P||ro()||!ES)return;PLX=null;CTX=ctDesdeDiseno();CTX.sg=ctSnap();ctRecupera();if(PESTINI){CTX.pest=PESTINI;PESTINI=null;}TAB='piezas';pinta();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
- 'ct-cerrar'(){CTX=null;clearTimeout(CTM);pinta();},
- 'ct-ep-add'(){if(!CTX)return;clearTimeout(CTM);ctDibujo();CTX.ep.push(ctEpNuevo());CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
- 'ct-ep-del'(b){if(!CTX)return;CTX.ep.splice(+b.dataset.i,1);CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
- 'ct-dv-add'(){if(!CTX)return;clearTimeout(CTM);ctDibujo();CTX.dv.push(ctDvNuevo());CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
- 'ct-dv-del'(b){if(!CTX)return;CTX.dv.splice(+b.dataset.i,1);CTX.pregunta=false;CTX.fl='';ctDatos();ctDibujo();},
+  'ct-abrir'(){if(!P||ro()||!ES)return;if(!ctBok()){aviso('Falta despiece-espacios.js v0.6 (o más nuevo) junto a esta página.');return;}PLX=null;let n;try{n=ctDesdeDiseno();}catch(e){console.error(e);aviso('No se pudo leer el diseño guardado: el constructor no se abrió y lo guardado no se tocó.');return;}CTX=n;CTX.sg=ctSnap();ctRecupera();if(PESTINI){CTX.pest=PESTINI;PESTINI=null;}TAB='piezas';pinta();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
+ 'ct-cerrar'(){ctSuelta();CTX=null;clearTimeout(CTM);pinta();},
+ 'ct-acc-add'(b){if(!CTX||!ctAcOk())return;clearTimeout(CTM);ctDibujo();const e=ctEsp().find(x=>x.id===CTX.esp);if(!e){aviso('Elige primero un espacio libre en el árbol.');return;}if(CTX.acc.some(a=>a.en===e.id)){aviso('Ese espacio ya tiene una puerta o un cajón.');return;}
+   const n=CTX.acc.reduce((m,a)=>{const x=/^a(\d+)$/.exec(a.id);return x?Math.max(m,+x[1]):m;},0),tipo=b.dataset.t==='cajon'?'cajon':'puerta',a={id:'a'+(n+1),tipo,en:e.id,modo:'embutida'};if(tipo==='puerta')a.hojas=1;/* embutida y una hoja // ESTIMADO como punto de partida */
+   CTX.acc.push(a);CTX.pregunta=false;CTX.fl='';ctForm();ctDibujo();},
+  'ct-acc-del'(b){if(!CTX)return;CTX.acc=CTX.acc.filter(a=>a.id!==b.dataset.i);CTX.pregunta=false;CTX.fl='';ctForm();ctDibujo();},
+  'ct-par-reset'(){if(!CTX)return;CTX.par={};CTX.pregunta=false;CTX.fl='';ctForm();ctDibujo();},
+ 'ct-add'(b){if(!CTX)return;clearTimeout(CTM);ctDibujo();const d=ctDestino();if(!d.e){aviso('No hay un espacio libre donde agregar. Revisa las medidas y los avisos.');return;}
+  const tipo=b.dataset.t==='division'?'division':'entrepano',c={id:'c'+CTX.sig,tipo,pos:ctCentro(tipo,d.e),en:d.e.id};if(tipo==='entrepano')c.retiro=0;/* 0 mm // ESTIMADO */
+  CTX.sig++;CTX.cortes.push(c);CTX.esp='';CTX.k=c.id;CTX.mov='';CTX.conf='';CTX.pregunta=false;CTX.fl='';ctArbol();ctDibujo();ctSelVisor(CTX.k);ctVerFila(c.id);},
+ 'ct-esp'(b){if(!CTX)return;CTX.esp=CTX.esp===b.dataset.e?'':b.dataset.e;CTX.k=CTX.esp;ctSelPon();ctMarcaEsp();ctDibujo();ctSelVisor(CTX.k);},
+ 'ct-sel'(b){if(!CTX)return;const k=b.dataset.k;CTX.k=(ctModo()!=='col'&&CTX.k===k)?'':k;CTX.esp=ctEsp().some(e=>e.id===CTX.k)?CTX.k:'';CTX.mov='';CTX.conf='';ctSelPon();ctDibujo();ctSelVisor(CTX.k);},/* v2.5 · en teléfono, ventana y pop, tocar otra vez la línea cierra el formulario */
+ 'ct-plg'(b){if(!CTX)return;CTX.contraido=false;CTX.pend=false;CTX.cer=CTX.cer||{};const k=b.dataset.k;CTX.cer[k]=!CTX.cer[k];ctArbol();},
+ 'ct-contraer'(){if(!CTX)return;/* v2.6 · Contraer todo / Mostrar la pieza / Abrir todo */
+  if(!CTX.contraido){ctCierraTodo();CTX.contraido=true;CTX.pend=false;}
+  else{const s=(CTX.sel||[])[0],o=s?ctObjetivo(s):{k:null};CTX.contraido=false;CTX.pend=false;if(o.k)ctPlegar(o.k);else CTX.cer={};}
+  ctArbol();ctBtnCer(false);ctFocoPon(false);},
+ 'ct-deshacer'(){ctDeshacer();},
+ 'ct-rehacer'(){ctRehacer();},
+ 'ct-avw'(){if(!CTX)return;CTX.avw=!CTX.avw;ctChipW();},
+ 'ct-xf'(){if(!CTX)return;CTX.k='';CTX.esp='';ctSelPon();ctDibujo();},
+ 'ct-mov'(b){if(!CTX)return;CTX.mov=CTX.mov===b.dataset.i?'':b.dataset.i;CTX.conf='';ctArbol();},
+ 'ct-movera'(b){if(!CTX||!CTX.mov)return;const c=ctPorId(CTX.mov);if(!c)return;clearTimeout(CTM);ctDibujo();const e=ctDestinosDe(c.id).find(x=>x.id===b.dataset.e);if(!e){CTX.mov='';ctArbol();return;}
+  c.en=e.id;c.pos=ctCentro(c.tipo,e);const nrc=ctReubica(c);CTX.mov='';CTX.esp='';CTX.k=c.id;CTX.pregunta=false;CTX.fl='';ctArbol();ctDibujo();ctSelVisor(CTX.k);ctVerFila(c.id);if(nrc)aviso('Se recentró '+nrc+(nrc===1?' corte que ya no cabía':' cortes que ya no cabían')+' en el espacio nuevo.');},/* v2.9 · lo que cuelga conserva sus medidas salvo lo que ya no cabe (ctReubica) */
+ 'ct-del'(b){if(!CTX)return;CTX.conf=b.dataset.i;CTX.mov='';ctArbol();},
+ 'ct-delsi'(b){if(!CTX)return;const cb=ctPorId(b.dataset.i),en=cb?cb.en:'',fuera=ctSub(b.dataset.i);CTX.cortes=CTX.cortes.filter(c=>fuera.indexOf(c.id)<0);CTX.conf='';CTX.mov='';CTX.pregunta=false;CTX.fl='';CTX.k=en;CTX.esp=en;ctDibujo();ctArbol();},/* v2.5 · al borrar queda seleccionado el espacio que queda libre */
+ 'ct-no'(){if(!CTX)return;CTX.conf='';CTX.mov='';ctArbol();},
  'ct-aplicar'(){if(!CTX||!CTR||!CTR.aplicable)return;if(piezasValidas().length){CTX.pregunta=true;renderCtAcc();}else ctAplica('reemplazar');},
  'ct-reemplazar'(){ctAplica('reemplazar');},
  'ct-agregar'(){ctAplica('agregar');},
  'ct-cancelar'(){if(!CTX)return;CTX.pregunta=false;renderCtAcc();},
- 'ct-reset'(){if(!CTX||!P)return;const n=ctDesdeDiseno();if(ctSnapDe(n)===ctSnap()){ctBorrar();CTX.rec=null;ctDatos();aviso('El borrador ya coincide con el diseño aplicado.');return;}
+ 'ct-reset'(){if(!CTX||!P)return;let n;try{n=ctDesdeDiseno();}catch(e){console.error(e);aviso('No se pudo leer el diseño aplicado: nada cambió.');return;}if(ctSnapDe(n)===ctSnap()){ctBorrar();CTX.rec=null;ctDatos();aviso('El borrador ya coincide con el diseño aplicado.');return;}
   if(!confirm('¿Volver al diseño aplicado? Se pierden los cambios de este borrador.'))return;n.pest=CTX.pest;n.dat=CTX.dat;n.sel=[];n.sg=ctSnapDe(n);CTX=n;ctBorrar();ctDatos();CTX.fl='';ctDibujo();aviso('Se volvió al diseño aplicado.');},
  'ct-pest'(b){if(!CTX||!VW)return;CTX.pest=b.dataset.p==='vistas'?'vistas':'cortes';CTX.dat=false;ctVista();},
  'ct-tab3'(b){if(!CTX)return;const p=b.dataset.p;if(p==='datos')CTX.dat=true;else{CTX.dat=false;CTX.pest=(p==='vistas'&&VW)?'vistas':'cortes';}ctVista();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
- 'ct-avisos'(){if(!CTX)return;CTX.dat=false;CTX.pest='cortes';ctVista();const e=$('ct-cor');if(e)e.scrollIntoView({block:'start',behavior:'smooth'});},
- 'ct-ven-sacar'(){if(!VW||!CTX)return;if(!VW.sacar(ctVen)){aviso('El navegador bloqueó la ventana. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.');return;}ctVen();},
+ 'ct-avisos'(){if(!CTX)return;CTX.dat=ctTel();CTX.pest='cortes';ctVista();const e=$('ct-cor');if(e)e.scrollIntoView({block:'start',behavior:'smooth'});},
+ 'ct-ven-sacar'(){if(!VW||!CTX)return;if(!VW.sacar(ctVen)){aviso('El navegador bloqueó la ventana. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.');return;}if(CTX.pest==='vistas'){CTX.pvf='vistas';CTX.pest='cortes';CTX.dat=false;ctVista();return;}ctVen();},/* v2.1 · con el visor afuera el panel muestra Cortes; se recuerda la pestaña para devolverla */
  'ct-ven-traer'(){if(VW)VW.traer();},
  'ct-mini-ir'(){if(!CTX)return;CTX.dat=false;ctVista();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
  'ct-pz'(b){if(!CTX||!CTR||!CTR.cruce)return;const l=CTR.cruce.find(x=>x.pieza===+b.dataset.pz);if(!l||!l.cajas.length)return;
   const s=CTX.sel||[],ya=s.length===l.cajas.length&&l.cajas.every(i=>s.indexOf(i)>=0);CTX.sel=ya?[]:l.cajas.slice();
   if(VW&&$('ct-vis')&&VW.montado($('ct-vis')))VW.seleccionar(CTX.sel);ctMarca();if(!ya)ctSalto(CTX.sel[0]);},
+ 'ct-espejo'(){if(!CTX||!CTR||!CTR.ok)return;const w=$('ct-cor'),sv=w&&w.querySelector('svg[aria-label="Corte lateral"]');if(!sv)return;CTESP=!CTESP;sv.outerHTML=ctSvgs(CTR,CTX.m.ancho,CTX.m.alto,CTX.m.fondo,null).l;const bt=w.querySelector('.ct-mir');if(bt)bt.setAttribute('aria-pressed',CTESP?'true':'false');ctCortesPinta();},/* v2.11 · solo redibuja el SVG lateral y repinta la selección */
+ 'ct-pick'(b){if(!CTX)return;const ids=(b.getAttribute('data-ids')||b.getAttribute('data-hid')||'').split(' ').filter(Boolean);if(!ids.length)return;
+  const s=CTX.sel||[],ya=s.length===ids.length&&ids.every(i=>s.indexOf(i)>=0);CTX.sel=ya?[]:ids;
+  if(VW&&$('ct-vis')&&VW.montado($('ct-vis')))VW.seleccionar(CTX.sel);ctMarca();if(!ya){ctPzAbre(true);ctSalto(CTX.sel[0]);}},/* v2.10 · tocar una pieza en los cortes de la página (como ct-pz y como el toque en el visor); tocar la seleccionada la quita */
  'hr-add'(){P.costos.herrajes.push({nombre:'',cantidad:1,precio:0});marcaCambio();pinta();},
  'hr-del'(b){P.costos.herrajes.splice(+b.dataset.i,1);marcaCambio();pinta();},
  async defectos(){if(!confirm('¿Usar la lámina, el corte y los precios de este proyecto como valores por defecto?'))return;

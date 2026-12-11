@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOCETO · Canvas 2D editable · v0.13</title>
+<!-- BOCETO · boceto-canvas.html · v0.13
+     CHANGELOG
+     v0.13 (aprobado: «dale» a dibujar el hueco sobre el gráfico): botón «⬚» en la barra del 2D, junto a «▦». Manejadores de paneles, corte(), snap(), resta() y visor NO se tocaron (escuchas propias en fase de captura, registradas antes que las de la v0.12).
+       A) Con UN panel elegido y sin candado, pulsa ⬚ y arrastra un rectángulo sobre el panel: al soltar nace el hueco, elegido y con asas. En el eje que la vista no muestra el hueco ATRAVIESA el panel (pasante); para un rebaje, ajusta ese eje con las asas desde otra vista o con los números.
+       B) El rectángulo se limita al panel, mide mínimo 1 mm y se redondea a 1 mm // ESTIMADO; sin imán. Mientras arrastras se ve una vista previa punteada. Esc o volver a pulsar ⬚ salen del modo; tras dibujar un hueco el modo se apaga solo.
+       C) Cada hueco dibujado es UN paso del historial.
+       - POR VERIFICAR en pantalla real: dibujar en las 5 vistas (sobre todo las espejo) y con el dedo.
+     v0.12 (aprobado: «dale» al paso 3 del plan de huecos): ARRASTRAR Y ESTIRAR HUECOS en el 2D. Los manejadores de paneles (pointerdown/move/up), corte(), snap(), resta() y el visor NO se tocaron: el arrastre de huecos usa escuchas propias en fase de captura que solo actúan sobre un hueco o sus asas.
+       A) Con UN panel elegido y sin candado, sus huecos se pueden tomar: clic en el hueco lo elige (borde blanco y 8 asas doradas), arrastrarlo lo mueve y las asas lo estiran. Un clic en otro sitio lo suelta. Sin elegir el panel, el hueco no estorba: el clic elige el panel como siempre.
+       B) El hueco se limita a quedar DENTRO del panel (mínimo 1 mm) y se redondea a 1 mm // ESTIMADO. Sin imán ni guías por ahora.
+       C) Cada arrastre es UN paso del historial (deshacer/rehacer). Al soltar se refrescan los números del formulario.
+       - Aviso: en los paneles de un módulo, «Regenerar» vuelve a poner el hueco que calcula el módulo (pierde lo arrastrado a mano).
+       - POR VERIFICAR en pantalla real: tomar el hueco en las 5 vistas (sobre todo las espejo), el tamaño de las asas con el dedo (en huecos muy delgados solo quedan las asas de las esquinas) y el arrastre con zoom muy cerca o muy lejos.
+     v0.11 (aprobado: «ok» al resumen del paso 2): BOTÓN «▦ Módulo» en la barra del 2D, junto a «＋» de panel. REQUIERE despiece-modulos.js v0.2 (avisa si falta). Lo demás (corte(), snap(), resta(), reglas, visor) NO cambia.
+       A) Cuadro «Marco de puerta»: todos los parámetros del módulo (los de partida son los del módulo; vano 900 × 2100 // ESTIMADO) y un MINI PERFIL en vivo de la sección del listón (40 × 200) con la muesca y sus cotas, que se redibuja en cada tecla. «Crear» genera 3 paneles (lateral izq., lateral der., dintel) en el origen (0, 0, 0) // ESTIMADO, con la muesca como hueco y rol «lateral» // ESTIMADO.
+       B) Cada panel del módulo guarda p.mod = {id, k, pr (parámetros), o (origen), g (posición generada)}; por eso el historial lo recuerda sin tocar snap()/resta().
+       C) Al elegir uno de esos paneles, el formulario muestra «Módulo · Marco de puerta» con los mismos campos, el mini perfil y dos botones: «Regenerar» (reemplaza solo los 3 paneles, en su origen; si moviste alguno a mano pregunta antes) y «Desagrupar» (los deja como paneles normales).
+       - Límites: la lista de corte del boceto muestra solo los 3 paneles (sin láminas ni cantos del módulo); las láminas no se dibujan; para mover el módulo entero usa la selección múltiple.
+       - POR VERIFICAR en pantalla real: el aspecto del cuadro y del mini perfil, el 3D del marco y deshacer/rehacer de crear, regenerar y desagrupar.
+     v0.10 (aprobado: «DALE» al plan de huecos, paso 1 de 3):
+     v0.10 (aprobado: «DALE» al plan de huecos, paso 1 de 3; pedido: ver y dibujar la muesca en tiempo real). REQUIERE despiece-modulos.js v0.2 en la misma carpeta (para restar(); sin él los huecos se ven en el 2D pero el 3D no los parte). Compatible con despiece-vistas.js v1.21. El modelo de paneles, las reglas de unión, el imán, la regla, las guías, el historial y el visor NO cambian.
+       A) HUECOS: un panel puede llevar `huecos: [{x,y,z,w,d,h}]` (medidas RELATIVAS al panel, así lo siguen al moverlo). El panel sigue siendo UNA caja: la lista de corte no cambia, y el historial lo guarda solo porque el hueco vive dentro del panel.
+       B) 2D: cada hueco se dibuja como rectángulo punteado dorado en las 5 vistas (en la Planta es el rectángulo de la muesca). No se elige ni se arrastra todavía (paso 3).
+       C) 3D: v3() parte la caja con DespieceModulos.restar() antes de dárselas al visor; los trozos llevan id <panel>~1, ~2… y la selección del visor se traduce de vuelta al panel.
+       D) FORMULARIO: sección «Huecos (relativos al panel)» con x, y, z, w, d, h por hueco, botón «＋ Hueco» y × para quitar. Un hueco nuevo sale de 20 × 20 × (alto del panel hasta 20) // ESTIMADO.
+       - Cambian: CSS (.hu), dibuja() (+ hu()), v3(), el alSeleccionar del visor, forma() (+ huForma()) y tres escuchas del formulario. Pasos siguientes: v0.11 «+ Módulo» con perfil en vivo; v0.12 arrastrar y estirar huecos.
+       - POR VERIFICAR en pantalla real: el hueco en la Planta, el 3D partido, y deshacer/rehacer al añadir, editar y quitar huecos.
+     v0.9.6 (aprobado: «OK» al resumen; pedido: los saltos del snap no se sentían naturales y no era exacto —la regla decía 200 y saltaba a 199—, más guías de cursor tipo AutoCAD y regla más tupida de números como opciones). Compatible con despiece-vistas.js v1.21. El modelo, las reglas de unión, el historial, el 3D y las vistas NO cambian.
+       A) IMÁN COHERENTE: gana el candidato MÁS CERCANO entre los bordes de otros paneles y las marcas de la regla (antes el borde de un panel ganaba siempre, aunque la marca estuviera más cerca: de ahí el 199 en vez de 200). Si empatan, gana el panel.
+       B) Solo las marcas CON NÚMERO atraen (las pequeñas ya no), para que el movimiento no sea a tirones. Sin candidato cerca sigue el redondeo del paso de cuadrícula (GRID), como hasta ahora (decisión: se deja igual).
+       C) Radio del imán 6 px (PX; antes 8), para que se sienta menos pegajoso. ESTIMADO. Vale también para el imán entre paneles.
+       D) Indicador del pegado: mientras se arrastra o se estira, una línea punteada dorada marca el borde de panel o la marca de la regla a la que quedó pegado el borde (una por eje).
+       E) OPCIÓN NUEVA (botón en la barra, apagado por defecto) «Guías de cursor»: dos líneas finas que cruzan todo el dibujo siguiendo el cursor, como el cruce de AutoCAD. Funciona con la regla visible u oculta; la lectura de coordenadas junto al título sigue al cursor también en ese caso.
+       F) OPCIÓN NUEVA (botón «123», apagado por defecto) «Regla tupida»: los números de la regla caen a unos 40 px entre sí (antes 70 px) // ESTIMADO, y el imán se pega a todos los números visibles. Con el botón apagado la regla y el imán quedan como en la v0.9.5.
+       - Cambian: PX, regla() (solo cómo elige el paso), marca(), marcaCerca(), imán(), snapE() (+ gE()), mueve() y tama() (solo anotan el pegado), curs(), dibuja() (dibuja las guías), dos botones y su CSS.
+       - POR VERIFICAR en pantalla real: que el 200 de la regla sea 200 al soltar (en Frente, Atrás, laterales y Planta), la sensación del radio de 6 px, y las guías de cursor con y sin regla.
+     v0.9.5 (aprobado: «dale como propones»; pedido: «imán en cada línea de la regla, así no tenga grilla»): IMÁN A LAS MARCAS DE LA REGLA. Solo cambian imán() y snapE() más dos funciones nuevas (marca() y marcaCerca()); el modelo, las reglas de unión, el historial, el 3D y las vistas NO cambian. Compatible con despiece-vistas.js v1.21.
+       A) Si un borde del panel queda a ≤ PX (8 px) de una marca de la regla, se pega a esa marca, sean las grandes o las pequeñas. Vale para el borde de inicio y el de fin, en los dos ejes de la vista, al arrastrar y al estirar con las manijas.
+       B) El paso de las marcas se calcula con la MISMA cuenta que regla() (marca grande 70 px o más; pequeñas = 1/5, o 1/4 en los pasos 2, 20, 200…), así lo que se ve es lo que se pega. Funciona igual con la regla oculta (botón 📐).
+       C) PRIORIDAD: 1.º bordes de otros paneles, 2.º marcas de la regla, 3.º redondeo al paso de cuadrícula (GRID) como hasta ahora. Con mucho zoom (marcas de 1 o 0,2 mm) la marca manda sobre el redondeo de 5 mm; con poco zoom (marcas de 100 mm o más) solo pega si el borde está cerca y si no, sigue el GRID.
+       D) Sigue mandando el interruptor del imán: apagado, no se pega a nada (como antes). Las vistas espejo (Atrás, L. Izq) usan los mismos múltiplos, porque las marcas son simétricas.
+       - POR VERIFICAR en pantalla real: el pegado con zoom alto y bajo en Frente, Atrás, laterales y Planta, y que el redondeo a 0,2 mm no dé decimales raros en las medidas.
+     v0.9.4 (pedido: «no se visualiza la tapa»): el boceto NO cambia de código, solo de versión; el arreglo está en despiece-vistas.js v1.21 (la tapa se dibuja como contorno punteado tenue en la Planta en corte y se puede elegir tocando su contorno). Con el v1.20 o anterior la tapa no se ve en esa miniatura.
+     v0.9.3 (aprobado: «OP. A» y «quiero que se comporte y se vea igual a las otras vistas»): REQUIERE despiece-vistas.js v1.20 (parámetro nuevo op.plantaCorte; con el v1.19 el boceto sigue funcionando, solo que la Planta de la ventana aparte queda sin cortar). El boceto lo enciende al montar el visor: DespieceVistas.montar($('v3'),{…, plantaCorte:true}). Efecto: en la ventana aparte la miniatura de Planta es un corte bajo la tapa, igual que Frente, L. Izq y L. Der, y las patas y travesaños se eligen ahí. NADA más cambió respecto de la v0.9.2.
+     v0.9.2 (aprobado: «PERFECTO»): NO se tocó despiece-vistas.js (se usa su API alojar() tal cual) ni el modelo, las reglas de unión, el historial ni las vistas.
+       A) VENTANA APARTE DEL 3D con PANELES ADENTRO: el visor ya reparte la ventana 50 / 50 entre los cortes y un hueco inferior cuando ese hueco tiene contenido (antes estaba vacío y los cortes ocupaban todo). Ahora ahí vive «Panel elegido» (por defecto). Tres botones nuevos en la barra (Paneles, Panel elegido, Lista de corte) deciden QUÉ paneles van a la ventana; el panel que va a la ventana SALE de la columna izquierda y vuelve solo al cerrar o traer el 3D. Es el mismo nodo (no hay copias), así que cada panel está en un solo sitio a la vez. Los botones solo aparecen con ratón (igual que el botón de la ventana). Con la ventana cerrada, el botón guarda la preferencia y se aplica al abrirla.
+          Para que el formulario funcione dentro de la ventana, $() también busca en el contenedor alojado y la lectura de #fm dejó de usar document.querySelector (ahora $('fm').querySelector…).
+       B) 3D AMPLIADO (⤢): se quitó el margen sobrante de abajo con las mismas reglas de altura que usa el visor en su ventana aparte (el visor ocupa todo el alto), solo dentro de #b3.full.
+       C) CLIC EN EL DIBUJO: toma el panel de MENOR ÁREA bajo el cursor y un segundo clic en el mismo punto (sin arrastrar) baja al siguiente, de pequeño a grande; así en Planta se alcanzan las patas bajo la tapa (y en el Frente las patas superpuestas). Arrastrar un panel ya elegido no cambia la selección; Mayús + clic y el marco funcionan como antes.
+       D) COLUMNA IZQUIERDA: botón en la barra para ocultarla o mostrarla (activo = visible; solo en pantallas anchas).
+       E) REINICIAR MESA pasó a la barra de herramientas como botón cuadrado rojo con icono; pide confirmación en el mismo botón (primer clic: se vuelve rojo lleno con ✓ durante 3 s; segundo clic: reinicia). Desapareció la barra de arriba.
+       F) «PANEL ELEGIDO» EN EL DIBUJO AMPLIADO: botón nuevo (solo se ve ampliado), apagado por defecto; al encenderlo el formulario aparece a la derecha del dibujo. Si el panel está en la ventana 3D, el botón queda apagado con el aviso en su rótulo.
+       - POR VERIFICAR en pantalla real: el aspecto de la ventana aparte con el panel debajo, el 3D ampliado sin margen y los iconos nuevos.
+     v0.9.1 (aprobado: «todo como propones»): sigue siendo un boceto aparte; NO se tocó despiece-vistas.js ni el modelo, las reglas de unión, el historial, la lista de corte ni la lógica de las vistas.
+       A) BARRA DE HERRAMIENTAS A LA IZQUIERDA del dibujo, dentro del recuadro «Dibujo» (se ve también ampliado): columna de botones CUADRADOS solo con icono; el estado activo va en dorado y el rótulo sale al pasar el ratón. Imán, Mano, Cotas, Escala y Reglas son botones de encendido (Reglas conserva la insignia con los pendientes). «Paso» es un botón que muestra su valor y recorre 1 → 5 → 10 → 50 mm con cada clic. El porcentaje de zoom y el mensaje de estado pasaron a la cabecera del recuadro. Si la columna no cabe a lo alto, se parte en otra columna.
+       B) TEXTOS DEL DIBUJO: solo se escribe el nombre del panel o paneles ELEGIDOS (antes todos, y se encimaban en el Frente).
+       C) PLANTA SIN TAPAR: el panel elegido se pinta con el mismo relleno que los demás (0,55; antes 0,85) y la selección se nota por el borde dorado y las manijas. Vale para todas las vistas.
+       D) TÍTULO DEL CORTE ELEGIDO en las cabeceras de «Dibujo» y de «3D»: «nombre · corte largo × ancho mm · grosor g» (misma regla que el rótulo del visor: las tres medidas del panel de mayor a menor); con varios, «N paneles elegidos».
+       E) SELECCIÓN 2D → 3D: un clic simple en un panel del dibujo (sin arrastrar) o Mayús + clic NO avisaba al 3D (solo se actualizaba al mover); ahora sí.
+       - POR VERIFICAR en pantalla real: los iconos de la columna, la columna en pantalla angosta y el título en la cabecera con nombres largos.
+     v0.9 (aprobado: «aprobado todo»): CINCO VISTAS, BARRA DE HERRAMIENTAS DENTRO DEL RECUADRO «DIBUJO» Y HORIZONTAL SIN TOPE EN 0. Sigue siendo un boceto aparte; NO se tocó despiece-vistas.js ni el modelo, las reglas de unión, el 3D, la lista de corte, el historial ni el formulario del panel.
+       A) VISTAS: Frente, Atrás, L. Izq, L. Der y Planta, con botones cuadrados con ícono de caja y la cara que se mira en ámbar (mismo estilo del visor 3D; el ícono de Atrás marca con línea punteada la cara trasera, porque el visor no tiene esa vista). Cada vista lleva UN signo de sentido (VS[..].sg) en un solo lugar:
+          Frente: x → derecha, z ↑ · Atrás: espejo del Frente, x crece hacia la IZQUIERDA (decisión mía, el visor 3D no la tiene) · L. Der: frente a la izquierda, y → derecha (es el «Lateral» de antes, con otro nombre) · L. Izq: espejo de L. Der, frente a la derecha · Planta: igual que antes (frente abajo).
+          El modelo NO cambia: lo que se espeja es solo la pantalla. Dentro del dibujo todo trabaja en coordenadas del modelo (mm() ya devuelve el modelo) y solo al dibujar se pasa a pantalla con sx(p, v).
+          Revisado con el signo: arrastre, estirar con manijas (los nombres e/w de la manija se intercambian en las vistas espejo), imán, cotas, caja de selección, Duplicar (la copia cae a la derecha de la pantalla), Espejo (simétrico en el modelo: igual en todas), flechas de teclado (→ mueve hacia la derecha de la pantalla), zoom a lo elegido, Ajustar, reglas en mm (muestran el valor del modelo: en las vistas espejo el 0 queda a la derecha y crece hacia la izquierda) y la lectura del cursor.
+       B) BARRA DE HERRAMIENTAS DEL 2D en el recuadro «Dibujo» (se ve también ampliado con ⤢): vistas, Imán y Paso, ↶ ↷, zoom (− % + Ajustar ⌖), Mano, Cotas, Escala, Duplicar, Espejo, 🔒, Reglas y Aplicar reglas, + Panel y Quitar. En la barra de arriba queda solo «Reiniciar mesa» (es global). El mensaje de estado (#st) pasó a la barra del recuadro para que se lea también ampliado. En pantalla angosta la barra se parte en varias filas y el dibujo conserva un alto mínimo de 120 px // ESTIMADO (el recuadro se desplaza si no cabe).
+       C) SIN TOPE EN 0 EN EL EJE HORIZONTAL DE CADA VISTA (x en Frente, Atrás y Planta; y en L. Izq y L. Der): al arrastrar, estirar y con las flechas ya no se fuerza Math.max(0, …) en ese eje. La altura de la vista (z en Frente, Atrás y laterales; y en Planta) sigue con piso en 0. El encuadre, «Ajustar» y el zoom a lo elegido incluyen los valores negativos (antes el lienzo arrancaba siempre en 0).
+       - POR VERIFICAR en pantalla real: las vistas Atrás y L. Izq (arrastre, manijas, cotas y flechas en espejo), el ícono de Atrás, y la barra en pantalla angosta.
+       - PENDIENTE (no se tocó): los campos x / y del formulario siguen con mínimo 0, así que no aceptan escribir un valor negativo (sí lo muestran si el panel ya quedó en negativo por arrastre).
+     v0.8 (aprobado: «dale a la regla de escala con zoom»): ESCALA EN X Y EN Y del dibujo 2D. Sigue siendo un boceto aparte; no cambia el modelo, el 3D, las reglas de unión, las cotas, el historial ni la lista de corte.
+       A) Dos reglas en mm pegadas al borde de arriba (eje horizontal de la vista) y al borde izquierdo (eje vertical, 0 = piso). Las marcas se reajustan SOLAS con el zoom y el desplazamiento: la marca grande cae siempre a unos 70 px o más (pasos de 1, 2, 5, 10, 20, 50, 100… hasta 10 000 mm) y las pequeñas dividen ese paso en 5 (en 4 para los pasos 2, 20, 200…). Siguen la vista actual (Frente, Lateral o Planta) y los rótulos de eje del pie del dibujo.
+       B) Cursor: una línea dorada en cada regla marca dónde está el puntero, y en la cabecera del recuadro «Dibujo» se lee su posición («x 523 · z 410 mm»).
+       C) Botón «📐 Escala» junto a «Cotas» (encendido por defecto) para ocultar o mostrar las reglas.
+       D) Las reglas se dibujan sobre el dibujo (unos 18 px de borde, translúcidas) y NO capturan el ratón: arrastrar, estirar, caja de selección, rueda y mano funcionan igual debajo.
+       - Todo en mm; tamaños (18 px de franja, 70 px entre marcas grandes) // ESTIMADO.
+       - POR VERIFICAR en pantalla real: legibilidad de las marcas con tu monitor y que las franjas no estorben en los bordes del dibujo.
+     v0.7.1 (pedido: «apenas selecciono la pata, sale el letrero», en Opera): el cuadro «Explora más / Traducir / Buscar / Copiar / Instantánea» es la ventanita de selección de texto de Opera; no la abre el boceto. Solo cambia el 2D y nada más: el dibujo (#c) y todo lo que lleva dentro (rótulos, cotas, manijas) ya no se puede seleccionar como texto (user-select:none) y el lienzo ignora el inicio de una selección (selectstart). El resto de la página (formularios, lista de piezas, números) se puede seleccionar y editar igual que antes.
+       - NO cambia: arrastre, estiramiento, selección de paneles, teclado, zoom, cotas, reglas ni el 3D.
+       - POR VERIFICAR en Opera real: que el cuadro ya no aparezca al seleccionar una pata. En mi navegador de prueba (Chromium) no se reprodujo, así que esto es la corrección estándar, sin confirmar en Opera.
+     v0.7 (aprobado: «dale como propones», opción B): INTERRUPTOR «REGLAS» (plan, sección 14.3 punto 1). Sigue siendo un boceto aparte; NO se tocó despiece-vistas.js ni el dibujo, el 3D, las cotas, el candado, el imán, el historial ni la lista de corte.
+       A) Interruptor «🔗 Reglas» en la barra, APAGADO por defecto. Apagado, arrastrar, estirar o escribir una medida en un panel NUNCA mueve ni estira a otros, y los ejes de un panel con regla ya no se bloquean (solo el candado bloquea). Las reglas de unión se siguen guardando en cada panel desde «Regla de unión», pero no actúan.
+       B) Botón «Aplicar reglas»: aplica todas las reglas de una vez y queda en el historial (se puede deshacer). Solo está activo si hay reglas pendientes (con Reglas apagado).
+       C) Aviso: una insignia dorada con el número en el interruptor = cuántos paneles cambiarían al aplicar las reglas (se calcula en una copia; no cambia nada). Con Reglas encendido no hay pendientes porque se aplican en vivo.
+       D) Encendido = como hasta v0.6: reglas en vivo y ejes con regla bloqueados. Al encender se aplican de una vez las pendientes (se puede deshacer). El interruptor en sí no entra al historial.
+       E) «Sobre otro panel» acepta VARIOS paneles (casillas en el formulario): el panel se apoya a la altura de la más alta. La tapa de la mesa de ejemplo queda sobre las 4 patas (antes solo sobre pf-i y no seguía a las demás). Si se desmarcan todas, se avisa y se conserva la regla.
+       F) Con Reglas apagado, el formulario avisa «esta regla se guarda, pero no actúa» en el panel que tenga regla.
+       - Datos: p.sobre pasa de un id a una lista de ids (solo en memoria; el boceto no guarda nada). «Entre» (ex / ey) no cambia.
+       - POR VERIFICAR en pantalla real: el aspecto de la insignia y de las casillas de «Sobre», y el flujo apagar → arrastrar → aplicar.
+     v0.6 (pedido: bajar el rótulo de la ventana aparte como en despiece, y que el 3D ampliado no quede cortado abajo). Sigue siendo un boceto aparte; NO se tocó despiece-vistas.js ni el modelo, el dibujo 2D, las reglas, el historial ni la lista de corte.
+       A) RÓTULO DE LA ISOMÉTRICA MÁS ABAJO: despiece.html tiene un reinicio global (*{margin:0}) y este boceto no: el párrafo del rótulo («lateral (pt-d) · corte…») conservaba el margen inferior del navegador (1 em = 13 px) y quedaba más arriba que en la ventana aparte de despiece. Se añade el mismo reinicio de márgenes, pero SOLO dentro del visor (:where(.vv) *{margin:0}, sin peso de selector, así que cualquier margen que el visor declare sigue mandando). Afecta al visor en la página y en la ventana aparte.
+       B) 3D AMPLIADO (⤢) SIN CORTE ABAJO: con el visor ancho, la isométrica y la lista de piezas se limitaban al 62 % del alto de la pantalla (--vv-alto por defecto), así que la lista salía cortada con barra de desplazamiento y quedaba un hueco vacío bajo el rótulo. Ahora, solo con el recuadro ampliado, el boceto fija --vv-alto al alto disponible (alto del recuadro − 110 px // ESTIMADO, mínimo 160 px) cada vez que redibuja el 3D (al ampliar, al cerrar y al cambiar el tamaño de la ventana). Fuera del modo ampliado no se toca (queda como en v0.5).
+       - NO cambia: la ventana aparte (tamaño, botón, aviso), los botones compactos, la barra divisoria ni nada del 2D.
+       - POR VERIFICAR en pantalla real: el rótulo en tu ventana aparte (donde la tengas maximizada) y el 3D ampliado en tu monitor.
+       - SIN RESOLVER (ver mensaje): los «Corte L. Izq» y «Corte L. Der» de la ventana aparte se ven vacíos con esta mesa porque el visor busca piezas con id «lat-izq» y «lat-der» (la mesa de noche de despiece) y las patas del boceto tienen otros ids. No es del boceto: es del visor; queda por decidir.
+     v0.5 (pedido: ventana aparte del 3D como la de despiece, y botones del 3D al tamaño compacto del boceto). Sigue siendo un boceto aparte; NO se tocó despiece-vistas.js ni el modelo, el dibujo 2D, las reglas, el historial ni la lista de corte.
+       A) VENTANA APARTE: botón nuevo en la cabecera del recuadro 3D (el cuadrado con flecha, el mismo icono de despiece.html), junto a ⤢. Usa DespieceVistas.sacar() / traer() tal cual: abre la ventana del visor con su mismo tamaño y su misma disposición (cuatro miniaturas a la derecha, sin lista de piezas, isométrica ocupando el alto), así que queda igual que la de despiece. Con la ventana abierta el botón queda en dorado, el recuadro 3D muestra un aviso y ⤢ se desactiva; pulsar el botón (o cerrar la ventana) trae el 3D de vuelta. Solo aparece con ratón (el mismo criterio de despiece: hover y puntero fino). Si el navegador bloquea la ventana emergente se avisa arriba a la derecha.
+       B) En la ventana aparte, el hueco del árbol queda oculto mientras esté vacío (el boceto no tiene árbol): las cuatro miniaturas usan todo el alto de la columna.
+       C) BOTONES DEL 3D COMPACTOS (con ratón): los iconos del visor pasan de 44 px a 30 px (icono de 24 a 18 px) // ESTIMADO, la fila de «Ajustes» a 28 px y los botones de pieza (cuando se ven) a 26 px. Con pantalla táctil (pointer:coarse) se conservan los tamaños grandes. Es solo estilo de ESTA página (el visor no cambió); la ventana aparte lo hereda porque el visor le copia los estilos de la página.
+       - POR VERIFICAR en pantalla real: el tamaño de la ventana aparte con tu monitor, popups permitidos para el archivo local, y que 30 px se lea bien.
+     v0.4 (aprobado: «dale 1 y 2»): GLOSARIO DE EJES. Sigue siendo un boceto aparte (no es parte de despiece.html, no guarda nada, sin Firebase). NO incluye el interruptor «Reglas» (queda para la v0.5).
+       A) 3D: los paneles ya se guardan con la convención de Marto y se pasan tal cual a despiece-vistas.js v1.17 (DespieceVistas.EJES = 'xyz'). Si la carpeta trae un visor anterior (sin EJES), v3() intercambia y ↔ z al enviar, como lo hacía despiece.html v2.16.
+       B) Modelo: x = ancho (izquierda → derecha), y = PROFUNDIDAD (frente → atrás), z = ALTURA (piso → arriba); w con x, d con y, h con z (los tamaños no cambian de nombre). Antes: y = altura y z = profundidad. Las medidas de los paneles no cambian: solo se intercambian los valores de posición y ↔ z.
+       C) Vistas: Frente = x → derecha, z ↑ arriba; Lateral = y → hacia atrás, z ↑ arriba; Planta = x → derecha, y ↑ hacia atrás (el frente queda abajo). Los rótulos de la barra y de los campos usan los nombres nuevos.
+       D) Regla de unión «entre dos paneles (en z)» pasa a «(en y)» (propiedad interna ez → ey; «Sobre otro panel» ahora apoya en z). Las reglas hacen lo mismo que antes.
+       E) Mesa de ejemplo: mismas piezas y medidas que en v0.3 (con y ↔ z intercambiadas), por eso el dibujo y el 3D se ven igual.
+       - NO cambia: arrastre, manijas, imán, zoom, cotas, selección múltiple, duplicar, espejo, candado, deshacer, lista de corte, disposición.
+       - POR VERIFICAR en pantalla real: Lateral y Planta (ejes y rótulos), espejo en Lateral, y el 3D con despiece-vistas.js v1.17.
+     v0.3 (aprobado: «dale a todo»): sigue siendo un boceto aparte (no es parte de despiece.html, no guarda nada, sin Firebase).
+       A) Interfaz más compacta (estilo Sweet Home): letra 13 px, botones y campos de 28 px, filas de 24 px, columna izquierda de 250 px, manijas de 8 px (todo ESTIMADO). Con pantalla táctil (pointer:coarse) se conserva el tamaño grande (36 px, 15 px, manijas de 16 px) para poder tocar.
+       B) Selección múltiple: Mayús + clic suma o quita un panel; arrastrar en un fondo vacío dibuja un marco que elige lo que toca (con Mayús suma); clic en vacío deselecciona. Arrastrar o usar las flechas mueve todo lo elegido (los paneles con candado o con regla de unión no se mueven en lo que la regla manda). Las manijas de tamaño solo salen con UN panel elegido. En la lista, Ctrl o Mayús + clic también suman.
+          CAMBIO: arrastrar un fondo vacío ya NO desplaza el dibujo (era un atajo de v0.2); para desplazar: botón ✋ Mano, botón central del ratón.
+       C) Duplicar (botón o Ctrl+D): copia desplazada 50 mm (ESTIMADO) en el eje horizontal de la vista; la copia nace libre (sin reglas de unión ni candado). Supr quita lo elegido (salta los que tienen candado).
+       D) Espejo: duplica lo elegido simétrico respecto al centro del mueble en el eje horizontal de la vista (Frente y Planta: x; Lateral: z). Si el panel ya está centrado y su espejo caería encima, no lo duplica y lo avisa. La copia nace libre.
+       E) Candado por panel (botón 🔒 de la barra para lo elegido, o el 🔒 de cada fila): el panel no se arrastra, no se estira, no se mueve con flechas y sus campos quedan bloqueados. Frena al usuario, NO a las reglas de unión: si una regla lo recalcula, se recalcula.
+       F) Cotas en vivo (botón 📏 Cotas, encendido): con un panel elegido se ven su ancho y su alto en la vista actual; mientras se arrastra o se estira también se ve la distancia al panel vecino más cercano por la izquierda, derecha, arriba y abajo (solo vecinos visibles y no elegidos).
+       G) Zoom a la selección (botón ⌖): encuadra lo elegido con margen. Paso de cuadrícula elegible (1 / 5 / 10 / 50 mm; antes fijo en 5). Las líneas del fondo siguen fijas (fina 100, principal 500).
+       - La selección se guarda en el historial de deshacer junto con los paneles. Ocultar y candado también se deshacen.
+       - NO incluye: cajones, puertas, herrajes, costos, guardado, giro, cantos, pellizco con dos dedos.
+       - POR VERIFICAR en pantalla real: arrastre con marco y manijas con el dedo; legibilidad de las cotas con zoom; el 3D con despiece-vistas.js v1.16.
+     v0.2: manijas, zoom y mano, cuadrícula principal, Visible, deshacer/rehacer, nueva disposición.
+     v0.2 (detalle) (aprobado: «dale como propones»): sigue siendo un boceto aparte. NO es parte de despiece.html, no guarda nada y no usa Firebase.
+       A) Manijas de tamaño en el panel elegido (4 esquinas y 4 bordes): estirar en el dibujo con el mismo imán y la misma cuadrícula. Solo aparecen las manijas que la regla de unión permite (lo que manda la regla sigue bloqueado). Tamaño mínimo 1 mm (ESTIMADO).
+       B) Zoom (rueda con el cursor como centro, botones − / +, «Ajustar») y Mano (botón ✋, o botón central del ratón, o arrastrar un fondo vacío cuando hay zoom). Límites de zoom 30 %–4000 % (ESTIMADO). Sin pellizco con dos dedos: en el teléfono se usan los botones.
+       C) Cuadrícula con líneas principales: fina cada 100 mm, principal cada 500 mm (ESTIMADO); si el zoom aleja demasiado, los pasos se agrandan solos.
+       D) Casilla «Visible» por panel (solo oculta en dibujo y 3D; la lista de corte lo sigue contando) y deshacer/rehacer (botones, Ctrl+Z, Ctrl+Y o Ctrl+Mayús+Z; hasta 100 pasos, ESTIMADO). Teclear en un campo junta lo tecleado en un solo paso; las flechas, si están separadas menos de 0,7 s, también.
+       E) Disposición: barra superior única; columna izquierda de 280 px (ESTIMADO) con lista de paneles, panel elegido y lista de corte plegable; a la derecha el dibujo 2D arriba y el 3D abajo con una barra divisoria que se arrastra (20 %–80 %); botón ⤢ para ampliar cada recuadro (Esc lo cierra). En pantalla angosta (≤ 900 px) hay pestañas Dibujo | 3D | Lista; el panel elegido queda en «Lista».
+       F) Mientras se arrastra, el encuadre del dibujo queda fijo (antes se re-escalaba al crecer el mueble y el panel «huía» del dedo). Se reajusta al soltar.
+       - Una vista a la vez (Frente, Lateral, Planta). La doble vista queda para después.
+       - NO incluye: cajones, puertas, herrajes, costos, guardado, giro de paneles, cantos, ni pellizco con dos dedos.
+       - POR VERIFICAR en pantalla real: que el 3D (despiece-vistas.js) se redibuje bien al mover la barra divisoria, ampliar o cambiar de pestaña (aquí se le vuelve a pasar los datos, pero no hay evento de tamaño documentado); arrastre y manijas con el dedo.
+     v0.1: primer boceto (mesa de ejemplo, reglas de unión, imán, lista de corte, 3D con despiece-vistas.js).
+     Formato de paneles (desde v0.4): {x, y, z, w, h, d} en mm (origen: esquina frontal inferior izquierda; x derecha, y hacia atrás, z arriba; w con x, d con y, h con z): el que lee despiece-vistas.js v1.17 (antes y = arriba y z = atrás). Las reglas de la mesa son mías y ESTIMADO. -->
+<style>
+:root{--bg:#0b0c0e;--surf:#15171a;--surf-light:#1d2024;--brd:#3a3d42;--txt:#e6e0d4;--muted:#a39d90;--gold:#e8b84a;--gold-bg:#e8b84a22;--wood:#9a7655;--wood2:#b4824f;--err:#d4574a;--M:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--txt);font:13px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header{padding:5px 10px;border-bottom:1px solid var(--brd);flex:none}h1{margin:0;font-size:.95rem;font-weight:600}h1 small{color:var(--gold);font-weight:400}header p{margin:2px 0 0;color:var(--muted);font-size:.8rem}
+button,select,input{font:inherit;color:var(--txt);background:var(--surf-light);border:1px solid var(--brd);border-radius:5px;padding:3px 8px;min-height:28px}
+button{cursor:pointer}button.on{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+input[type=checkbox]{min-height:0;width:15px;height:15px;padding:0;accent-color:var(--gold)}
+#tb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--brd);flex:none}#tb .sep{width:1px;height:20px;background:var(--brd);margin:0 2px}#tb .sp1{flex:1}#tb label{display:flex;gap:4px;align-items:center}#zl{min-width:48px;text-align:center;font-size:.8rem}
+/* v0.9 · barra de herramientas dentro del recuadro Dibujo */
+#b2{overflow:auto}#wk{flex:1;min-height:0;display:flex;gap:6px}#b2 #tb{flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:4px;padding:0;border-bottom:0;max-height:100%;overflow:auto;flex:none}#b2 #tb .sep{width:24px;height:1px;margin:2px 3px}#b2 #c{min-height:120px}#st{font-size:.8rem;white-space:nowrap}
+.bh h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bh h2 span{font-weight:400;color:var(--txt);font-size:.8rem}
+/* v0.9.2 */
+#wg{display:contents}#wg[hidden],.vb[hidden]{display:none}
+.vb.rojo{border-color:var(--err);color:var(--err)}.vb.rojo.conf{background:var(--err);color:#fff;border-color:var(--err)}
+#b2:not(.full) #pnl{display:none}#b2.full #ocu{display:none}
+#pnlamp{display:none;flex:none;width:270px;overflow:auto}#b2.full.pnl #pnlamp{display:block}
+@media(min-width:901px){#app.sinizq{grid-template-columns:minmax(0,1fr)}#app.sinizq #izq{display:none}}
+/* 3D ampliado: el visor ocupa todo el alto (mismas reglas de altura que usa en su ventana aparte) */
+@media(min-width:544px){#b3.full #v3{overflow:hidden;display:flex;flex-direction:column}#b3.full .vv-root{flex:1 1 0;min-height:0;height:auto;display:flex;flex-direction:column}#b3.full .vv-main{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}#b3.full .vv-stage{display:flex;flex-direction:column;min-height:0;min-width:0}#b3.full .vv-stage>*{flex:none}#b3.full .vv-stage>.vv-aj{position:absolute}#b3.full .vv-stage>.vv-is{flex:1 1 0;min-height:260px;position:relative}#b3.full .vv-is svg{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none}#b3.full .vv-rail{max-height:none;min-height:0;overflow:auto}}
+.vb{position:relative}.vb .bdg{position:absolute;top:-5px;right:-5px;margin:0}.vb b{font-size:.8rem;font-weight:600}
+.vb{width:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}.vb svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.tabs{display:none;gap:6px;padding:6px 12px;flex:none}.tabs button{flex:1}
+#app{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:6px;padding:6px}
+#izq{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+#der{display:flex;flex-direction:column;min-height:0;min-width:0}
+.box{background:var(--surf);border:1px solid var(--brd);border-radius:10px;padding:8px;display:flex;flex-direction:column;min-height:0;min-width:0}
+#b2{flex:var(--r,6) 1 0}#b3{flex:calc(10 - var(--r,6)) 1 0;overflow:hidden}
+#sp{flex:0 0 10px;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center}#sp::after{content:"";width:48px;height:3px;border-radius:2px;background:var(--brd)}#sp:hover::after{background:var(--gold)}
+.box.full{position:fixed;inset:0;z-index:50;border-radius:0;flex:none}
+.bh{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex:none}.bh h2{flex:1;margin:0}.bh button{min-height:28px;padding:2px 8px}.bh .ic{width:28px;min-width:28px;padding:0;display:inline-flex;align-items:center;justify-content:center}.bh .ic[hidden]{display:none}.bh .ic svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}#vv-ph{margin:8px 4px}
+h2{margin:0 0 8px;font-size:.9rem;font-weight:600;color:var(--gold)}
+section.p{background:var(--surf);border:1px solid var(--brd);border-radius:10px;padding:8px}
+#c{flex:1;min-height:0;width:100%;background:#101215;border-radius:8px;touch-action:none;display:block;user-select:none;-webkit-user-select:none}
+#c rect.p{fill:var(--wood2);fill-opacity:.55;stroke:var(--wood);stroke-width:1.4;vector-effect:non-scaling-stroke;cursor:grab}#c rect.p.sel{fill-opacity:.55;stroke:var(--gold);stroke-width:2.4}#c rect.p.bq{stroke-dasharray:5 3}#mdm{background:var(--surf);color:var(--tx,var(--text,#ddd));border:1px solid var(--brd);border-radius:10px;padding:12px;width:min(360px,92vw)}#mdm::backdrop{background:#0008}.mpg{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin:6px 0}.mpl{display:flex;flex-direction:column;font-size:11px}.mpl input[type=number],.mpl select{width:100%}#hdb.on{background:var(--gold);color:#000}#c.hdib,#c.hdib *{cursor:crosshair!important}#c .hu.on{pointer-events:auto;cursor:move}#c .hu.hs{stroke:#fff;stroke-width:2}#c .hh2{fill:var(--gold);stroke:#000;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}#c .hu{fill:#0009;stroke:var(--gold);stroke-width:1.2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}#c .mq{fill:#e8b84a18;stroke:var(--gold);stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+#c .cl{stroke:var(--gold);stroke-width:1;vector-effect:non-scaling-stroke}#c .cg{stroke:#7fd1ff;stroke-width:1;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}#c text.cota{fill:var(--gold);paint-order:stroke;stroke:#101215;stroke-width:3px;stroke-linejoin:round}#c text.cotg{fill:#7fd1ff;paint-order:stroke;stroke:#101215;stroke-width:3px;stroke-linejoin:round}
+#c.mano rect.p,#c.mano .hd{cursor:grab}
+#c .esc{pointer-events:none}#c .esc *{pointer-events:none}#c .eb{fill:#161a1f;fill-opacity:.92}#c .et{stroke:#8a8f98;stroke-width:1;vector-effect:non-scaling-stroke}#c .esc text.el{fill:#a9adb5;text-anchor:start;stroke:none;paint-order:normal}#c .ecur{stroke:var(--gold);stroke-width:1.6;vector-effect:non-scaling-stroke}
+#c .sng{stroke:var(--gold);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}#c .gcr{stroke:#ffffff;stroke-opacity:.4;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+#c .hd{fill:var(--gold);stroke:#000;stroke-width:1;vector-effect:non-scaling-stroke}
+#c .hd[data-hd=nw],#c .hd[data-hd=se]{cursor:nwse-resize}#c .hd[data-hd=ne],#c .hd[data-hd=sw]{cursor:nesw-resize}#c .hd[data-hd=n],#c .hd[data-hd=s]{cursor:ns-resize}#c .hd[data-hd=e],#c .hd[data-hd=w]{cursor:ew-resize}
+#c text{fill:var(--txt);pointer-events:none;text-anchor:middle}#c .piso{stroke:var(--muted);stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#c .g{stroke:#ffffff12;stroke-width:1;vector-effect:non-scaling-stroke}#c .gp{stroke:#ffffff2e;stroke-width:1;vector-effect:non-scaling-stroke}
+.f{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.f label,.r label{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);gap:2px}.f input{width:100%;min-width:0}.r{display:grid;gap:6px;margin-top:8px}.r select{width:100%}.bdg{display:inline-block;min-width:16px;margin-left:6px;padding:0 4px;border-radius:8px;background:var(--gold);color:#111;font-size:.7rem;line-height:16px;text-align:center}.bdg[hidden]{display:none}.r .ck{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.r .ck .mu{grid-column:1/-1}.r .ck label{flex-direction:row;align-items:center;gap:5px;color:var(--txt)}.r .ck input{min-height:0;width:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:4px 6px;border-bottom:1px solid var(--brd);text-align:left}th{color:var(--muted);font-weight:400}.mu{color:var(--muted);font-size:.8rem}
+#ls{display:flex;flex-direction:column;gap:3px;max-height:32vh;overflow:auto}.row{display:flex;gap:4px;align-items:center}.row button.lkb{flex:none;min-height:24px;padding:0 4px;background:none;border-color:transparent;opacity:.55}.row button.lkb.on{opacity:1;border-color:var(--gold)}.row button{flex:1;text-align:left;min-height:24px;padding:1px 6px;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details summary{cursor:pointer;color:var(--gold);font-size:.9rem;font-weight:600}details[open] summary{margin-bottom:8px}.nota{margin:6px 0 0;flex:none}
+#v3{flex:1;min-height:0;overflow:auto}
+/* v0.5 · botones del visor al tamaño compacto del boceto (solo con ratón; con pantalla táctil quedan grandes). El visor inyecta sus reglas después de este bloque: por eso llevan .vv delante (más específicas). ESTIMADO: 30 / 18 / 28 / 26 px */
+@media(pointer:fine){.vv .vv-ic{width:30px;min-width:30px;height:30px;min-height:30px;border-radius:6px}.vv .vv-ic svg{width:18px;height:18px}.vv .vv-sep{height:20px}.vv .vv-tool{gap:4px}.vv .vv-aj{top:40px}.vv .vv-aj .chk{min-height:28px}.vv .vv-chips .b{min-height:26px;padding:0 8px;font-size:.78rem}}
+body.vv-ven .vv-arbol:empty{display:none}
+/* v0.6 · reinicio de márgenes como el de despiece.html (*{margin:0}), solo dentro del visor y sin peso de selector */
+:where(.vv) *{margin:0}
+@media(pointer:coarse){.vb{width:36px;min-width:36px}body{font-size:15px}button,select,input{min-height:36px;padding:6px 10px}.row button,.row button.lkb{min-height:32px}input[type=checkbox]{width:18px;height:18px}}
+@media(max-width:900px){
+ .tabs{display:flex}
+ #app{display:flex;flex-direction:column;padding:6px}
+ #izq{flex:1}#der{flex:1}#sp{display:none}#b2,#b3{flex:1}
+ body[data-tab=d] #izq,body[data-tab=d] #b3,body[data-tab=3] #izq,body[data-tab=3] #b2,body[data-tab=l] #der{display:none}
+ #ls{max-height:30vh}
+}
+</style></head><body data-tab="d">
+<header><h1>Boceto · Canvas 2D editable <small>v0.9.6</small></h1><p>Mesa de ejemplo. Arrastra un panel o estíralo con sus manijas; cambia medidas o reglas de unión y mira cómo se reacomoda el resto. Todo es un boceto: no se guarda.</p></header>
+<div class="tabs"><button data-tab="d" class="on">Dibujo</button><button data-tab="3">3D</button><button data-tab="l">Lista</button></div>
+<div id="app">
+ <div id="izq">
+  <section class="p" id="pn-ls"><h2>Paneles <span class="mu" style="font-weight:400">· casilla = Visible</span></h2><div id="ls"></div></section>
+  <section class="p" id="pn-fm"><h2>Panel elegido</h2><div id="fm"></div></section>
+  <section class="p" id="pn-ct"><details open><summary>Lista de corte</summary><div class="mu" style="margin-bottom:6px">ESTIMADO: grosor = la medida más chica</div><div id="ct"></div></details></section>
+ </div>
+ <div id="der">
+  <div class="box" id="b2"><div class="bh"><h2>Dibujo <span id="cut2"></span></h2><span id="ecv" class="mu"></span><span id="zl" class="mu">100%</span><span id="st" class="mu"></span><button data-fs="b2" title="Ampliar">⤢</button></div><div id="wk"><div id="tb"><button class="vb on" data-vt="f" title="Frente" aria-label="Frente"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3,7 15,13 21,10 9,4"/><polygon points="3,7 15,13 15,22 3,16" style="fill:var(--gold);fill-opacity:.9"/><polygon points="15,13 21,10 21,19 15,22"/></svg></button><button class="vb" data-vt="a" title="Atrás" aria-label="Atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="9,4 21,10 21,19 9,13" style="fill:var(--gold);fill-opacity:.55;stroke-dasharray:2 2"/><polygon points="3,7 15,13 21,10 9,4"/><polygon points="3,7 15,13 15,22 3,16"/><polygon points="15,13 21,10 21,19 15,22"/></svg></button><button class="vb" data-vt="i" title="L. Izq" aria-label="L. Izq"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(24 0) scale(-1 1)"><polygon points="3,7 15,13 21,10 9,4"/><polygon points="3,7 15,13 15,22 3,16"/><polygon points="15,13 21,10 21,19 15,22" style="fill:var(--gold);fill-opacity:.9"/></g></svg></button><button class="vb" data-vt="d" title="L. Der" aria-label="L. Der"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3,7 15,13 21,10 9,4"/><polygon points="3,7 15,13 15,22 3,16"/><polygon points="15,13 21,10 21,19 15,22" style="fill:var(--gold);fill-opacity:.9"/></svg></button><button class="vb" data-vt="p" title="Planta" aria-label="Planta"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3,7 15,13 21,10 9,4" style="fill:var(--gold);fill-opacity:.9"/><polygon points="3,7 15,13 15,22 3,16"/><polygon points="15,13 21,10 21,19 15,22"/></svg></button><span class="sep"></span><input type="checkbox" id="im" checked hidden><button class="vb on" id="imb" type="button" title="Imán: los bordes se pegan a otros paneles (encendido)" aria-label="Imán: los bordes se pegan a otros paneles (encendido)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/></svg></button><button class="vb" id="gp" type="button" title="Paso de la cuadrícula al arrastrar: 5 mm (clic para cambiar)" aria-label="Paso de la cuadrícula al arrastrar: 5 mm (clic para cambiar)"><b id="gpv">5</b></button><span class="sep"></span><button class="vb" id="un" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer (Ctrl+Z)">↶</button><button class="vb" id="re" type="button" title="Rehacer (Ctrl+Y)" aria-label="Rehacer (Ctrl+Y)">↷</button><span class="sep"></span><button class="vb" id="zm" type="button" title="Alejar" aria-label="Alejar">−</button><button class="vb" id="zp" type="button" title="Acercar" aria-label="Acercar">+</button><button class="vb" id="zf" type="button" title="Ajustar todo el mueble" aria-label="Ajustar todo el mueble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="vb" id="zs" type="button" title="Zoom a lo elegido" aria-label="Zoom a lo elegido">⌖</button><span class="sep"></span><button class="vb" id="mn" type="button" title="Mano: arrastrar para desplazar el dibujo" aria-label="Mano: arrastrar para desplazar el dibujo">✋</button><button class="vb on" id="cot" type="button" title="Cotas en vivo" aria-label="Cotas en vivo">📏</button><button class="vb on" id="esc" type="button" title="Escala en mm en los bordes del dibujo (sigue el zoom)" aria-label="Escala en mm en los bordes del dibujo (sigue el zoom)">📐</button><button class="vb" id="gcr" type="button" title="Guías de cursor tipo AutoCAD: dos líneas que cruzan el dibujo siguiendo el cursor" aria-label="Guías de cursor tipo AutoCAD: dos líneas que cruzan el dibujo siguiendo el cursor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20"/><rect x="9" y="9" width="6" height="6"/></svg></button><button class="vb" id="rtp" type="button" title="Regla tupida: más números en la regla (el imán se pega a todos los números)" aria-label="Regla tupida: más números en la regla (el imán se pega a todos los números)" style="font-size:10px;font-weight:700;letter-spacing:-.5px">123</button><span class="sep"></span><button class="vb" id="dup" type="button" title="Duplicar lo elegido (Ctrl+D)" aria-label="Duplicar lo elegido (Ctrl+D)">⧉</button><button class="vb" id="esp" type="button" title="Espejo: duplicar simétrico al centro del mueble, en el eje horizontal de la vista" aria-label="Espejo: duplicar simétrico al centro del mueble, en el eje horizontal de la vista">⇋</button><button class="vb" id="cd" type="button" title="Candado: lo elegido no se mueve ni se estira" aria-label="Candado: lo elegido no se mueve ni se estira">🔒</button><span class="sep"></span><button class="vb" id="rg" type="button" title="Reglas apagadas: se guardan pero no actúan. Pulsa para encenderlas." aria-label="Reglas apagadas: se guardan pero no actúan. Pulsa para encenderlas.">🔗<span id="rgn" class="bdg" hidden>0</span></button><button class="vb" id="rga" type="button" title="Aplicar reglas pendientes" aria-label="Aplicar reglas pendientes">✓</button><span class="sep"></span><button class="vb" id="mas" type="button" title="Añadir panel" aria-label="Añadir panel">＋</button><button class="vb" id="mod" type="button" title="Módulo: Marco de puerta" aria-label="Módulo: Marco de puerta">▦</button><button class="vb" id="hdb" type="button" title="Dibujar hueco: arrastra un rectángulo sobre el panel elegido (Esc sale)" aria-label="Dibujar hueco">⬚</button><button class="vb" id="del" type="button" title="Quitar lo elegido (Supr)" aria-label="Quitar lo elegido (Supr)">🗑</button><span class="sep"></span><span id="wg"><button class="vb" id="wl" type="button" title="Llevar «Paneles» a la ventana 3D (sale de la columna izquierda; se aplica al abrir la ventana)" aria-label="Llevar «Paneles» a la ventana 3D (sale de la columna izquierda; se aplica al abrir la ventana)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="vb on" id="wf" type="button" title="Llevar «Panel elegido» a la ventana 3D (sale de la columna izquierda; se aplica al abrir la ventana)" aria-label="Llevar «Panel elegido» a la ventana 3D (sale de la columna izquierda; se aplica al abrir la ventana)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button class="vb" id="wc" type="button" title="Llevar «Lista de corte» a la ventana 3D (sale de la columna izquierda; se aplica al abrir la ventana)" aria-label="Llevar «Lista de corte» a la ventana 3D (sale de la columna izquierda; se aplica al abrir la ventana)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 10h16M4 15h16M10 5v14"/></svg></button><span class="sep"></span></span><button class="vb on" id="ocu" type="button" title="Columna izquierda: visible (pulsa para ocultarla)" aria-label="Columna izquierda: visible (pulsa para ocultarla)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M9.5 5v14"/></svg></button><button class="vb" id="pnl" type="button" title="Mostrar «Panel elegido» junto al dibujo ampliado" aria-label="Mostrar «Panel elegido» junto al dibujo ampliado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M14.5 5v14M17 9h.01M17 12h.01"/></svg></button><span class="sep"></span><button class="vb rojo" id="rst" type="button" title="Reiniciar mesa (pide confirmación)" aria-label="Reiniciar mesa (pide confirmación)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 4v4h4"/></svg></button></div><svg id="c" role="img" aria-label="Dibujo del mueble"></svg><aside id="pnlamp"></aside></div><p class="mu nota" id="vh"></p></div>
+  <div id="sp" title="Arrastra para dar más espacio al dibujo o al 3D"></div>
+  <div class="box" id="b3"><div class="bh"><h2>3D <span id="cut3"></span></h2><button class="ic" id="vv-ven" type="button" hidden aria-pressed="false" title="Abrir el 3D en otra ventana" aria-label="Abrir el 3D en otra ventana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></button><button data-fs="b3" title="Ampliar">⤢</button></div><div id="v3"></div></div>
+ </div>
+</div>
+<div id="casa" hidden></div>
+<dialog id="mdm"><div id="mdb"></div><div style="margin-top:8px"><button id="mdok">Crear</button> <button id="mdno">Cancelar</button></div></dialog>
+<script src="despiece-vistas.js"></script>
+<script src="despiece-modulos.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id)||AL.querySelector('#'+id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),r1=v=>Math.round(v*10)/10;
+/* v0.9.2 · paneles que viajan a la ventana 3D (AL = contenedor que se aloja en el visor), ampliado y selección en pila */
+var AL=document.createElement('div');AL.id='alo';var PNS=['ls','fm','ct'],WS={ls:false,fm:true,ct:false},PNL=false,OCU=false,ALO=false,STK=null,RT=0;
+/* v0.9 · sg = sentido horizontal de la vista (+1 el modelo crece hacia la derecha de la pantalla, −1 hacia la izquierda). Es el ÚNICO lugar donde se decide el espejo. */
+const VS={f:{h:'x',v:'z',nh:'w',nv:'h',sg:1,t:'Frente: x → derecha, z ↑ arriba'},a:{h:'x',v:'z',nh:'w',nv:'h',sg:-1,t:'Atrás: x → izquierda, z ↑ arriba (espejo del Frente)'},d:{h:'y',v:'z',nh:'d',nv:'h',sg:1,t:'L. Der: y → hacia atrás (derecha), z ↑ arriba (el frente queda a la izquierda)'},i:{h:'y',v:'z',nh:'d',nv:'h',sg:-1,t:'L. Izq: y → hacia atrás (izquierda), z ↑ arriba (el frente queda a la derecha)'},p:{h:'x',v:'y',nh:'w',nv:'d',sg:1,t:'Planta: x → derecha, y ↑ hacia atrás (el frente queda abajo)'}};
+const sx=(p,v)=>v.sg>0?p[v.h]:-(p[v.h]+p[v.nh]);/* v0.9 · borde izquierdo de un panel EN PANTALLA (el modelo no cambia) */
+let GRID=5;const PX=6,MIN=1,ZMIN=.3,ZMAX=40,FINA=100,PRIN=5,HIST=100,TECLA=700,DUP=50;/* PASO de cuadrícula (elegible), px del imán, tamaño mínimo (mm), límites de zoom, mm de línea fina, cada cuántas finas una principal, pasos de historial, ms para juntar flechas, desplazamiento de la copia (mm): ESTIMADO */
+let SNL=null,GUIA=[null,null],GCR=false,RDENSA=false;/* v0.9.6 · SNL: línea a la que se pegó el último imán; GUIA: esa línea por eje (horizontal, vertical) para dibujarla; GCR: guías de cursor tipo AutoCAD; RDENSA: regla tupida */
+let P=[],SEL=null,MS=[],VT='f',SEQ=1,DR=null,VB={XA:0,XB:100,Y1:100},FZ=null,ZM=1,PAN={x:0,y:0},KK=1,MANO=false,RG=false,COT=true,ESC=true,CUR=null,MT=0,UN=[],RE=[],FS=null,KT=0,raf=0,V3=!!window.DespieceVistas&&(()=>{try{DespieceVistas.montar($('v3'),{fmt:v=>String(Math.round(v)),unid:()=> 'mm',sel:[],plantaCorte:true,alSeleccionar:ids=>{const o=(ids||[]).map(i=>String(i).split('~')[0]).filter((i,k,a)=>a.indexOf(i)===k&&G(i));if(o.length){elige(o,o[0]);forma();dibuja();}}});return true;}catch(e){return false;}})();
+const G=id=>P.find(p=>p.id===id),es=id=>MS.includes(id);
+function elige(ids,prim){MS=ids.slice();SEL=prim!==undefined?prim:(MS.length?MS[MS.length-1]:null);}
+const lock=p=>{const s=new Set();if(p.bloq)['x','y','z','w','h','d'].forEach(k=>s.add(k));if(RG){if(p.sobre)s.add('z');if(p.ex){s.add('x');s.add('w');}if(p.ey){s.add('y');s.add('d');}}return s;};/* v0.7: las reglas solo bloquean ejes con «Reglas» encendido */
+/* v0.7 · aplica(Q): resuelve las reglas sobre la lista Q (por defecto P). resolver(): solo actúa con «Reglas» encendido. pend(): cuántos paneles cambiarían (se calcula en una copia). */
+function aplica(Q){Q=Q||P;const g=id=>Q.find(p=>p.id===id);for(let k=0;k<4;k++)Q.forEach(p=>{
+  if(p.sobre){const a=p.sobre.map(g).filter(Boolean);if(a.length)p.z=Math.max(...a.map(o=>o.z+o.h));}
+  if(p.ex){const a=g(p.ex[0]),b=g(p.ex[1]);if(a&&b){p.x=a.x+a.w;p.w=Math.max(0,b.x-p.x);}}
+  if(p.ey){const a=g(p.ey[0]),b=g(p.ey[1]);if(a&&b){p.y=a.y+a.d;p.d=Math.max(0,b.y-p.y);}}});}
+function resolver(){if(RG)aplica();}
+function pend(){if(RG||!P.some(p=>p.sobre||p.ex||p.ey))return 0;const Q=JSON.parse(JSON.stringify(P));aplica(Q);return P.filter((p,i)=>['x','y','z','w','h','d'].some(k=>Math.abs(p[k]-Q[i][k])>1e-6)).length;}
+function rgUi(){const b=$('rg'),m=$('rgn'),a=$('rga');if(!b)return;const n=pend();b.classList.toggle('on',RG);b.setAttribute('aria-pressed',RG?'true':'false');m.hidden=!n;m.textContent=n;
+  b.title=RG?'Reglas encendidas: se aplican en vivo. Pulsa para apagarlas.':(n?n+' panel(es) cambiarían al aplicar las reglas. Pulsa para encender las reglas.':'Reglas apagadas: se guardan pero no actúan. Pulsa para encenderlas.');a.disabled=RG||!n;a.title=n?'Aplicar las reglas pendientes ('+n+' panel(es))':'No hay reglas pendientes';}
+function mesa(){const A=1200,F=600,H=750,T=18,L=60,R=80,I=40,Z=H-T-R,q=(id,nombre,rol,o)=>Object.assign({id,nombre,rol,x:0,y:0,z:0,w:T,h:T,d:T},o);/* medidas de ejemplo: ESTIMADO */
+  P=[q('pf-i','Pata delantera izq.','lateral',{x:I,y:I,w:L,d:L,h:H-T}),q('pf-d','Pata delantera der.','lateral',{x:A-I-L,y:I,w:L,d:L,h:H-T}),
+  q('pt-i','Pata trasera izq.','lateral',{x:I,y:F-I-L,w:L,d:L,h:H-T}),q('pt-d','Pata trasera der.','lateral',{x:A-I-L,y:F-I-L,w:L,d:L,h:H-T}),
+  q('tapa','Tapa','tapa',{w:A,d:F,h:T,sobre:['pf-i','pf-d','pt-i','pt-d']}),
+  q('tr-f','Travesaño delantero','division',{z:Z,h:R,y:I,d:T,ex:['pf-i','pf-d']}),q('tr-t','Travesaño trasero','division',{z:Z,h:R,y:F-I-T,d:T,ex:['pt-i','pt-d']}),
+  q('tr-i','Travesaño izquierdo','division',{z:Z,h:R,x:I+(L-T)/2,w:T,ey:['pf-i','pt-i']}),q('tr-d','Travesaño derecho','division',{z:Z,h:R,x:A-I-L+(L-T)/2,w:T,ey:['pf-d','pt-d']})];
+  SEL='pf-i';MS=['pf-i'];SEQ=1;aplica();}
+function msg(t){$('st').textContent=t;clearTimeout(MT);MT=setTimeout(()=>{$('st').textContent='';},4000);}
+/* ---- historial (deshacer / rehacer) ---- */
+const snap=()=>JSON.stringify({P,SEL,SEQ,MS});
+function reg(s){if(s!==snap()){UN.push(s);if(UN.length>HIST)UN.shift();RE=[];}bots();}
+function resta(s){const o=JSON.parse(s);P=o.P;SEL=o.SEL;SEQ=o.SEQ;MS=o.MS||(o.SEL?[o.SEL]:[]);forma();pinta();}
+function deshacer(){if(!UN.length)return;RE.push(snap());resta(UN.pop());bots();}
+function rehacer(){if(!RE.length)return;UN.push(snap());resta(RE.pop());bots();}
+function bots(){$('un').disabled=!UN.length;$('re').disabled=!RE.length;rgUi();}
+/* ---- cotas en vivo ---- */
+function cotas(p,v,Y1,k){const hl=sx(p,v),hr=hl+p[v.nh],vb=p[v.v],vt=vb+p[v.nv],fs=12*k,o=9*k,Y=u=>Y1-u,
+  T=(x,y,t,a,c)=>'<text class="'+(c||'cota')+'" font-size="'+fs+'" x="'+x+'" y="'+y+'" text-anchor="'+(a||'middle')+'">'+t+'</text>',
+  L=(x1,y1,x2,y2,c)=>'<line class="'+(c||'cl')+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';
+  let s=L(hl,Y(vt)-o,hr,Y(vt)-o)+L(hl,Y(vt)-o*1.5,hl,Y(vt)-o*.5)+L(hr,Y(vt)-o*1.5,hr,Y(vt)-o*.5)+T((hl+hr)/2,Y(vt)-o*1.8,r1(hr-hl))
+   +L(hr+o,Y(vt),hr+o,Y(vb))+L(hr+o*.5,Y(vt),hr+o*1.5,Y(vt))+L(hr+o*.5,Y(vb),hr+o*1.5,Y(vb))+T(hr+o*1.8,(Y(vt)+Y(vb))/2+fs*.35,r1(vt-vb),'start');
+  if(DR&&(DR.tipo==='move'||DR.tipo==='size')){const e=.01,B={},ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0);
+    P.forEach(q=>{if(q===p||q.oculto||es(q.id)||!(q[v.nh]>0&&q[v.nv]>0))return;const h0=sx(q,v),h1=h0+q[v.nh],v0=q[v.v],v1=v0+q[v.nv],vo=ov(vb,vt,v0,v1),ho=ov(hl,hr,h0,h1);
+      const put=(n,g,a,b)=>{if(!B[n]||g<B[n].g)B[n]={g,a,b};};
+      if(vo>e){if(h0>=hr-e)put('r',h0-hr,Math.max(vb,v0),Math.min(vt,v1));if(h1<=hl+e)put('l',hl-h1,Math.max(vb,v0),Math.min(vt,v1));}
+      if(ho>e){if(v0>=vt-e)put('u',v0-vt,Math.max(hl,h0),Math.min(hr,h1));if(v1<=vb+e)put('d',vb-v1,Math.max(hl,h0),Math.min(hr,h1));}});
+    const G2=(g,x1,y1,x2,y2,tx,ty)=>g>.05?L(x1,y1,x2,y2,'cg')+T(tx,ty,r1(g),'middle','cotg'):'';
+    if(B.r){const y=Y((B.r.a+B.r.b)/2);s+=G2(B.r.g,hr,y,hr+B.r.g,y,hr+B.r.g/2,y-fs*.5);}
+    if(B.l){const y=Y((B.l.a+B.l.b)/2);s+=G2(B.l.g,hl-B.l.g,y,hl,y,hl-B.l.g/2,y-fs*.5);}
+    if(B.u){const x=(B.u.a+B.u.b)/2;s+=G2(B.u.g,x,Y(vt),x,Y(vt+B.u.g),x+fs*.4,Y(vt+B.u.g/2)+fs*.35);}
+    if(B.d){const x=(B.d.a+B.d.b)/2;s+=G2(B.d.g,x,Y(vb),x,Y(vb-B.d.g),x+fs*.4,Y(vb-B.d.g/2)+fs*.35);}}
+  return s;}
+/* ---- dibujo ---- */
+/* v0.8 · regla(): franjas con marcas en mm que siguen el zoom (k = mm por píxel de pantalla). */
+const NICE=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
+function regla(x0,x1,y0,y1,Y1,k,sg){const T=18*k,fs=9*k,M=marca(k),mi=String(M)[0]==='2'?M/4:M/5,nn=Math.round(M/mi),f=n=>String(Math.round(n*1000)/1000);
+  let s='<g class="esc"><rect class="eb" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+T+'"/><rect class="eb" x="'+x0+'" y="'+y0+'" width="'+T+'" height="'+(y1-y0)+'"/>';
+  for(let i=Math.ceil((x0+T)/mi);i*mi<=x1;i++){const x=i*mi,mj=i%nn===0;s+='<line class="et" x1="'+x+'" x2="'+x+'" y1="'+(y0+T)+'" y2="'+(y0+T-(mj?9:4)*k)+'"/>'+(mj?'<text class="el" font-size="'+fs+'" x="'+(x+2*k)+'" y="'+(y0+8.5*k)+'">'+f(sg*x)+'</text>':'');}
+  for(let i=Math.ceil((Y1-y1)/mi);i*mi<=Y1-(y0+T);i++){const u=i*mi,y=Y1-u,mj=i%nn===0;s+='<line class="et" x1="'+(x0+T)+'" x2="'+(x0+T-(mj?9:4)*k)+'" y1="'+y+'" y2="'+y+'"/>'+(mj?'<text class="el" font-size="'+fs+'" transform="rotate(-90 '+(x0+8.5*k)+' '+(y-2*k)+')" x="'+(x0+8.5*k)+'" y="'+(y-2*k)+'">'+f(u)+'</text>':'');}
+  s+='<text class="el" font-size="'+(7*k)+'" x="'+(x0+2*k)+'" y="'+(y0+12*k)+'">mm</text>';
+  if(CUR){s+='<line id="ecx" class="ecur" x1="'+sg*CUR[0]+'" x2="'+sg*CUR[0]+'" y1="'+y0+'" y2="'+(y0+T)+'"/><line id="ecy" class="ecur" x1="'+x0+'" x2="'+(x0+T)+'" y1="'+(Y1-CUR[1])+'" y2="'+(Y1-CUR[1])+'"/>';}
+  return s+'</g>';}
+function curs(e){if(!ESC&&!GCR)return;const v=VS[VT],q=mm(e);CUR=q;const a=$('ecx'),b=$('ecy'),ga=$('gcx'),gb=$('gcy');if(a){a.setAttribute('x1',v.sg*q[0]);a.setAttribute('x2',v.sg*q[0]);}if(b){b.setAttribute('y1',VB.Y1-q[1]);b.setAttribute('y2',VB.Y1-q[1]);}if(ga){ga.setAttribute('x1',v.sg*q[0]);ga.setAttribute('x2',v.sg*q[0]);}if(gb){gb.setAttribute('y1',VB.Y1-q[1]);gb.setAttribute('y2',VB.Y1-q[1]);}$('ecv').textContent=v.h+' '+Math.round(q[0])+' · '+v.v+' '+Math.round(q[1])+' mm';if((ESC&&(!a||!b))||(GCR&&(!ga||!gb)))dibuja();}
+const RS=(window.DespieceModulos&&DespieceModulos.restar)||((c)=>[c]);/* v0.10 · restar huecos; sin despiece-modulos.js el 3D no parte las cajas */
+let HS=null,HDR=null;/* v0.12 · hueco elegido {id,i} y arrastre en curso */
+function hu(p,v,Y1,k){const sel=MS.length===1&&es(p.id)&&!p.bloq;return(p.huecos||[]).map((q,i)=>{const a=p[v.h]+q[v.h],w=q[v.nh],h=q[v.nv];if(!(w>0&&h>0))return'';const xl=v.sg>0?a:-(a+w),yt=Y1-p[v.v]-q[v.v]-h,on=sel&&HS&&HS.id===p.id&&HS.i===i;let t='<rect class="hu'+(sel?' on':'')+(on?' hs':'')+'" data-hu="'+esc(p.id)+':'+i+'" x="'+xl+'" y="'+yt+'" width="'+w+'" height="'+h+'"/>';if(on){const hs=(matchMedia('(pointer:coarse)').matches?14:7)*k,xr=xl+w,yb=yt+h,xm=xl+w/2,ym=yt+h/2;t+=[['nw',xl,yt],['n',xm,yt],['ne',xr,yt],['w',xl,ym],['e',xr,ym],['sw',xl,yb],['s',xm,yb],['se',xr,yb]].filter(a=>/^[ns]$/.test(a[0])?h>hs*2.5:/^[ew]$/.test(a[0])?w>hs*2.5:true).map(a=>'<rect class="hh2" data-hh="'+a[0]+'" x="'+(a[1]-hs/2)+'" y="'+(a[2]-hs/2)+'" width="'+hs+'" height="'+hs+'"/>').join('');}return t;}).join('');}/* v0.10 · huecos del panel en la vista actual (v0.12: elegibles y con asas) */
+function dibuja(){const v=VS[VT],c=$('c'),vis=P.filter(p=>!p.oculto&&p[v.nh]>0&&p[v.nv]>0);let XA=v.sg>0?0:-100,XB=v.sg>0?100:0,Y1=100;/* v0.9: el lienzo incluye los valores negativos del eje horizontal */
+  if(FZ){XA=FZ.XA;XB=FZ.XB;Y1=FZ.Y1;}else vis.forEach(p=>{const a=sx(p,v);XA=Math.min(XA,a);XB=Math.max(XB,a+p[v.nh]);Y1=Math.max(Y1,p[v.v]+p[v.nv]);});
+  VB.XA=XA;VB.XB=XB;VB.Y1=Y1;
+  const m=70,bw=XB-XA+2*m,bh=Y1+2*m,w=bw/ZM,h=bh/ZM,cw=c.clientWidth||800,ch=c.clientHeight||500,k=1/Math.min(cw/w,ch/h);KK=k;
+  const cx=XA-m+bw/2+PAN.x,cy=-m+bh/2+PAN.y,vw=cw*k,vh=ch*k,x0=cx-vw/2,x1=cx+vw/2,y0=cy-vh/2,y1=cy+vh/2;
+  c.setAttribute('viewBox',(cx-w/2)+' '+(cy-h/2)+' '+w+' '+h);
+  let st=FINA;while(Math.max(vw,vh)/st>120)st*=PRIN;
+  let g='';for(let x=Math.floor(x0/st)*st;x<=x1;x+=st)g+='<line class="'+(x%(st*PRIN)===0?'gp':'g')+'" x1="'+x+'" x2="'+x+'" y1="'+y0+'" y2="'+y1+'"/>';
+  for(let u=Math.floor((Y1-y1)/st)*st;u<=Y1-y0;u+=st){const y=Y1-u;g+='<line class="'+(u%(st*PRIN)===0?'gp':'g')+'" x1="'+x0+'" x2="'+x1+'" y1="'+y+'" y2="'+y+'"/>';}
+  const fs=13*k;
+  let s=g+'<line class="piso" x1="'+x0+'" x2="'+x1+'" y1="'+Y1+'" y2="'+Y1+'"/>'+vis.map(p=>{const w=p[v.nh],h=p[v.nv];return'<rect data-id="'+esc(p.id)+'" class="p'+(es(p.id)?' sel':'')+(p.bloq?' bq':'')+'" x="'+sx(p,v)+'" y="'+(Y1-p[v.v]-h)+'" width="'+w+'" height="'+h+'"/>'+(es(p.id)&&w>90*k&&h>16*k?'<text font-size="'+fs+'" x="'+(sx(p,v)+w/2)+'" y="'+(Y1-p[v.v]-h/2+fs*.35)+'">'+esc(p.nombre)+'</text>':'')+hu(p,v,Y1,k);}).join('');
+  const sp=MS.length===1?vis.find(p=>p.id===SEL):null;
+  if(sp&&!MANO&&!sp.bloq){const lk=lock(sp),Lm=!lk.has(v.h)&&!lk.has(v.nh),Rm=!lk.has(v.nh),L=v.sg>0?Lm:Rm,R=v.sg>0?Rm:Lm,T=!lk.has(v.nv),B=!lk.has(v.v)&&!lk.has(v.nv),
+    xl=sx(sp,v),xr=xl+sp[v.nh],yt=Y1-sp[v.v]-sp[v.nv],yb=Y1-sp[v.v],xm=(xl+xr)/2,ym=(yt+yb)/2,hs=(matchMedia('(pointer:coarse)').matches?16:8)*k;
+    s+=[['nw',L&&T,xl,yt],['n',T,xm,yt],['ne',R&&T,xr,yt],['w',L,xl,ym],['e',R,xr,ym],['sw',L&&B,xl,yb],['s',B,xm,yb],['se',R&&B,xr,yb]].filter(a=>a[1]).map(a=>'<rect class="hd" data-hd="'+a[0]+'" x="'+(a[2]-hs/2)+'" y="'+(a[3]-hs/2)+'" width="'+hs+'" height="'+hs+'"/>').join('');}
+  const pc=G(SEL);if(COT&&pc&&!pc.oculto&&es(pc.id)&&pc[v.nh]>0&&pc[v.nv]>0&&!MANO)s+=cotas(pc,v,Y1,k);
+  if(DR&&DR.tipo==='box'&&DR.p1){const a=Math.min(DR.w0[0],DR.p1[0]),b=Math.max(DR.w0[0],DR.p1[0]),u=Math.min(DR.w0[1],DR.p1[1]),d=Math.max(DR.w0[1],DR.p1[1]);s+='<rect class="mq" x="'+(v.sg>0?a:-b)+'" y="'+(Y1-d)+'" width="'+(b-a)+'" height="'+(d-u)+'"/>';}
+  if(DR&&(DR.tipo==='move'||DR.tipo==='size')){/* v0.9.6: línea del pegado */
+    if(GUIA[0]!==null)s+='<line class="sng" x1="'+v.sg*GUIA[0]+'" x2="'+v.sg*GUIA[0]+'" y1="'+y0+'" y2="'+y1+'"/>';
+    if(GUIA[1]!==null){const yy=Y1-GUIA[1];s+='<line class="sng" x1="'+x0+'" x2="'+x1+'" y1="'+yy+'" y2="'+yy+'"/>';}}
+  if(GCR&&CUR)s+='<line id="gcx" class="gcr" x1="'+v.sg*CUR[0]+'" x2="'+v.sg*CUR[0]+'" y1="'+y0+'" y2="'+y1+'"/><line id="gcy" class="gcr" x1="'+x0+'" x2="'+x1+'" y1="'+(Y1-CUR[1])+'" y2="'+(Y1-CUR[1])+'"/>';/* v0.9.6: guías de cursor tipo AutoCAD */
+  if(ESC)s+=regla(x0,x1,y0,y1,Y1,k,v.sg);
+  c.innerHTML=s;c.classList.toggle('mano',MANO);$('zl').textContent=Math.round(ZM*100)+'%';
+  $('vh').textContent=v.t+(V3?'':' · (sin despiece-vistas.js en la carpeta: no hay 3D)');}
+function mm(e){const c=$('c'),pt=c.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(c.getScreenCTM().inverse());return[VS[VT].sg*q.x,VB.Y1-q.y];/* v0.9: devuelve el MODELO (el eje horizontal se des-espeja) */}
+/* v0.9.5 · marca(k): paso entre marcas de la regla (la MISMA cuenta que regla()); marcaCerca(): distancia a la marca más cercana de entre varios bordes, o null si ninguna cae a ≤ th. Funciona con la regla oculta. */
+const marca=k=>NICE.find(n=>n/k>=(RDENSA?40:70))||10000;/* paso de las marcas CON NÚMERO de la regla (70 px entre ellas; 40 px con «Regla tupida»). regla() usa esta misma función. */
+function marcaCerca(vals,th){const M=marca(KK);let b=null,L=null;vals.forEach(x=>{const m=Math.round(Math.round(x/M)*M*1e6)/1e6,e=Math.round((m-x)*1e6)/1e6;if(Math.abs(e)<=th&&(b===null||Math.abs(e)<Math.abs(b))){b=e;L=m;}});return b===null?null:{d:b,L};}/* v0.9.6: marca numerada más cercana de entre varios bordes, o null */
+function imán(p,a,s,v,th){SNL=null;let b=null,L=null;if($('im').checked){P.forEach(o=>{if(o===p||es(o.id))return;[o[a],o[a]+o[s]].forEach(k=>[0,p[s]].forEach(f=>{const d=k-(v+f);if(Math.abs(d)<=th&&(b===null||Math.abs(d)<Math.abs(b))){b=d;L=k;}}));});const m=marcaCerca([v,v+p[s]],th);if(m&&(b===null||Math.abs(m.d)<Math.abs(b))){b=m.d;L=m.L;}/* v0.9.6: gana el candidato más cercano; si empatan, el panel */}SNL=L;return b!==null?Math.round((v+b)*1e6)/1e6:Math.round(v/GRID)*GRID;}
+function snapE(p,a,s,val,th){SNL=null;let b=null,L=null;if($('im').checked){P.forEach(o=>{if(o===p||es(o.id))return;[o[a],o[a]+o[s]].forEach(k=>{const d=k-val;if(Math.abs(d)<=th&&(b===null||Math.abs(d)<Math.abs(b))){b=d;L=k;}});});const m=marcaCerca([val],th);if(m&&(b===null||Math.abs(m.d)<Math.abs(b))){b=m.d;L=m.L;}}SNL=L;return b!==null?Math.round((val+b)*1e6)/1e6:Math.round(val/GRID)*GRID;}
+function gE(i,p,a,s,val,th){const r=snapE(p,a,s,val,th);GUIA[i]=SNL;return r;}/* v0.9.6: snapE() que además anota la línea del pegado (i = 0 horizontal, 1 vertical) */
+function mueve(p,dh,dv,d,th){const v=VS[VT],lk=lock(p),ef=[0,0];GUIA=[null,null];
+  [[v.h,v.nh,dh,0],[v.v,v.nv,dv,1]].forEach(([a,s,dd,i])=>{if(lk.has(a))return;const b=d.bs[p.id][i];const t=imán(p,a,s,b+dd,th);GUIA[i]=SNL;ef[i]=(i?Math.max(0,t):t)-b;});/* v0.9: sin tope en el eje horizontal (i=0); la altura (i=1) conserva el piso en 0 */
+  MS.forEach(id=>{const q=G(id);if(!q||!d.bs[id])return;const lq=lock(q);[v.h,v.v].forEach((a,i)=>{if(!lq.has(a)){const t=d.bs[id][i]+ef[i];q[a]=i?Math.max(0,t):t;}});});
+  resolver();pinta();}
+function tama(p,d,w,th){GUIA=[null,null];const v=VS[VT],lk=lock(p),dh=w[0]-d.w0[0],dv=w[1]-d.w0[1],b=d.b,h=v.sg>0?d.hd:d.hd.replace(/[ew]/,m=>m==='e'?'w':'e');/* v0.9: en las vistas espejo la manija «e» de pantalla es el borde bajo del modelo */
+  if(h.includes('e')&&!lk.has(v.nh)){p[v.nh]=Math.max(MIN,gE(0,p,v.h,v.nh,b.h+b.nh+dh,th)-b.h);}
+  else if(h.includes('w')&&!lk.has(v.h)&&!lk.has(v.nh)){const r=b.h+b.nh,e=Math.min(r-MIN,gE(0,p,v.h,v.nh,b.h+dh,th));p[v.h]=e;p[v.nh]=r-e;}
+  if(h.includes('n')&&!lk.has(v.nv)){p[v.nv]=Math.max(MIN,gE(1,p,v.v,v.nv,b.v+b.nv+dv,th)-b.v);}
+  else if(h.includes('s')&&!lk.has(v.v)&&!lk.has(v.nv)){const t=b.v+b.nv,e=Math.min(t-MIN,Math.max(0,gE(1,p,v.v,v.nv,b.v+dv,th)));p[v.v]=e;p[v.nv]=t-e;}
+  resolver();pinta();}
+function zoomEn(f,px,py){const c=$('c'),pt=c.createSVGPoint();pt.x=px;pt.y=py;const a=pt.matrixTransform(c.getScreenCTM().inverse());ZM=Math.min(ZMAX,Math.max(ZMIN,ZM*f));dibuja();const b=pt.matrixTransform(c.getScreenCTM().inverse());PAN.x+=a.x-b.x;PAN.y+=a.y-b.y;dibuja();}
+const zCentro=f=>{const r=$('c').getBoundingClientRect();zoomEn(f,r.left+r.width/2,r.top+r.height/2);};
+function zSel(){const v=VS[VT],ps=MS.map(G).filter(p=>p&&!p.oculto&&p[v.nh]>0&&p[v.nv]>0);if(!ps.length)return;
+  const h0=Math.min(...ps.map(p=>p[v.h])),h1=Math.max(...ps.map(p=>p[v.h]+p[v.nh])),v0=Math.min(...ps.map(p=>p[v.v])),v1=Math.max(...ps.map(p=>p[v.v]+p[v.nv])),
+    sw=(h1-h0)*1.6+100,sh=(v1-v0)*1.6+100;/* margen: ESTIMADO */
+  ZM=Math.min(ZMAX,Math.max(ZMIN,Math.min((VB.XB-VB.XA+140)/sw,(VB.Y1+140)/sh)));PAN={x:v.sg*(h0+h1)/2-(VB.XA+VB.XB)/2,y:VB.Y1/2-(v0+v1)/2};dibuja();}
+const c=$('c');
+c.addEventListener('pointermove',curs);c.addEventListener('pointerleave',()=>{CUR=null;$('ecv').textContent='';dibuja();});
+c.addEventListener('selectstart',e=>e.preventDefault());/* v0.7.1: sin selección de texto en el 2D (Opera abría su cuadro de «Traducir / Buscar») */
+c.addEventListener('pointerdown',e=>{
+  const hd=e.target.closest('[data-hd]'),t=e.target.closest('[data-id]');
+  if(e.button!==0&&e.button!==1)return;
+  if(MANO||e.button===1){DR={tipo:'pan',x0:e.clientX,y0:e.clientY,p0:{x:PAN.x,y:PAN.y}};c.setPointerCapture(e.pointerId);if(e.button===1)e.preventDefault();return;}
+  if(!hd&&!t){DR={tipo:'box',w0:mm(e),p1:null,sh:e.shiftKey,c0:[e.clientX,e.clientY]};FZ={XA:VB.XA,XB:VB.XB,Y1:VB.Y1};c.setPointerCapture(e.pointerId);return;}
+  const s0=snap(),v=VS[VT];
+  if(hd){const p=G(SEL);DR={tipo:'size',hd:hd.dataset.hd,id:SEL,w0:mm(e),b:{h:p[v.h],nh:p[v.nh],v:p[v.v],nv:p[v.nv]},s0};}
+  else{const cand=pila(e),stk=STK&&Math.hypot(e.clientX-STK.x,e.clientY-STK.y)<5&&JSON.stringify(STK.ids)===JSON.stringify(cand)?STK:null;let id=cand.length?cand[0]:t.dataset.id;if(stk&&MS.length===1&&cand.indexOf(MS[0])>=0)id=MS[0];/* v0.9.2: el de menor área; si es el mismo punto, se conserva el elegido para poder arrastrarlo */
+    if(e.shiftKey){if(es(id)){MS=MS.filter(i=>i!==id);SEL=MS.length?MS[MS.length-1]:null;}else{MS.push(id);SEL=id;}forma();dibuja();r3();return;}
+    if(!es(id))elige([id]);else SEL=id;
+    const bs={};MS.forEach(i=>{const q=G(i);if(q)bs[i]=[q[v.h],q[v.v]];});DR={tipo:'move',id:SEL,w0:mm(e),bs,s0,cic:{x:e.clientX,y:e.clientY,ids:cand,stk:!!stk,pick:id}};forma();}
+  FZ={XA:VB.XA,XB:VB.XB,Y1:VB.Y1};c.setPointerCapture(e.pointerId);dibuja();});
+c.addEventListener('pointermove',e=>{if(!DR)return;
+  if(DR.tipo==='pan'){PAN.x=DR.p0.x-(e.clientX-DR.x0)*KK;PAN.y=DR.p0.y-(e.clientY-DR.y0)*KK;dibuja();return;}
+  if(DR.tipo==='box'){DR.p1=mm(e);dibuja();return;}
+  const w=mm(e),th=PX*KK;
+  if(DR.tipo==='size')tama(G(DR.id),DR,w,th);else mueve(G(DR.id),w[0]-DR.w0[0],w[1]-DR.w0[1],DR,th);});
+['pointerup','pointercancel'].forEach(n=>c.addEventListener(n,e=>{if(!DR)return;const d=DR;DR=null;FZ=null;
+  if(d.tipo==='box'){const v=VS[VT],mov=Math.hypot(e.clientX-d.c0[0],e.clientY-d.c0[1])>4;
+    if(!mov||!d.p1){if(!d.sh)elige([]);}
+    else{const a=Math.min(d.w0[0],d.p1[0]),b=Math.max(d.w0[0],d.p1[0]),u=Math.min(d.w0[1],d.p1[1]),dd=Math.max(d.w0[1],d.p1[1]),
+      ids=P.filter(p=>!p.oculto&&p[v.nh]>0&&p[v.nv]>0&&p[v.h]<b&&p[v.h]+p[v.nh]>a&&p[v.v]<dd&&p[v.v]+p[v.nv]>u).map(p=>p.id);
+      elige(d.sh?MS.concat(ids.filter(i=>!es(i))):ids);}
+    forma();pinta();return;}
+  const cc=d.cic;if(d.tipo==='move'&&cc&&Math.hypot(e.clientX-cc.x,e.clientY-cc.y)<4){if(cc.stk&&MS.length===1&&cc.ids.length>1){elige([cc.ids[(cc.ids.indexOf(cc.pick)+1)%cc.ids.length]]);forma();}STK={x:cc.x,y:cc.y,ids:cc.ids};}else STK=null;/* v0.9.2: segundo clic en el mismo punto baja al siguiente panel */
+  if(d.s0)reg(d.s0);dibuja();r3();}));
+c.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY);},{passive:false});
+/* ---- acciones sobre lo elegido ---- */
+function quita(){const ids=MS.filter(i=>G(i)&&!G(i).bloq);if(!ids.length){if(MS.length)msg('Lo elegido tiene candado: no se quitó.');return;}
+  const s0=snap();P=P.filter(p=>ids.indexOf(p.id)<0);P.forEach(p=>{if(p.sobre){p.sobre=p.sobre.filter(i=>ids.indexOf(i)<0);if(!p.sobre.length)delete p.sobre;}if(p.ex&&p.ex.some(i=>ids.indexOf(i)>=0))delete p.ex;if(p.ey&&p.ey.some(i=>ids.indexOf(i)>=0))delete p.ey;});
+  elige(P.length?[P[0].id]:[]);resolver();reg(s0);forma();pinta();}
+function dup(espejo){if(!MS.length)return;const v=VS[VT],s0=snap(),nuevos=[];let a0=1e9,a1=-1e9;
+  if(espejo)P.forEach(p=>{a0=Math.min(a0,p[v.h]);a1=Math.max(a1,p[v.h]+p[v.nh]);});
+  MS.slice().forEach(id=>{const o=G(id);if(!o)return;const q=JSON.parse(JSON.stringify(o));delete q.sobre;delete q.ex;delete q.ey;delete q.bloq;
+    if(espejo){q[v.h]=a0+a1-o[v.h]-o[v.nh];if(Math.abs(q[v.h]-o[v.h])<.05){msg('«'+o.nombre+'» está centrado: su espejo caería encima. No se duplicó.');return;}}else q[v.h]=o[v.h]+v.sg*DUP;
+    q.id='n'+SEQ++;q.nombre=o.nombre+(espejo?' (espejo)':' (copia)');P.push(q);nuevos.push(q.id);});
+  if(!nuevos.length)return;elige(nuevos);reg(s0);forma();pinta();}
+function candado(ids){ids=ids||MS;const ps=ids.map(G).filter(Boolean);if(!ps.length)return;const s0=snap(),todos=ps.every(p=>p.bloq);ps.forEach(p=>{if(todos)delete p.bloq;else p.bloq=true;});reg(s0);forma();pinta();}
+document.addEventListener('keydown',e=>{const ac=document.activeElement,ed=/INPUT|SELECT|TEXTAREA/.test(ac.tagName)&&ac.type!=='checkbox';
+  if((e.ctrlKey||e.metaKey)&&!ed){const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?rehacer():deshacer();return;}if(k==='y'){e.preventDefault();rehacer();return;}if(k==='d'){e.preventDefault();dup(false);return;}}
+  if(e.key==='Escape'){const f=document.querySelector('.box.full');if(f)cierraFull(f);return;}
+  if(e.key==='Delete'&&!ed){e.preventDefault();quita();return;}
+  const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!MS.length||!k||ed)return;e.preventDefault();
+  const s=snap(),v=VS[VT],n=e.shiftKey?10:1;MS.forEach(id=>{const p=G(id);if(!p)return;const lk=lock(p);if(!lk.has(v.h))p[v.h]=p[v.h]+k[0]*v.sg*n;if(!lk.has(v.v))p[v.v]=Math.max(0,p[v.v]+k[1]*n);});
+  resolver();if(Date.now()-KT>TECLA)reg(s);KT=Date.now();pinta();});
+const r3=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;v3();});};/* v0.9.1: pide redibujar el 3D (y su selección) */
+function pinta(){dibuja();upd();corte();bots();r3();}
+$('rg').addEventListener('click',()=>{const s0=snap();RG=!RG;if(RG){aplica();reg(s0);}forma();pinta();msg(RG?'Reglas encendidas: se aplican en vivo.':'Reglas apagadas: nada se mueve por regla.');});
+$('rga').addEventListener('click',()=>{const s0=snap();aplica();reg(s0);forma();pinta();msg('Reglas aplicadas.');});
+function fit3(){const h=$('v3');if(!h)return;if($('b3').classList.contains('full')&&h.clientHeight)h.style.setProperty('--vv-alto',Math.max(160,h.clientHeight-110)+'px');else h.style.removeProperty('--vv-alto');}/* v0.6 · 3D ampliado: el visor usa el alto disponible (110 px de barra, rótulos y márgenes // ESTIMADO) */
+function v3(){if(!V3)return;fit3();const nv=DespieceVistas.EJES==='xyz';/* visor v1.17 o posterior: recibe y = profundidad, z = altura; uno anterior espera y = altura, z = profundidad */const tz=p=>RS({x:p.x,y:p.y,z:p.z,w:p.w,d:p.d,h:p.h},p.huecos||[]).map((b,i)=>({id:i?p.id+'~'+i:p.id,rol:p.rol,x:b.x,y:nv?b.y:b.z,z:nv?b.z:b.y,w:b.w,h:b.h,d:b.d}));/* v0.10: trozos de la caja sin los huecos */DespieceVistas.datos(P.filter(p=>!p.oculto&&p.w>0&&p.h>0&&p.d>0).flatMap(p=>tz(p).map(t=>Object.assign(t,{rol:p.rol}))),'');DespieceVistas.seleccionar(MS.filter(i=>G(i)&&!G(i).oculto).flatMap(i=>tz(G(i)).map(t=>t.id)));}
+/* ---- v0.5 · ventana aparte del 3D (misma API que despiece.html: sacar / traer / afuera / ventanaOk) ---- */
+function ven(){const b=$('vv-ven'),h=$('v3');if(!b||!h)return;const D=window.DespieceVistas,fuera=!!(V3&&D.afuera());b.hidden=!(V3&&(fuera||D.ventanaOk()));b.classList.toggle('on',fuera);b.setAttribute('aria-pressed',fuera?'true':'false');
+  const t=fuera?'Traer el 3D de vuelta aquí':'Abrir el 3D en otra ventana';b.title=t;b.setAttribute('aria-label',t);
+  const ph=$('vv-ph');if(fuera&&!ph)h.insertAdjacentHTML('afterbegin','<p class="mu" id="vv-ph">El 3D está en otra ventana. Pulsa el botón de arriba (o cierra esa ventana) para traerlo de vuelta.</p>');else if(!fuera&&ph)ph.remove();
+  const fs=$('b3').querySelector('[data-fs]');if(fs)fs.disabled=fuera;const wg=$('wg');if(wg)wg.hidden=!(V3&&D.ventanaOk());ubica();}
+$('vv-ven').addEventListener('click',()=>{if(!V3)return;const D=DespieceVistas;if(D.afuera()){D.traer();ven();dibuja();v3();return;}
+  const bx=$('b3');if(bx.classList.contains('full'))cierraFull(bx);
+  if(!D.sacar(()=>{ven();dibuja();}))return msg('El navegador bloqueó la ventana. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.');
+  ven();v3();});
+/* ---- v0.9.2 · selección en pila, dónde vive cada panel, columna izquierda, reiniciar ---- */
+function pila(e){const v=VS[VT];return document.elementsFromPoint(e.clientX,e.clientY).filter(n=>n.matches&&n.matches('#c rect.p[data-id]')).map(n=>n.dataset.id).filter((x,i,a)=>a.indexOf(x)===i&&G(x)).sort((a,b)=>{const p=G(a),q=G(b);return p[v.nh]*p[v.nv]-q[v.nh]*q[v.nv];});}
+function ubica(){const D=window.DespieceVistas,fuera=!!(V3&&D.afuera()),amp=$('b2').classList.contains('full'),izq=$('izq'),pa=$('pnlamp'),aloja=fuera&&PNS.some(k=>WS[k]);
+  if(aloja&&!ALO)ALO=!!D.alojar(AL,document.getElementById('casa'));
+  const dest={},sec={};PNS.forEach(k=>{sec[k]=$('pn-'+k);dest[k]=(fuera&&WS[k]&&ALO)?AL:(k==='fm'&&amp&&PNL?pa:izq);});
+  if(PNS.some(k=>sec[k].parentNode!==dest[k]))PNS.forEach(k=>dest[k].appendChild(sec[k]));
+  if(!aloja&&ALO){AL.remove();ALO=false;}
+  $('wl').classList.toggle('on',WS.ls);$('wf').classList.toggle('on',WS.fm);$('wc').classList.toggle('on',WS.ct);
+  const fmv=sec.fm.parentNode===pa;$('b2').classList.toggle('pnl',amp&&PNL&&fmv);
+  const bp=$('pnl');bp.classList.toggle('on',PNL);bp.disabled=fuera&&WS.fm&&ALO;bp.title=bp.disabled?'«Panel elegido» está en la ventana 3D':'Mostrar «Panel elegido» junto al dibujo ampliado';}
+$('wl').addEventListener('click',()=>{WS.ls=!WS.ls;ubica();});$('wf').addEventListener('click',()=>{WS.fm=!WS.fm;ubica();});$('wc').addEventListener('click',()=>{WS.ct=!WS.ct;ubica();});
+$('pnl').addEventListener('click',()=>{PNL=!PNL;ubica();setTimeout(dibuja,60);});
+$('ocu').addEventListener('click',()=>{OCU=!OCU;$('app').classList.toggle('sinizq',OCU);$('ocu').classList.toggle('on',!OCU);$('ocu').title=OCU?'Columna izquierda: oculta (pulsa para mostrarla)':'Columna izquierda: visible (pulsa para ocultarla)';setTimeout(()=>{dibuja();v3();},60);});
+function lista(){$('ls').innerHTML=P.map(p=>'<div class="row"><input type="checkbox" data-vis="'+esc(p.id)+'"'+(p.oculto?'':' checked')+' title="Visible"><button data-s="'+esc(p.id)+'"'+(es(p.id)?' class="on"':'')+'>'+esc(p.nombre)+'</button><button class="lkb'+(p.bloq?' on':'')+'" data-lk="'+esc(p.id)+'" title="Candado">'+(p.bloq?'🔒':'🔓')+'</button></div>').join('');}
+function forma(){lista();titulo();const p=G(SEL),f=$('fm');$('cd').classList.toggle('on',!!(p&&p.bloq));if(!p){f.innerHTML='<p class="mu">Elige un panel en el dibujo o en la lista.</p>';return;}
+  const lk=lock(p),n=(k,l)=>'<label>'+l+'<input type="number" step="1" min="0" data-k="'+k+'" value="'+r1(p[k])+'"'+(lk.has(k)?' disabled title="'+(p.bloq?'Panel con candado':'Lo manda la regla de unión')+'"':'')+'></label>',
+  op=s=>P.filter(o=>o!==p).map(o=>'<option value="'+esc(o.id)+'"'+(o.id===s?' selected':'')+'>'+esc(o.nombre)+'</option>').join(''),
+  rg=p.sobre?'sobre':p.ex?'ex':p.ey?'ey':'',par=p.ex||p.ey||[];
+  f.innerHTML=(MS.length>1?'<p class="mu" style="margin:0 0 6px">'+MS.length+' paneles elegidos; aquí se edita «'+esc(p.nombre)+'».</p>':'')+'<label class="mu">Nombre<input type="text" data-n style="width:100%" value="'+esc(p.nombre)+'"></label><div class="f" style="margin-top:6px">'+n('x','x ancho (mm)')+n('y','y fondo (mm)')+n('z','z altura (mm)')+n('w','ancho w')+n('h','alto h')+n('d','fondo d')+'</div>'+
+  '<div class="r"><label>Regla de unión<select data-rg><option value="">Libre</option><option value="sobre"'+(rg==='sobre'?' selected':'')+'>Sobre otro panel</option><option value="ex"'+(rg==='ex'?' selected':'')+'>Entre dos paneles (en x)</option><option value="ey"'+(rg==='ey'?' selected':'')+'>Entre dos paneles (en y)</option></select></label>'+
+  (rg==='sobre'?'<div class="ck"><span class="mu">Apoyado sobre (manda la más alta)</span>'+P.filter(o=>o!==p).map(o=>'<label><input type="checkbox" data-rs value="'+esc(o.id)+'"'+(p.sobre.indexOf(o.id)>=0?' checked':'')+'> '+esc(o.nombre)+'</label>').join('')+'</div>':(rg?'<label>Desde<select data-ra>'+op(par[0])+'</select></label>':''))+(rg==='ex'||rg==='ey'?'<label>Hasta<select data-rb>'+op(par[1])+'</select></label>':'')+(rg&&!RG?'<p class="mu" style="margin:0">Reglas apagado: esta regla se guarda, pero no actúa.</p>':'')+'</div>';f.insertAdjacentHTML('beforeend',huForma(p)+modForma(p));}
+function huForma(p){const H=p.huecos||[],c=(i,k,l)=>'<label>'+l+'<input type="number" step="1" data-hk="'+i+':'+k+'" value="'+r1(H[i][k])+'"'+(p.bloq?' disabled':'')+'></label>';/* v0.10 · huecos relativos al panel */
+  return'<div class="hh"><p class="mu" style="margin:8px 0 4px">Huecos (relativos al panel)</p>'+H.map((q,i)=>'<div class="f">'+['x','y','z','w','d','h'].map(k=>c(i,k,k)).join('')+'<button data-hdel="'+i+'" title="Quitar hueco"'+(p.bloq?' disabled':'')+'>×</button></div>').join('')+'<button data-hadd'+(p.bloq?' disabled':'')+'>＋ Hueco</button></div>';}
+/* v0.9.1 · título del corte elegido (cabeceras de Dibujo y 3D), misma regla del rótulo del visor */
+function titulo(){const ps=MS.map(G).filter(Boolean);let t='';if(ps.length===1){const d=[ps[0].w,ps[0].h,ps[0].d].map(r1).sort((a,b)=>b-a);t='· '+ps[0].nombre+' · corte '+d[0]+' × '+d[1]+' mm · grosor '+d[2];}else if(ps.length>1)t='· '+ps.length+' paneles elegidos';$('cut2').textContent=t;$('cut3').textContent=t;}
+function upd(){titulo();const p=G(SEL);if(!p)return;$('fm').querySelectorAll('[data-k]').forEach(i=>{if(i!==i.ownerDocument.activeElement)i.value=r1(p[i.dataset.k]);});}
+$('fm').addEventListener('input',e=>{const p=G(SEL),k=e.target.dataset.k;if(!p)return;if(FS===null)FS=snap();
+  if(k){const v=parseFloat(e.target.value);if(isFinite(v)&&v>=0){p[k]=v;resolver();pinta();}}else if('n' in e.target.dataset){p.nombre=e.target.value||'Panel';lista();dibuja();corte();}});
+$('fm').addEventListener('change',e=>{const p=G(SEL);if(!p)return;
+  if(e.target.dataset.k!==undefined||'n' in e.target.dataset){if(FS!==null){reg(FS);FS=null;}return;}
+  if(!(('rg' in e.target.dataset)||('ra' in e.target.dataset)||('rb' in e.target.dataset)||('rs' in e.target.dataset)))return;
+  const s0=snap(),q=s=>$('fm').querySelector('['+s+']'),rg=q('data-rg').value,a=q('data-ra')?q('data-ra').value:'',b=q('data-rb')?q('data-rb').value:'',marc=[...$('fm').querySelectorAll('[data-rs]:checked')].map(i=>i.value),prev=p.sobre;delete p.sobre;delete p.ex;delete p.ey;
+  const ids=P.filter(o=>o!==p).map(o=>o.id),A=a||ids[0],B=b&&b!==A?b:ids.find(i=>i!==A);
+  if(rg==='sobre'){const l=('rs' in e.target.dataset)?marc:(A?[A]:[]);if(!l.length){if(prev)p.sobre=prev;msg('«Sobre» necesita al menos un panel: se conserva la regla.');forma();return;}p.sobre=l;}else if((rg==='ex'||rg==='ey')&&A&&B)p[rg]=[A,B];resolver();reg(s0);forma();pinta();});
+$('fm').addEventListener('input',e=>{const p=G(SEL),hk=e.target.dataset.hk;if(!p||hk===undefined)return;const[i,k]=hk.split(':'),v=parseFloat(e.target.value);if(p.huecos&&p.huecos[i]&&isFinite(v)&&v>=0){p.huecos[i][k]=v;pinta();}});/* v0.10 · el snapshot FS lo toma la escucha de arriba */
+$('fm').addEventListener('change',e=>{if(e.target.dataset.hk!==undefined&&FS!==null){reg(FS);FS=null;}});
+$('fm').addEventListener('click',e=>{const p=G(SEL),a=e.target.closest('[data-hadd]'),d=e.target.closest('[data-hdel]');if(!p||p.bloq||!(a||d))return;const s0=snap();if(a)(p.huecos=p.huecos||[]).push({x:0,y:0,z:0,w:20,d:20,h:Math.min(p.h,20)});else{p.huecos.splice(+d.dataset.hdel,1);if(!p.huecos.length)delete p.huecos;}reg(s0);forma();pinta();});/* v0.10 · añadir y quitar huecos */
+$('ls').addEventListener('click',e=>{const k=e.target.closest('[data-lk]');if(k){candado([k.dataset.lk]);return;}
+  const b=e.target.closest('[data-s]');if(!b)return;const id=b.dataset.s;
+  if(e.shiftKey||e.ctrlKey||e.metaKey){if(es(id)){MS=MS.filter(i=>i!==id);SEL=MS.length?MS[MS.length-1]:null;}else{MS.push(id);SEL=id;}}else elige([id]);forma();pinta();});
+$('ls').addEventListener('change',e=>{const i=e.target.closest('[data-vis]');if(!i)return;const p=G(i.dataset.vis);if(!p)return;const s0=snap();p.oculto=!i.checked;reg(s0);pinta();});
+function corte(){const g={};P.forEach(p=>{const d=[p.w,p.h,p.d].map(r1).sort((a,b)=>b-a);if(!(d[2]>0))return;const k=p.rol+'|'+d.join('x');(g[k]=g[k]||{n:0,nom:p.nombre,d}).n++;});
+  const f=Object.values(g);$('ct').innerHTML=f.length?'<table><tr><th>Cant.</th><th>Pieza</th><th>largo × ancho × grosor (mm)</th></tr>'+f.map(x=>'<tr><td>'+x.n+'</td><td>'+esc(x.nom)+(x.n>1?' …':'')+'</td><td>'+x.d.join(' × ')+'</td></tr>').join('')+'</table>':'<p class="mu">Sin paneles.</p>';}
+/* ---- barra superior ---- */
+document.querySelectorAll('[data-vt]').forEach(b=>b.addEventListener('click',()=>{VT=b.dataset.vt;document.querySelectorAll('[data-vt]').forEach(x=>x.classList.toggle('on',x===b));ZM=1;PAN={x:0,y:0};dibuja();}));
+$('gp').addEventListener('click',()=>{const o=[1,5,10,50];GRID=o[(o.indexOf(GRID)+1)%o.length];$('gpv').textContent=GRID;$('gp').title='Paso de la cuadrícula al arrastrar: '+GRID+' mm (clic para cambiar)';});
+$('imb').addEventListener('click',()=>{const i=$('im');i.checked=!i.checked;$('imb').classList.toggle('on',i.checked);});
+$('un').addEventListener('click',deshacer);$('re').addEventListener('click',rehacer);
+$('zp').addEventListener('click',()=>zCentro(1.25));$('zm').addEventListener('click',()=>zCentro(1/1.25));$('zs').addEventListener('click',zSel);
+$('zf').addEventListener('click',()=>{ZM=1;PAN={x:0,y:0};dibuja();});
+$('mn').addEventListener('click',()=>{MANO=!MANO;$('mn').classList.toggle('on',MANO);dibuja();});
+$('cot').addEventListener('click',()=>{COT=!COT;$('cot').classList.toggle('on',COT);dibuja();});
+$('esc').addEventListener('click',()=>{ESC=!ESC;$('esc').classList.toggle('on',ESC);if(!ESC&&!GCR){CUR=null;$('ecv').textContent='';}dibuja();});
+$('gcr').addEventListener('click',()=>{GCR=!GCR;$('gcr').classList.toggle('on',GCR);if(!GCR&&!ESC){CUR=null;$('ecv').textContent='';}dibuja();});/* v0.9.6 */
+$('rtp').addEventListener('click',()=>{RDENSA=!RDENSA;$('rtp').classList.toggle('on',RDENSA);dibuja();});/* v0.9.6 */
+$('dup').addEventListener('click',()=>dup(false));$('esp').addEventListener('click',()=>dup(true));$('cd').addEventListener('click',()=>candado());
+/* v0.13 · dibujar un hueco arrastrando un rectángulo sobre el panel elegido (el eje que la vista no muestra queda pasante) */
+let HM=false,HDW=null;
+function hmSet(on){HM=on;$('hdb').classList.toggle('on',on);c.classList.toggle('hdib',on);if(!on){HDW=null;const o=$('hpv');if(o)o.remove();}}
+function hmRect(p,d){const v=VS[VT],a0=Math.max(p[v.h],Math.min(d.w0[0],d.p1[0])),a1=Math.min(p[v.h]+p[v.nh],Math.max(d.w0[0],d.p1[0])),b0=Math.max(p[v.v],Math.min(d.w0[1],d.p1[1])),b1=Math.min(p[v.v]+p[v.nv],Math.max(d.w0[1],d.p1[1])),R=Math.round;if(!(a1-a0>=1&&b1-b0>=1))return null;return{a:R(a0),w:R(a1)-R(a0),b:R(b0),h:R(b1)-R(b0)};}
+$('hdb').addEventListener('click',()=>{if(HM){hmSet(false);return;}const p=G(SEL);if(!p||MS.length!==1){msg('Elige un panel y luego dibuja el hueco.');return;}if(p.bloq){msg('El panel tiene candado.');return;}hmSet(true);msg('Arrastra un rectángulo sobre el panel (Esc sale).');});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&HM)hmSet(false);});
+c.addEventListener('pointerdown',e=>{if(!HM||e.button!==0)return;const p=G(SEL);if(!p||p.bloq||MS.length!==1){hmSet(false);return;}HDW={w0:mm(e),p1:null,s0:snap()};c.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault();},true);
+c.addEventListener('pointermove',e=>{if(!HDW)return;HDW.p1=mm(e);const p=G(SEL),r=p&&hmRect(p,HDW),o=$('hpv');if(o)o.remove();if(!r)return;const v=VS[VT];c.insertAdjacentHTML('beforeend','<rect id="hpv" class="mq" x="'+(v.sg>0?r.a:-(r.a+r.w))+'" y="'+(VB.Y1-(r.b+r.h))+'" width="'+r.w+'" height="'+r.h+'"/>');},true);
+['pointerup','pointercancel'].forEach(n=>c.addEventListener(n,()=>{if(!HDW)return;const d=HDW,p=G(SEL);HDW=null;const o=$('hpv');if(o)o.remove();const r=d.p1&&p?hmRect(p,d):null;hmSet(false);if(!r){dibuja();return;}const v=VS[VT],q={x:0,y:0,z:0,w:p.w,d:p.d,h:p.h};q[v.h]=r.a-p[v.h];q[v.nh]=r.w;q[v.v]=r.b-p[v.v];q[v.nv]=r.h;(p.huecos=p.huecos||[]).push(q);HS={id:p.id,i:p.huecos.length-1};reg(d.s0);forma();pinta();msg('Hueco dibujado: atraviesa el panel en el eje que no ves; ajústalo con las asas o los números.');},true));
+/* v0.12 · arrastrar y estirar huecos (escuchas en fase de captura: los manejadores de paneles no cambian) */
+c.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-hu],[data-hh]');if(!h){HS=null;return;}if(e.button!==0)return;const p=G(SEL),v=VS[VT];if(!p||p.bloq||MS.length!==1)return;let i,dir='move';if(h.dataset.hu!==undefined){const a=h.dataset.hu.split(':');if(a[0]!==p.id)return;i=+a[1];}else{if(!HS||HS.id!==p.id)return;i=HS.i;dir=v.sg>0?h.dataset.hh:h.dataset.hh.replace(/[ew]/,m=>m==='e'?'w':'e');}const q=p.huecos&&p.huecos[i];if(!q)return;HS={id:p.id,i};HDR={i,dir,w0:mm(e),b:{h:q[v.h],nh:q[v.nh],v:q[v.v],nv:q[v.nv]},s0:snap()};c.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault();dibuja();},true);
+c.addEventListener('pointermove',e=>{if(!HDR)return;const p=G(SEL),v=VS[VT],q=p&&p.huecos&&p.huecos[HDR.i];if(!q)return;const w=mm(e),dh=w[0]-HDR.w0[0],dv=w[1]-HDR.w0[1],b=HDR.b,d=HDR.dir,cl=(x,a,z)=>Math.round(Math.min(z,Math.max(a,x)));
+  if(d==='move'){q[v.h]=cl(b.h+dh,0,p[v.nh]-b.nh);q[v.v]=cl(b.v+dv,0,p[v.nv]-b.nv);}
+  else{if(d.includes('e'))q[v.nh]=cl(b.nh+dh,1,p[v.nh]-b.h);else if(d.includes('w')){const n=cl(b.h+dh,0,b.h+b.nh-1);q[v.h]=n;q[v.nh]=b.h+b.nh-n;}
+    if(d.includes('n'))q[v.nv]=cl(b.nv+dv,1,p[v.nv]-b.v);else if(d.includes('s')){const n=cl(b.v+dv,0,b.v+b.nv-1);q[v.v]=n;q[v.nv]=b.v+b.nv-n;}}
+  pinta();});
+['pointerup','pointercancel'].forEach(n=>c.addEventListener(n,()=>{if(!HDR)return;const s0=HDR.s0;HDR=null;reg(s0);forma();pinta();}));
+/* v0.11 · módulos: formulario, mini perfil, crear, regenerar y desagrupar */
+const MPO={escalonAcabado:['ninguno','tapacanto','lamina'],muescaLado:['frente','trasero'],muescaDintel:['entre','todo']},MN={'lat-izq':'Marco · lateral izq.','lat-der':'Marco · lateral der.','dintel':'Marco · dintel'};
+function mpForm(pr){return DespieceModulos.parametrosIniciales('marco-puerta').map(d=>{const v=pr&&d.id in pr?pr[d.id]:d.valor;let c;if(typeof d.valor==='boolean')c='<input type="checkbox" data-mp="'+d.id+'"'+(v?' checked':'')+'>';else if(MPO[d.id])c='<select data-mp="'+d.id+'">'+MPO[d.id].map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select>';else c='<input type="number" step="any" data-mp="'+d.id+'" value="'+r1(v)+'">';return'<label class="mpl" title="'+esc(d.nota)+'">'+esc(d.etiqueta)+c+'</label>';}).join('');}
+function mpLee(root){const o={};root.querySelectorAll('[data-mp]').forEach(i=>{o[i.dataset.mp]=i.type==='checkbox'?i.checked:(i.tagName==='SELECT'?i.value:parseFloat(i.value));});return o;}
+function mpPerfil(pr){const g=pr.grosor,A=pr.ancho;if(!(g>0&&A>0))return'';const s=240/A,Hh=g*s+34;let t='<svg viewBox="0 0 250 '+Hh+'" width="100%"><rect x="5" y="14" width="'+A*s+'" height="'+g*s+'" fill="var(--wood2)" fill-opacity=".55" stroke="var(--wood)"/>';if(pr.muesca&&pr.muescaBaja<g&&pr.escalon<A){const y0=pr.muescaLado==='frente'?0:A-pr.escalon;t+='<rect x="'+(5+y0*s)+'" y="'+(14+(g-pr.muescaBaja)*s)+'" width="'+pr.escalon*s+'" height="'+pr.muescaBaja*s+'" fill="#0009" stroke="var(--gold)" stroke-dasharray="4 3"/><text x="'+(5+(y0+pr.escalon/2)*s)+'" y="10" font-size="9" text-anchor="middle" fill="currentColor">'+r1(pr.escalon)+'</text><text x="'+(5+(y0+pr.escalon)*s+3)+'" y="'+(14+(g-pr.muescaBaja/2)*s+3)+'" font-size="9" fill="currentColor">'+r1(pr.muescaBaja)+'</text>';}return t+'<text x="5" y="'+(Hh-3)+'" font-size="9" fill="currentColor">'+r1(A)+' × '+r1(g)+' mm</text></svg>';}
+function mpPaneles(pr,mid,o,ids){const r=DespieceModulos.calcular({id:mid,tipo:'marco-puerta',params:pr});if(!r.ok)return{err:r.avisos.filter(a=>a.nivel==='error').map(a=>a.texto).join(' ')};return{ps:r.cajas.map(c=>{const k=c.id.split('.').pop(),x=c.x+o.x,y=c.y+o.y,z=c.z+o.z,q={id:ids?ids[k]:'n'+SEQ++,nombre:MN[k],rol:'lateral',x,y,z,w:c.w,h:c.h,d:c.d};if(c.huecos)q.huecos=c.huecos;q.mod={id:mid,k,pr,o,g:[x,y,z]};return q;})};}
+function mpRegen(p,pr){const ps=P.filter(q=>q.mod&&q.mod.id===p.mod.id),ids={};ps.forEach(q=>{ids[q.mod.k]=q.id;});if(ps.length!==3){msg('Faltan paneles del módulo: desagrupa y crea otro.');return false;}const r=mpPaneles(pr,p.mod.id,p.mod.o,ids);if(r.err){msg(r.err);return false;}const mv=ps.filter(q=>q.x!==q.mod.g[0]||q.y!==q.mod.g[1]||q.z!==q.mod.g[2]).length;if(mv&&!confirm('Moviste '+mv+' panel(es) del módulo a mano. ¿Regenerar y devolverlos a su sitio?'))return false;const s0=snap();r.ps.forEach(n=>{const q=G(n.id);['x','y','z','w','h','d'].forEach(k=>{q[k]=n[k];});if(n.huecos)q.huecos=n.huecos;else delete q.huecos;q.mod=n.mod;});resolver();reg(s0);return true;}
+function modForma(p){return p.mod?'<div class="hh"><p class="mu" style="margin:8px 0 4px">Módulo · Marco de puerta</p><div id="mfp">'+mpPerfil(p.mod.pr)+'</div><div class="mpg">'+mpForm(p.mod.pr)+'</div><button data-mreg>Regenerar</button> <button data-mdes>Desagrupar</button></div>':'';}
+$('mod').addEventListener('click',()=>{if(!window.DespieceModulos||!DespieceModulos.restar){msg('Falta despiece-modulos.js v0.2 en la carpeta.');return;}$('mdb').innerHTML='<h3 style="margin:0 0 6px">Marco de puerta</h3><div id="mdp"></div><div class="mpg">'+mpForm()+'</div><p id="mde" class="mu"></p>';$('mdp').innerHTML=mpPerfil(mpLee($('mdb')));$('mdm').showModal();});
+$('mdb').addEventListener('input',e=>{if(e.target.dataset.mp!==undefined)$('mdp').innerHTML=mpPerfil(mpLee($('mdb')));});
+$('mdok').addEventListener('click',()=>{const mid='k'+SEQ++,r=mpPaneles(mpLee($('mdb')),mid,{x:0,y:0,z:0});if(r.err){$('mde').textContent=r.err;return;}const s0=snap();r.ps.forEach(q=>P.push(q));elige(r.ps.map(q=>q.id));resolver();reg(s0);$('mdm').close();forma();pinta();});
+$('mdno').addEventListener('click',()=>$('mdm').close());
+$('fm').addEventListener('input',e=>{if(e.target.dataset.mp!==undefined&&$('mfp'))$('mfp').innerHTML=mpPerfil(mpLee($('fm')));});
+$('fm').addEventListener('change',e=>{if(e.target.dataset.mp!==undefined)FS=null;});
+$('fm').addEventListener('click',e=>{const p=G(SEL);if(!p||!p.mod)return;if(e.target.closest('[data-mreg]')){if(mpRegen(p,mpLee($('fm')))){forma();pinta();}}else if(e.target.closest('[data-mdes]')){const s0=snap(),m=p.mod.id;P.filter(q=>q.mod&&q.mod.id===m).forEach(q=>{delete q.mod;});reg(s0);forma();pinta();}});
+$('mas').addEventListener('click',()=>{const s0=snap(),id='n'+SEQ++;P.push({id,nombre:'Panel '+(SEQ-1),rol:'lateral',x:0,y:0,z:0,w:300,h:18,d:300});elige([id]);reg(s0);forma();pinta();});
+$('del').addEventListener('click',quita);
+const IC_RST=$('rst').innerHTML,IC_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function rstSale(){clearTimeout(RT);const b=$('rst');b.classList.remove('conf');b.innerHTML=IC_RST;b.title='Reiniciar mesa (pide confirmación)';}
+$('rst').addEventListener('click',()=>{const b=$('rst');if(!b.classList.contains('conf')){b.classList.add('conf');b.innerHTML=IC_OK;b.title='¿Seguro? Pulsa otra vez para reiniciar la mesa';RT=setTimeout(rstSale,3000);return;}rstSale();const s0=snap();mesa();reg(s0);forma();pinta();});
+/* ---- disposición: ampliar, barra divisoria, pestañas ---- */
+function cierraFull(bx){bx.classList.remove('full');const b=bx.querySelector('[data-fs]');if(b)b.textContent='⤢';ubica();setTimeout(()=>{dibuja();v3();},60);}
+document.querySelectorAll('[data-fs]').forEach(b=>b.addEventListener('click',()=>{const bx=$(b.dataset.fs);if(bx.classList.contains('full'))return cierraFull(bx);bx.classList.add('full');b.textContent='✕';ubica();setTimeout(()=>{dibuja();v3();},60);}));
+const sp=$('sp');let SPD=false;
+sp.addEventListener('pointerdown',e=>{SPD=true;sp.setPointerCapture(e.pointerId);});
+sp.addEventListener('pointermove',e=>{if(!SPD)return;const r=$('der').getBoundingClientRect(),f=Math.min(.8,Math.max(.2,(e.clientY-r.top)/r.height));$('der').style.setProperty('--r',String(f*10));dibuja();});
+['pointerup','pointercancel'].forEach(n=>sp.addEventListener(n,()=>{if(!SPD)return;SPD=false;dibuja();v3();}));
+document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.tab=b.dataset.tab;document.querySelectorAll('.tabs [data-tab]').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{dibuja();v3();},60);}));
+window.addEventListener('resize',()=>{dibuja();v3();});
+mesa();forma();pinta();bots();ven();
+</script></body></html>

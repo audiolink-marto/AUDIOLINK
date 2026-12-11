@@ -1,6 +1,41 @@
-/* DESPIECE RH · despiece-espacios.js · v0.5
+/* DESPIECE RH · despiece-espacios.js · v0.9
    CHANGELOG
-   v0.5 (grosor del fondo trasero, aprobado con «dale como propones»): entrada nueva y OPCIONAL datos.grosorFondo (mm). Si falta, es null o está vacía, vale lo mismo que `grosor`
+   v0.9 (aprobado: «todo como propones», opción A + du/dv): GLOSARIO DE EJES. Se AGREGA la salida `ejes` con la convención de Marto; NADA de lo anterior cambia.
+     - Convención nueva: x = ancho (izquierda → derecha), y = profundidad (frente → atrás), z = altura (piso → arriba). w va con x, d con y, h con z. En los dibujos 2D de pantalla: u (horizontal, desde la izquierda o desde el frente) y v (vertical, desde arriba); sus tamaños son du y dv.
+     - res.ejes = { version:'xyz', cajas, geometria:{frontal, lateral}, espacios }:
+         cajas      = las mismas de `cajas`, con y y z intercambiadas: y = profundidad (la z vieja), z = altura desde el piso (la y vieja). x, w, h y d no cambian; id, rol y espacioId tampoco.
+         geometria  = los mismos rectángulos de `geometria`, con x → u, y → v, w → du, h → dv (rol, atras y n se conservan).
+         espacios   = los mismos huecos de `espacios`, con x → u, y → v, w → du, h → dv (col, altoLibre e id se conservan).
+       Los avisos con `marca` {x,y,w,h} llevan además `marcaUV` {u,v,du,dv}.
+     - Se conservan SIN cambios `cajas`, `geometria`, `espacios`, `marca`, `piezas`, `cruce`, `columnas`, `interior`, `avisos` y todos los textos: despiece.html v2.15, despiece-vistas.js v1.16 y despiece-accesorios.js v0.1 siguen funcionando igual. Lo viejo se quitará en un paso final, cuando todo lo demás lea `ejes` (plan_despiece_rh_v2_15.md, sección 14).
+     - El cálculo NO se tocó: `ejes` se arma al final, copiando lo ya calculado. Con la entrada igual, todo lo de la v0.8 sale idéntico (comprobado con una comparación v0.8 contra v0.9 y con prueba-ejes.js v0.1).
+     - Formato de entrada y de lo guardado: sin cambios.
+   v0.8 (aprobado: «dale» a «Sin fondo trasero»): tercera opción de fondo = 'sin' (la caja no lleva tapa trasera).
+     - fondo: 'dentro' | 'fuera' | 'sin' (por defecto 'dentro'; cualquier otro valor sigue siendo 'dentro', igual que antes).
+     - Con 'sin': NO hay pieza «Fondo trasero» (ni su caja 3D, ni su dibujo, ni su línea en cruce); laterales, tapa y base usan la profundidad completa (como con el fondo embutido);
+       el fondo útil del interior es D completo (res.interior.fondo = D) y por eso entrepaños y divisiones salen más profundos (D − retiro y D).
+     - grosorFondo se IGNORA con 'sin' (ni se valida: un valor inválido no da aviso). tapaBaja y baseSube siguen funcionando igual.
+     - Con 'dentro' o 'fuera' el resultado es IDÉNTICO al de la v0.7 (prueba-espacios.js v0.8: los grupos 1 a 14 no se tocaron). despiece-plantillas.js NO cambia.
+   v0.7 (aprobado: «dale a tapa y base»): dos campos nuevos y OPCIONALES en la caja, para que la tapa no quede siempre a ras del borde superior ni la base a ras del piso.
+     - tapaBaja (mm, por defecto 0): con tapa = 'entre', la tapa queda hundida esa distancia bajo el borde superior de los laterales (los laterales sobresalen). Con tapa = 'encima' se ignora.
+     - baseSube (mm, por defecto 0): con base = 'entre', la base queda levantada esa distancia sobre el piso (los laterales llegan al piso: zócalo). Con base = 'fuera' se ignora.
+     - Efecto: los laterales y la tapa/base NO cambian de medidas. El interior pierde tapaBaja + baseSube de alto (res.interior.alto) y el espacio raíz arranca baseSube más arriba y termina tapaBaja más abajo
+       (por eso entrepaños, divisiones, espacios libres y cotas se ajustan solos). El fondo trasero 'dentro' pierde ese alto; 'fuera' (pegado atrás) no cambia. Geometría frontal/lateral y cajas 3D usan las mismas variables.
+     - Avisos nuevos: código 'tapa_baja' / 'base_sube' si el valor no es un número mayor o igual que 0 (vacío = 0), y código 'caja' si entre los dos dejan el interior sin altura.
+     - Con ambos campos en 0, vacíos o ausentes el resultado es IDÉNTICO al de la v0.6 (prueba-espacios.js v0.7, grupo 14). Formato de entrada y de lo guardado: solo se agregan esos dos campos opcionales.
+     - despiece-plantillas.js NO cambia (la pantalla «Desde plantilla» sigue como estaba). Los 5 ids de caja y los ids de cortes no cambian.
+   v0.6 (plan v1.9, paso 2a del formato B; aprobado con «dale»): API nueva aFormatoB(datos) = CONVERSIÓN de un diseño v0.1 (entrepanos + divisiones) a la lista de cortes del formato B.
+     - NO cambia el cálculo: calcular() y el lector v0.1 salen idénticos a los de la v0.5 (el lector v0.1 sigue vivo y se retira más adelante, paso 2c). Solo se agrega la función y se exporta.
+     - Devuelve { cortes, sig }: cortes = [{ id, tipo, pos, retiro?, en }] y sig = el siguiente número de id libre (los ids c1, c2... no se reutilizan).
+     - Orden de los ids: primero las divisiones, de izquierda a derecha (c1 = la primera, en 'raiz'; la siguiente va en 'c1.derecha', etc.); después los entrepaños en el orden en que venían, y un entrepaño
+       «para todos los espacios» se convierte en UNO POR COLUMNA (copias seguidas). En cada columna se encadenan de abajo hacia arriba: el más bajo va en la columna y el siguiente en 'cK.arriba'.
+     - Las medidas no cambian (siguen absolutas: altura desde el piso, posición desde la cara interior del lateral izquierdo). Un entrepaño en una columna sin ancho (como en v0.1) no se convierte.
+     - Una fila con datos que no sirven NO se pierde: una división con posición no numérica o un entrepaño que pide un espacio que no existe pasa con en: '' (el motor avisa «en_inexistente»);
+       un entrepaño con altura no numérica pasa con su altura tal cual y el motor avisa «entrepano_dato». Así un borrador a medio escribir se puede convertir sin perder lo escrito.
+     - Cambios que verá el usuario al convertir (por diseño): los números cambian (c1, c2... en vez de «División 1» y «Entrepaño 1»); el orden de las líneas de la lista de corte puede cambiar (por columna y no por entrepaño);
+       las medidas, piezas, huecos, columnas, interior, cajas y dibujo son los mismos (prueba-espacios.js v0.6, grupo 13: diseños a mano y 400 diseños al azar).
+     - Necesita datos.grosor y datos.caja.ancho solo para decidir qué columnas tienen ancho; sin ellos convierte todas.
+   v0.5 (grosor del fondo trasero, aprobado con «dale como propones»):   v0.5 (grosor del fondo trasero, aprobado con «dale como propones»): entrada nueva y OPCIONAL datos.grosorFondo (mm). Si falta, es null o está vacía, vale lo mismo que `grosor`
      y el resultado es IDÉNTICO al de la v0.4 (comprobado en prueba-espacios.js v0.5, grupo 12 (a)); los diseños guardados se abren igual. Con grosorFondo (tf) distinto del grosor de la lámina (t):
        - fondo útil del interior (y de ahí la profundidad de entrepaños y divisiones): D − tf (antes D − t);
        - fondo pegado atrás: ancho de laterales y tapa, y profundidad de la base: D − tf (antes D − t);
@@ -62,14 +97,17 @@
    USO (node): const ES = require('./despiece-espacios.js');   (no necesita ningún otro módulo)
 
    API
+     DespieceEspacios.aFormatoB(datos)
+        -> { cortes:[{ id, tipo:'entrepano'|'division', pos, retiro?, en }], sig }   convierte entrepanos + divisiones (v0.1) a cortes (B); ver el changelog v0.6
      DespieceEspacios.medidasIniciales()
         -> [{ id:'ancho'|'alto'|'fondo', etiqueta, valor }]   medidas con que abre el constructor en blanco (mm, ESTIMADO)
      DespieceEspacios.calcular(datos, op)
         datos: {
           caja: { ancho, alto, fondo },                        mm
           grosor,                                              mm (espesor de la lámina)
-          tapa: 'encima'|'entre', base: 'entre'|'fuera', fondo: 'dentro'|'fuera',     (por defecto encima, entre, dentro)
+          tapa: 'encima'|'entre', base: 'entre'|'fuera', fondo: 'dentro'|'fuera'|'sin',     (por defecto encima, entre, dentro; 'sin' = sin fondo trasero)
           grosorFondo,                                         mm, OPCIONAL: espesor del fondo trasero (vacío = igual a grosor)
+          tapaBaja, baseSube,                                  mm, OPCIONALES (vacío = 0): tapa hundida (solo con tapa 'entre') y base levantada (solo con base 'entre')
           ...y UNO solo de estos dos formatos de cortes (los arreglos vacíos no cuentan):
 
           v0.1:  entrepanos: [{ altura, retiro, espacio }]     altura = desde el piso hasta la cara de ABAJO del entrepaño (ESTIMADO)
@@ -81,10 +119,11 @@
                         en = 'raiz' o 'cK.lado' (ej. 'c1.arriba', 'c2.derecha'); el orden de la lista no importa
         }
         op (opcional): { cantos: {rol:{l1,l2,a1,a2}} }
-        -> { ok, aplicable, avisos, piezas, interior, columnas, espacios, geometria, cajas, cruce }
+        -> { ok, aplicable, avisos, piezas, interior, columnas, espacios, geometria, cajas, cruce, ejes }
+           ejes        (v0.9) { version:'xyz', cajas, geometria:{frontal,lateral}, espacios }: lo mismo de cajas / geometria / espacios con la convención x ancho, y profundidad, z altura; 2D en u, v, du, dv
            ok          false si la caja no se puede calcular (medidas inválidas) o llegaron dos formatos: entonces solo trae avisos
            aplicable   true si ok y ningún aviso es de nivel 'error' (para habilitar "Aplicar al proyecto")
-           avisos      [{ nivel:'error'|'aviso', codigo, texto, marca?:{x,y,w,h} }]  marca = zona a señalar con aro rojo (corte frontal)
+           avisos      [{ nivel:'error'|'aviso', codigo, texto, marca?:{x,y,w,h}, marcaUV?:{u,v,du,dv} }]  marca = zona a señalar con aro rojo (corte frontal); marcaUV = la misma en el glosario nuevo (v0.9)
            piezas      mismo formato de hoy: { rol, matRol, nombre, largo, ancho, cantidad, veta, canto }
                        las iguales (mismo rol, largo y ancho) se juntan sumando cantidad
            interior    { ancho: W−2t, alto: H−2t, fondo: D−tf }   (tf = grosorFondo; sin él, tf = t)
@@ -105,7 +144,7 @@
 (function (raiz) {
   'use strict';
 
-  const VERSION = '0.5';
+  const VERSION = '0.9';
   const red = v => Math.round(v * 1000) / 1000;
   const num = v => (v === '' || v == null || !isFinite(+v)) ? NaN : +v;
   const L1 = { l1: true, l2: false, a1: false, a2: false };
@@ -126,22 +165,25 @@
   function medidasIniciales() { return MEDIDAS_INICIALES.map(x => Object.assign({}, x)); }
 
   // Avisos de medidas inválidas de la caja (mismo texto que la plantilla). m: {ancho, alto, fondo} ya limpias (0 si no sirven); t: grosor.
-  function validarCaja(m, t, tf) {
+  function validarCaja(m, t, tf, dT, dB) {
     const a = [];
     if (!(m.ancho > 0) || !(m.alto > 0) || !(m.fondo > 0)) { a.push('Escribe el ancho, el alto y el fondo.'); return a; }
     if (m.ancho <= 2 * t) a.push('El ancho debe ser mayor que dos veces el grosor de la lámina (' + red(2 * t) + ' mm).');
     if (m.alto <= 2 * t) a.push('El alto debe ser mayor que dos veces el grosor de la lámina (' + red(2 * t) + ' mm).');
+    else if ((dT > 0 || dB > 0) && red(m.alto - 2 * t - (dT || 0) - (dB || 0)) <= 0) a.push('Bajar la tapa y subir la base dejan el interior sin altura: entre los dos deben sumar menos de ' + red(m.alto - 2 * t) + ' mm.');   // v0.7
     if (m.fondo <= tf) a.push(tf === t ? 'El fondo debe ser mayor que el grosor de la lámina (' + red(t) + ' mm).' : 'El fondo debe ser mayor que el grosor del fondo trasero (' + red(tf) + ' mm).');
     return a;
   }
 
   // Las 4 piezas de la caja. W, H, D, t en mm; tapa 'encima'|'entre', base 'entre'|'fuera', fondo 'dentro'|'fuera'; cantos: reemplazo opcional por rol.
   // -> { ok, avisos:[texto], piezas }   (mismo formato que despiece-plantillas.js generar() con descontar = true)
-  function piezasCaja(W, H, D, t, tapa, base, fondo, cantos, tf) {
+  function piezasCaja(W, H, D, t, tapa, base, fondo, cantos, tf, dT, dB) {
     tf = tf > 0 ? tf : t;   // v0.5: grosor del fondo trasero (por defecto, el de la lámina)
+    if (fondo === 'sin') tf = 0;   // v0.8: sin fondo trasero no hay grosor que descontar
+    dT = dT > 0 ? dT : 0; dB = dB > 0 ? dB : 0;   // v0.7: tapa hundida y base levantada (ya llegan en 0 si no aplican)
     const lim = v => (isFinite(+v) && +v > 0) ? +v : 0;
     const m = { ancho: lim(W), alto: lim(H), fondo: lim(D) };
-    const avisos = validarCaja(m, t, tf);
+    const avisos = validarCaja(m, t, tf, dT, dB);
     if (avisos.length) return { ok: false, avisos, piezas: [] };
     const entre = tapa === 'entre';      // tapa entre los laterales
     const bajo = base === 'fuera';       // laterales apoyados sobre la base
@@ -154,8 +196,9 @@
       { rol: 'base', matRol: 'principal', nombre: 'Base', cantidad: 1, veta: 'libre',
         largo: !bajo ? m.ancho - 2 * t : m.ancho, ancho: pega ? m.fondo - tf : m.fondo, canto: cant({ l1: true }) },
       { rol: 'fondo', matRol: 'fondo', nombre: 'Fondo trasero', cantidad: 1, veta: 'libre',
-        largo: !pega ? m.ancho - 2 * t : m.ancho, ancho: !pega ? m.alto - 2 * t : m.alto, canto: cant({}) }
-    ].map(q => {
+        largo: !pega ? m.ancho - 2 * t : m.ancho, ancho: !pega ? m.alto - 2 * t - dT - dB : m.alto, canto: cant({}) }
+    ].filter(q => fondo !== 'sin' || q.rol !== 'fondo').map(q => {   // v0.8: sin fondo trasero no hay esa pieza
+
       const r = Object.assign({}, q, { largo: red(q.largo), ancho: red(q.ancho) });
       if (cantos && cantos[q.rol]) r.canto = cant(cantos[q.rol]);
       return r;
@@ -283,6 +326,46 @@
     return nodo;
   }
 
+  // ================= CONVERSIÓN v0.1 → B (permanente: sirve para abrir diseños guardados con el formato anterior) =================
+  function aFormatoB(datos) {
+    const d = datos || {}, t = num(d.grosor), W = num((d.caja || {}).ancho), iw = (t > 0 && isFinite(W)) ? red(W - 2 * t) : Infinity, tt = t > 0 ? t : 0;
+    const buenas = [], malas = [];
+    (d.divisiones || []).forEach(v => { const p = num(v && v.pos); (isFinite(p) ? buenas : malas).push({ v: v || {}, p }); });
+    buenas.sort((a, b) => a.p - b.p);
+    const cortes = [];
+    let seq = 0;
+    const nuevo = (tipo, pos, retiro, en) => { const c = { id: 'c' + (++seq), tipo, pos, en }; if (tipo === 'entrepano' && retiro !== undefined) c.retiro = retiro; cortes.push(c); return c; };
+    // divisiones: cadena de izquierda a derecha; cada columna es el lado izquierdo de su división (la última, el lado derecho de la última)
+    const cols = [];
+    let desde = 0, previa = null;
+    buenas.forEach(q => {
+      const c = nuevo('division', q.v.pos, undefined, previa ? previa.id + '.derecha' : 'raiz');
+      cols.push({ esp: c.id + '.izquierda', x0: desde, x1: q.p });
+      desde = q.p + tt; previa = c;
+    });
+    cols.push({ esp: previa ? previa.id + '.derecha' : 'raiz', x0: desde, x1: iw });
+    malas.forEach(q => nuevo('division', q.v.pos, undefined, ''));
+    // entrepaños: una copia por columna donde caen; luego se encadenan por columna de abajo hacia arriba
+    const porCol = cols.map(() => []);
+    (d.entrepanos || []).forEach(v => {
+      v = v || {};
+      const e = v.espacio;
+      let ks = cols.map((_, k) => k);
+      if (e != null && e !== '' && e !== 'todos') {
+        const k = Math.floor(+e);
+        if (!(k >= 1 && k <= cols.length)) { nuevo('entrepano', v.altura, v.retiro, ''); return; }
+        ks = [k - 1];
+      }
+      ks.filter(k => red(cols[k].x1 - cols[k].x0) > 0).forEach(k => { const c = nuevo('entrepano', v.altura, v.retiro, ''); porCol[k].push({ c, p: num(v.altura) }); });
+    });
+    porCol.forEach((lista, k) => {
+      const buenos = lista.filter(q => isFinite(q.p)).sort((a, b) => a.p - b.p), otros = lista.filter(q => !isFinite(q.p));
+      let prev = null;
+      buenos.concat(otros).forEach(q => { q.c.en = prev ? prev.id + '.arriba' : cols[k].esp; prev = q.c; });
+    });
+    return { cortes, sig: seq + 1 };
+  }
+
   // Lectores: el primero (v0.1) es el que se usa cuando no hay cortes.
   const LECTORES = [
     { formato: 'v0.1', presente: d => hay(d.entrepanos) || hay(d.divisiones), leer: lectorV01 },
@@ -292,28 +375,33 @@
   // ================= CÁLCULO (único para los dos formatos) =================
   function calcular(datos, op) {
     op = op || {};
-    const res = { ok: false, aplicable: false, avisos: [], piezas: [], interior: null, columnas: [], espacios: [], geometria: { frontal: [], lateral: [] }, cajas: [], cruce: [] };
+    const res = { ok: false, aplicable: false, avisos: [], piezas: [], interior: null, columnas: [], espacios: [], geometria: { frontal: [], lateral: [] }, cajas: [], cruce: [], ejes: { version: 'xyz', cajas: [], geometria: { frontal: [], lateral: [] }, espacios: [] } };
     const av = (nivel, codigo, texto, marca) => { const a = { nivel, codigo, texto }; if (marca) a.marca = marca; res.avisos.push(a); };
 
     const d = datos || {}, c = d.caja || {};
     const W = num(c.ancho), H = num(c.alto), D = num(c.fondo), t = num(d.grosor);
     if (!(t > 0)) { av('error', 'grosor', 'Falta el grosor de la lámina.'); return res; }
-    const tapa = d.tapa === 'entre' ? 'entre' : 'encima', base = d.base === 'fuera' ? 'fuera' : 'entre', fondo = d.fondo === 'fuera' ? 'fuera' : 'dentro';
-    const hayGf = !(d.grosorFondo === undefined || d.grosorFondo === null || d.grosorFondo === ''), gf = hayGf ? num(d.grosorFondo) : t;   // v0.5
-    if (!(gf > 0)) { av('error', 'grosor_fondo', 'El grosor del fondo debe ser un número mayor que 0 (o déjalo vacío para usar el de la lámina).'); return res; }
+    const tapa = d.tapa === 'entre' ? 'entre' : 'encima', base = d.base === 'fuera' ? 'fuera' : 'entre', fondo = d.fondo === 'fuera' ? 'fuera' : d.fondo === 'sin' ? 'sin' : 'dentro', sinF = fondo === 'sin';
+    const hayGf = !sinF && !(d.grosorFondo === undefined || d.grosorFondo === null || d.grosorFondo === ''), gf = sinF ? 0 : (hayGf ? num(d.grosorFondo) : t);   // v0.5 · v0.8: sin fondo trasero gf = 0 y no se valida
+    if (!sinF && !(gf > 0)) { av('error', 'grosor_fondo', 'El grosor del fondo debe ser un número mayor que 0 (o déjalo vacío para usar el de la lámina).'); return res; }
+    // v0.7: tapa hundida y base levantada (opcionales; vacío = 0). Solo cuentan con tapa 'entre' / base 'entre'.
+    const vacio = v => (v === undefined || v === null || v === ''), tb = vacio(d.tapaBaja) ? 0 : num(d.tapaBaja), bs = vacio(d.baseSube) ? 0 : num(d.baseSube);
+    if (!(tb >= 0)) { av('error', 'tapa_baja', 'Bajar la tapa debe ser un número mayor o igual que 0 mm (o déjalo vacío).'); return res; }
+    if (!(bs >= 0)) { av('error', 'base_sube', 'Subir la base debe ser un número mayor o igual que 0 mm (o déjalo vacío).'); return res; }
+    const dT = tapa === 'entre' ? tb : 0, dB = base === 'entre' ? bs : 0;
 
     const usados = LECTORES.filter(l => l.presente(d));
     if (usados.length > 1) { av('error', 'formato_mezclado', 'Llegaron dos formatos de cortes a la vez (' + usados.map(l => l.formato).join(' y ') + '): usa solo uno. No se calcula.'); return res; }
 
     // ---- caja: las 4 piezas salen de piezasCaja() (reglas propias, siempre con descuento de grosor)
-    const g = piezasCaja(W, H, D, t, tapa, base, fondo, op.cantos, gf);
+    const g = piezasCaja(W, H, D, t, tapa, base, fondo, op.cantos, gf, dT, dB);
     if (!g.ok) { g.avisos.forEach(x => av('error', 'caja', x)); return res; }
     res.ok = true;
-    const iw = red(W - 2 * t), ih = red(H - 2 * t), idp = red(D - gf);
+    const iw = red(W - 2 * t), ih = red(H - 2 * t - dT - dB), idp = red(D - gf);
     res.interior = { ancho: iw, alto: ih, fondo: idp };
 
     // ---- espacio raíz y árbol
-    const S0 = { raiz: true, x0: { v: 0, por: null }, x1: { v: iw, por: null }, z0: { v: t, por: null }, z1: { v: red(H - t), por: null } };
+    const S0 = { raiz: true, x0: { v: 0, por: null }, x1: { v: iw, por: null }, z0: { v: red(t + dB), por: null }, z1: { v: red(H - t - dT), por: null } };
     const X = { t, H, iw, ih, idp, av, S0, paneles: [], hojas: [] };
     const arbol = (usados[0] || LECTORES[0]).leer(d, X);
 
@@ -386,16 +474,16 @@
     // ---- geometría para dibujar (mm). Frontal: desde arriba a la izquierda. Lateral: desde el frente.
     const pega = fondo === 'fuera', top = tapa === 'encima' ? t : 0, bot = base === 'fuera' ? H - t : H, pf = pega ? D - gf : D;
     const F = res.geometria.frontal, Lt = res.geometria.lateral, R = (rol, x, y, w, h, extra) => Object.assign({ rol, x: red(x), y: red(y), w: red(w), h: red(h) }, extra);
-    F.push(pega ? R('fondo', 0, 0, W, H, { atras: true }) : R('fondo', t, t, iw, ih, { atras: true }));
+    if (fondo !== 'sin') F.push(pega ? R('fondo', 0, 0, W, H, { atras: true }) : R('fondo', t, t + dT, iw, ih, { atras: true }));
     F.push(R('lateral', 0, top, t, bot - top), R('lateral', W - t, top, t, bot - top));
-    F.push(tapa === 'encima' ? R('tapa', 0, 0, W, t) : R('tapa', t, 0, iw, t));
-    F.push(base === 'fuera' ? R('base', 0, H - t, W, t) : R('base', t, H - t, iw, t));
+    F.push(tapa === 'encima' ? R('tapa', 0, 0, W, t) : R('tapa', t, dT, iw, t));
+    F.push(base === 'fuera' ? R('base', 0, H - t, W, t) : R('base', t, H - t - dB, iw, t));
     pan.forEach(q => { if (q.c.tipo === 'entrepano') F.push(R('entrepano', t + q.x0, H - q.c.p - t, q.w, t, { n: q.c.n })); });
     pan.forEach(q => { if (q.c.tipo === 'division') F.push(R('division', t + q.c.p, H - q.z1, t, q.h, { n: q.c.n })); });
 
     Lt.push(R('lateral', 0, top, pf, bot - top, { atras: true }));
-    Lt.push(R('tapa', 0, 0, pf, t), R('base', 0, H - t, pf, t));
-    Lt.push(pega ? R('fondo', D - gf, 0, gf, H) : R('fondo', D - gf, t, gf, ih));
+    Lt.push(R('tapa', 0, dT, pf, t), R('base', 0, H - t - dB, pf, t));
+    if (fondo !== 'sin') Lt.push(pega ? R('fondo', D - gf, 0, gf, H) : R('fondo', D - gf, t + dT, gf, ih));
     const visto = {};
     pan.forEach(q => {
       if (q.c.tipo !== 'entrepano') return;
@@ -407,21 +495,29 @@
     const K = (id, rol, x, y, z, w, h, d, extra) => Object.assign({ id, rol, x: red(x), y: red(y), z: red(z), w: red(w), h: red(h), d: red(d) }, extra);
     const yLat = H - bot, hLat = bot - top;
     res.cajas.push(K('lat-izq', 'lateral', 0, yLat, 0, t, hLat, pf), K('lat-der', 'lateral', W - t, yLat, 0, t, hLat, pf));
-    res.cajas.push(K('base', 'base', base === 'fuera' ? 0 : t, 0, 0, base === 'fuera' ? W : iw, t, pf));
-    res.cajas.push(K('tapa', 'tapa', tapa === 'encima' ? 0 : t, H - t, 0, tapa === 'encima' ? W : iw, t, pf));
-    res.cajas.push(pega ? K('fondo', 'fondo', 0, 0, D - gf, W, H, gf) : K('fondo', 'fondo', t, t, D - gf, iw, ih, gf));
+    res.cajas.push(K('base', 'base', base === 'fuera' ? 0 : t, dB, 0, base === 'fuera' ? W : iw, t, pf));
+    res.cajas.push(K('tapa', 'tapa', tapa === 'encima' ? 0 : t, H - t - dT, 0, tapa === 'encima' ? W : iw, t, pf));
+    if (fondo !== 'sin') res.cajas.push(pega ? K('fondo', 'fondo', 0, 0, D - gf, W, H, gf) : K('fondo', 'fondo', t, t + dB, D - gf, iw, ih, gf));
     pan.forEach(q => {
       const extra = q.eid != null ? { espacioId: q.eid } : null;
       if (q.c.tipo === 'entrepano') res.cajas.push(K(q.id, 'entrepano', t + q.x0, q.c.p, q.c.r, q.w, t, idp - q.c.r, extra));
       else res.cajas.push(K(q.id, 'division', t + q.c.p, q.z1 - q.h, 0, t, q.h, idp, extra));
     });
 
+    // ---- glosario de ejes (v0.9): copia de lo ya calculado. x ancho, y profundidad, z altura; 2D en u, v, du, dv.
+    const aUV = r => { const o = {}; Object.keys(r).forEach(k => { o[k === 'x' ? 'u' : k === 'y' ? 'v' : k === 'w' ? 'du' : k === 'h' ? 'dv' : k] = r[k]; }); return o; };
+    res.ejes.cajas = res.cajas.map(c => { const o = Object.assign({}, c); o.y = c.z; o.z = c.y; return o; });
+    res.ejes.geometria.frontal = res.geometria.frontal.map(aUV);
+    res.ejes.geometria.lateral = res.geometria.lateral.map(aUV);
+    res.ejes.espacios = res.espacios.map(aUV);
+    res.avisos.forEach(a => { if (a.marca) a.marcaUV = { u: a.marca.x, v: a.marca.y, du: a.marca.w, dv: a.marca.h }; });
+
     res.avisos.sort((a, b) => (FASE[a.codigo] || 0) - (FASE[b.codigo] || 0));
     res.aplicable = !res.avisos.some(a => a.nivel === 'error');
     return res;
   }
 
-  const api = { VERSION, calcular, medidasIniciales };
+  const api = { VERSION, calcular, medidasIniciales, aFormatoB };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.DespieceEspacios = api;
 })(typeof self !== 'undefined' ? self : this);

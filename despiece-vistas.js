@@ -1,5 +1,88 @@
-/* DESPIECE RH · despiece-vistas.js · v1.7
+/* DESPIECE RH · despiece-vistas.js · v1.21
    CHANGELOG
+   v1.21 · LA TAPA SE VE EN LA PLANTA EN CORTE (pedido: «no se visualiza la tapa»). Solo con op.plantaCorte encendido y solo en la ventana aparte; apagado, todo igual a la v1.19.
+     La pieza que el plano dejó fuera (la tapa) ahora SIEMPRE se dibuja como contorno punteado tenue con un velo muy ligero (clase .fant.fl; dorado si está elegida, como antes) y se puede ELEGIR tocando su contorno; sus zonas de toque entran en el mismo orden «de la cara grande a la pequeña» de la v1.20, así que las patas y travesaños que quedan dentro siguen eligiéndose. Cambian: la lista que recibe fant() para esa miniatura (nueva fantPl()), el dibujo de los contornos fantasma y el orden de las zonas de toque de esa miniatura. Nada más.
+   v1.20 · PLANTA COMO CORTE, OPCIONAL (aprobado: «OP. A» y «quiero que se comporte y se vea igual a las otras vistas»). Parámetro nuevo de montar(): op.plantaCorte (apagado por defecto). Apagado, TODO queda idéntico a la v1.19 (despiece.html no cambia).
+     Encendido, en la ventana aparte la miniatura de Planta pasa a ser un corte horizontal, igual que Frente, L. Izq y L. Der: el plano cae en la cara INFERIOR de la tapa (la menor altura entre las cajas de rol «tapa») y se conserva lo que queda por debajo; lo que cruza el plano se recorta y su cara cortada lleva el trazo reforzado (clase «cortada»). Patas, travesaños y bases se ven y se eligen como en los otros cortes (misma selección, mismas cotas, mismo rótulo: «Corte planta»).
+     La tapa no se dibuja en esa miniatura; si está elegida aparece como contorno fantasma (la misma regla de fant() de los otros cortes). Sin cajas de rol «tapa», o si el plano deja la lista vacía, la Planta queda como en la v1.19. En esa Planta las zonas de toque se ordenan de la cara más grande a la más pequeña, para poder elegir una pata aunque un travesaño pase por encima. Solo cambian cortes(), el rótulo de la Planta y el orden de las zonas de toque de esa miniatura; recorta(), vista(), la isométrica, la pantalla principal y la API (salvo el parámetro nuevo) NO cambian.
+     // POR VERIFICAR en pantalla real: la Planta en corte con la mesa del boceto (ventana aparte).
+   v1.19 · CORTES LATERALES SIN IDS «lat-izq» / «lat-der» (aprobado: «dale al despiece vistas como propones»). Solo cambia cortes(); despiece.html NO cambia; entrada, API y estilos NO cambian.
+          A) Si NINGUNA de las dos piezas con id «lat-izq» y «lat-der» existe, y el diseño tiene al menos dos piezas de rol «lateral», los cortes L. Izq y L. Der usan como laterales de referencia el rol «lateral» más a la izquierda (menor x) y el más a la derecha (mayor x + w). Con una mesa de patas, los planos de corte caen en la cara interior de las patas (antes caían fuera de ellas y los cortes salían casi vacíos).
+          B) Si existe cualquiera de los dos ids, o hay menos de dos laterales, el resultado es EXACTAMENTE el de v1.18 (se comprobó contra v1.18 con diseños al azar).
+          C) NO se tocó la vista explotada (sigue separando solo «lat-izq» y «lat-der») ni medidasDe(). Si hace falta, otro paso.
+          // POR VERIFICAR en pantalla real: los cortes L. Izq / L. Der de la ventana aparte con la mesa del boceto (plano justo en la cara interior de la pata).
+   v1.18 · BOTONES DEL VISOR AL TAMAÑO COMPACTO DEL BOCETO (aprobado: «dale como propones», opción A; despiece.html NO cambia; el formato de entrada (xyz) y toda la API NO cambian; solo se añade una regla de estilo):
+          A) con ratón (pointer:fine): los iconos de la barra pasan de 44 px a 30 px (icono de 24 a 18 px, borde de 8 a 6 px), el separador de 28 a 20 px, el espacio entre botones de 6 a 4 px, las casillas del panel «Ajustes» de 40 a 28 px y los botones de pieza de 36 a 26 px (letra .78 rem), y el panel «Ajustes» sube de 52 a 40 px para seguir pegado a la barra. Todo // ESTIMADO (mismas cifras que boceto-canvas v0.5).
+          B) con pantalla táctil (pointer:coarse) NO cambia nada: siguen los 44 px de siempre.
+          C) vale para el visor dentro de la página y para la ventana aparte (la ventana copia los estilos de la página y este bloque va al final de los del visor). No se tocó el árbol ni el formulario que despiece.html aloja en la ventana (sus botones .b siguen como estaban).
+          D) boceto-canvas v0.5 ya traía estas mismas cifras en su propio CSS: con este visor quedan repetidas y no estorban.
+          // POR VERIFICAR en pantalla real: lectura de los iconos de 30 px en el visor de despiece.html y en su ventana aparte.
+   v1.17 · GLOSARIO DE EJES EN LA ENTRADA (aprobado: «todo como propones» / «dale de una a lo que falta»; el formato guardado NO cambia):
+          A) datos(cajas, aviso) ahora recibe las cajas con la convención de Marto: x = ancho, y = PROFUNDIDAD (frente → atrás), z = ALTURA (piso → arriba). w va con x, d con y y h con z (los tamaños no cambian de nombre). Antes: y = altura y z = profundidad.
+          B) La conversión se hace en un solo sitio, en la entrada de datos(): se intercambian y ↔ z y se guarda la lista en el formato interno de siempre. TODO lo demás (giro, proyección, cortes, cotas, selección, miniaturas, ventana aparte, división móvil, color) NO se tocó: sigue leyendo y = altura y z = profundidad por dentro. El renombrado interno queda como paso aparte, más adelante.
+          C) Nueva constante DespieceVistas.EJES = 'xyz': quien llama puede preguntarla para saber qué formato espera este visor (despiece.html v2.16 y boceto-canvas v0.4 la usan para seguir funcionando con un visor anterior).
+          D) CAMBIO QUE ROMPE: una página que pase cajas del formato viejo (y = altura) a este visor las verá torcidas (laterales acostados). Se entrega junto con despiece.html v2.16 y boceto-canvas v0.4, que ya pasan el formato nuevo.
+          // POR VERIFICAR en pantalla real: las puertas y frentes sobrepuestos llegan con y = −grosor (delante de la caja); por dentro el visor los recibe con z negativa, como en v1.16.
+   v1.16 · MISMA ESCALA EN LAS CUATRO MINIATURAS DE LA PÁGINA (aprobado: «dale a todo»; despiece.html NO cambia; el formato guardado NO cambia):
+          A) Frente, L. Izq, L. Der y Planta de la pantalla principal ya no se ajustan cada una a su marco: las cuatro comparten el mismo encuadre (la extensión mayor de ancho y la mayor de alto entre las cuatro vistas, con un solo margen), así que 1 mm mide lo mismo en todas y una altura de 750 se ve igual en Frente y en los laterales.
+             Frente y laterales quedan apoyados sobre la misma línea de piso; la Planta va centrada. Todas centradas en horizontal;
+          B) NO cambian: la isométrica, la miniatura isométrica en vivo, la ventana aparte (sus cortes con cotas siguen ajustándose a su marco, como en v1.15) ni el resto del módulo. Solo se añade el parámetro `ext` al final de vista() (opcional) y la función ext4();
+          C) consecuencia esperada: con un mueble ancho y poco profundo, los laterales se ven angostos dentro de su marco (es la escala real);
+          // POR VERIFICAR en pantalla real: el aspecto de los marcos con muebles muy anchos o muy altos.
+   v1.15 · SELECCIÓN POR NIVEL EN LOS CORTES LATERALES (aprobado: «dale»; despiece.html NO cambia; el formato guardado NO cambia):
+          A) en Corte L. Izq y Corte L. Der de la ventana aparte, tocar un ENTREPAÑO selecciona todos los entrepaños de su nivel (p. ej. izq + central + der con tres columnas). Mismo criterio que los cortes de la página (ctSvgs / idsL de despiece.html v2.10): mismo rol y mismo fondo (z y d), altura (y) y grueso (h), tolerancia 0,05 mm, para que
+             página y ventana seleccionen lo mismo. Los que quedan fuera de la mitad dibujada se ven con el contorno punteado de v1.14. Tocar de nuevo uno del grupo ya seleccionado deselecciona todo el grupo (como la página);
+          B) lateral, base, tapa, fondo y división siguen seleccionándose de UNA en UNA; el Corte frente, la planta, la isométrica, el árbol y los botones de pieza no cambian (un toque = una caja);
+          C) la página recibe la selección con varios ids (alSeleccionar(ids, 'toque')), igual que cuando toca un rectángulo con varias cajas; ctSelecciona usa ids[0] para abrir la pieza.
+          // POR VERIFICAR en pantalla real: proyecto con tres columnas y entrepaños a la misma altura.
+   v1.14 · CORTES LATERALES CON EL FRENTE DEL LADO CORRECTO + RAYAS DE COLOR + CONTORNO DE LO SELECCIONADO FUERA DEL CORTE (aprobado: «si», espejo en lugar de cambiar de cámara, «c»; despiece.html NO cambia; el formato guardado NO cambia). Solo afecta a la ventana aparte, salvo las rayas:
+          A) ESPEJO en Corte L. Izq y Corte L. Der: siguen mirando desde dentro (mismo plano, misma mitad conservada, mismo lateral de fondo, misma cara cortada y misma selección: tocar el fondo sigue seleccionando SU lateral), pero la proyección se espeja en horizontal. Es lo que se ve desde fuera con el lateral transparente:
+             L. Izq = frente a la DERECHA y atrás a la izquierda; L. Der = frente a la IZQUIERDA y atrás a la derecha (antes al revés, y distinto de los botones L. Izq / L. Der). vista() recibe el parámetro nuevo `esp`; cortes() y recorta() NO cambian. Las cotas usan la misma proyección: «frente» / «atrás» y las medidas se acomodan solas (el texto no se espeja);
+          B) CONTORNO PUNTEADO dorado (clase .fant, sin relleno, sin toque) de las piezas seleccionadas que el corte dejó fuera (p. ej. el entrepaño central visto en L. Izq): se dibuja la caja completa con la misma proyección, así se ve a qué altura y fondo está. Solo en Corte L. Izq y Corte L. Der de la ventana aparte. vista() recibe `fan` (lista de cajas);
+          C) RAYAS DE COLOR en el rótulo de las 4 miniaturas (franja de 3 px a la izquierda, colores de la leyenda: Frente, L. Izq, L. Der, Planta; sirven en la página y en la ventana, tema oscuro y claro) y «frente» / «atrás» de los cortes laterales en el color Frente (azul) y Atrás (violeta);
+          NO se hizo (no estaba aprobado): seleccionar todo el nivel (izq + central + der) al tocar un entrepaño en un corte lateral. Un toque sigue seleccionando UNA caja.
+          // ESTIMADO: grosor y trazo del contorno (1,6 px, 4 3) y grosor de la raya (3 px).
+          // POR VERIFICAR en pantalla real: cortes con divisiones; tema claro; contorno cuando cae justo encima de otra pieza.
+   v1.13 · VENTANA APARTE: MINIATURAS Y ÁRBOL 50 / 50 CON DIVISIÓN MÓVIL (aprobado: «que conserve la altura»; despiece.html NO cambia). Solo cambia el ESTILO y el arrastre de la ventana aparte (900 px o más); el dibujo, las cotas, la selección, la API y el formato guardado NO cambian:
+          A) la cuadrícula de 4 cortes y el árbol se reparten la altura de la columna derecha: arranca 50 / 50 (antes las miniaturas ocupaban cerca del 70 %). Las miniaturas ya no tienen proporción fija 1,3 : 1: se ajustan a su fila (el dibujo se escala dentro del marco, sin deformarse);
+          B) barra divisoria (data-vv="div") entre miniaturas y árbol, arrastrable con el ratón; límites 25 %–75 % // ESTIMADO; doble clic = vuelve a 50 / 50. Al soltar se vuelven a dibujar los cortes con el tamaño real (cotas);
+          C) la altura elegida se CONSERVA mientras la página siga abierta (variable RAILP, como zoom y perspectiva); no se guarda en Firebase ni en el diseño.
+          // POR VERIFICAR en tu pantalla: cotas del corte frente con la miniatura más baja; ventana entre 900 y 1199 px; tema claro.
+   v1.12 · VENTANA MÁS COMPACTA Y LÍNEAS ENTRE PIEZAS VISIBLES EN LOS CORTES (aprobado con «dale a las 3 mejoras y lo que recomiendas»; va con despiece.html v2.7). Solo cambia el ESTILO de la ventana aparte; el dibujo, las cotas, la selección, la API y todo lo demás NO cambian:
+          A) rótulo de cada miniatura en UNA línea y en letra chica («Corte frente · 600×550», .68 rem // ESTIMADO), menos margen en cada marco y menos separación entre miniaturas; proporción 1,3 : 1 (antes 1,2 : 1). El árbol sube unos 100 px // ESTIMADO. El texto de las cotas conserva su tamaño;
+          B) la franja «Borrador recuperado…» queda de una línea, más baja, y el encabezado del árbol con menos margen;
+          C) LÍNEAS ENTRE PIEZAS: en los cortes la cara cortada se rellena con madera más clara que el hueco y lleva una línea oscura de 1,1 px entre pieza y pieza (se distingue, por ejemplo, la base entre o bajo los laterales); la base cortada va en un tono un poco más oscuro que los laterales; las demás caras de pieza llevan una línea oscura de 0,9 px (las piezas miden unos 3 px en pantalla, una línea más gruesa se las come). Se ajustó mirando una captura de la ventana simulada con Chromium.
+          D) cifras de fondo de los entrepaños en los laterales con más contraste (antes gris sobre marrón).
+             Los colores son mezclas de los de la página (--wood2 con --txt) // POR VERIFICAR en tu pantalla, también en tema claro. Las piezas atenuadas por una selección conservan su estilo de siempre.
+   v1.11 · COTAS EN LOS CORTES DE LA VENTANA, PLANTA A LA ALTURA REAL Y PERSPECTIVA AL 100 % (aprobado con «dale» / «OP. A»; va con despiece.html v2.6):
+          A) los 4 cortes de la ventana aparte llevan COTAS con el estilo de «Corte frontal / Corte lateral» de la página: ancho (o fondo) arriba, alto a la izquierda; en el frente, la altura de cada entrepaño
+             (desde el piso hasta su cara de abajo) a la derecha, el alto libre de cada hueco dentro del mueble y el ancho de cada columna abajo; en los laterales, el fondo de cada entrepaño bajo él y «frente» / «atrás».
+             Las cifras se calculan AQUÍ con la lista de cajas (huecos = rectángulos libres de la cara cortada, sin contar el fondo trasero); no vienen del motor. // POR VERIFICAR contra los de la página (ejemplo: 245 / 135 / 110, 275 / 125, 203 / 352, 365).
+             El texto mide unos 9,5 px en pantalla // ESTIMADO (se calcula con el tamaño real de la miniatura); en la página y en el teléfono las miniaturas NO llevan cotas;
+          B) «Planta» (ventana aparte) ya NO es un corte: se ve desde arriba a la altura real, con la tapa y los cantos que se ven (la tapa tapa lo que queda debajo). Solo se selecciona lo visible; los entrepaños se seleccionan en los cortes L. Izq / L. Der.
+             Frente, L. Izq y L. Der siguen igual (cortes a media profundidad / media anchura);
+          C) perspectiva por defecto 100 % (antes 66 %); la preferencia sigue conservándose entre montajes;
+          D) ventana aparte: columna derecha de 420 px (900 a 1199 px) y 580 px (1200 px o más) // ESTIMADO, para que las cotas se lean; cada miniatura con proporción 1,2 : 1 (antes cuadrada).
+          NO cambian la isométrica, el giro, el zoom, la selección, lo guardado, la API (alojar, sacar, traer…) ni el visor dentro de la página y el teléfono.
+   v1.10 · VENTANA APARTE CON 4 CORTES, COLUMNA ANCHA SIN LISTA DE PIEZAS Y HUECO PARA EL ÁRBOL (aprobado con «dale»; absorbe la v1.9.1, que ya no hace falta):
+          A) en la ventana aparte las 4 miniaturas pasan a ser CORTES: Corte frente (plano a media profundidad), Corte L. Izq y Corte L. Der (plano a media anchura del hueco de ese lado: se ven de perfil los entrepaños de ese lado)
+             y Corte planta (plano a media altura // ESTIMADO). Se dibujan con el mismo dibujante de siempre sobre la lista de cajas recortada en el plano (la cara cortada lleva trazo reforzado, clase «cortada»).
+             Tocar una pieza en un corte la selecciona. En la página (visor dentro de la página y teléfono) las miniaturas siguen siendo las vistas de siempre;
+          B) ventana de 900 px o más // ESTIMADO: columna derecha de 340 px; de 1200 px o más // ESTIMADO: 530 px (cada corte unos 255 px). La lista de piezas (botones) NO se muestra en la ventana: se selecciona tocando en los cortes
+             (o en el árbol, cuando la página lo aloja). Por debajo de 900 px la ventana conserva la disposición angosta de la v1.9;
+          C) hueco nuevo bajo los cortes para el árbol y API nueva DespieceVistas.alojar(elemento, casa): mete el elemento en ese hueco (lo adopta en la ventana) y lo devuelve a «casa» al cerrar o traer la ventana. Sin llamar a alojar el hueco queda vacío y no se ve;
+          Solo cambian el estilo de la ventana aparte, el dibujo de las miniaturas EN LA VENTANA y la API (alojar). NO cambian la isométrica, el giro, el zoom, la selección, lo guardado, el visor dentro de la página ni el teléfono.
+   v1.9 · VENTANA APARTE AJUSTADA A SU TAMAÑO Y LISTA DE PIEZAS UNIFICADA (aprobado con «dale»):
+          A) en la ventana aparte la isométrica ocupa el alto que sobra (disposición flexible); ya no se resta un número fijo (v1.8: 95 px) y el texto de abajo no se corta.
+             Si la ventana es muy baja, la isométrica conserva 260 px // ESTIMADO y la ventana se desplaza;
+          B) ventana de 1400 px de ancho o más // ESTIMADO: tres columnas: isométrica | miniaturas 2×2 en 380 px // ESTIMADO (el espacio de abajo queda libre) | lista de piezas a todo el alto, desde arriba.
+             Entre 544 y 1399 px se mantiene la disposición de dos columnas; por debajo, la angosta de siempre;
+          C) lista de piezas: los cortes se nombran con su identificador («Entrepaño c2», «División c1», con «(col N)» si aplica), igual que en la tarjeta «Cortes»; el mismo nombre sale en la línea de la pieza seleccionada;
+          D) orden de la lista: lateral izquierdo, lateral derecho, base, tapa, fondo y luego los cortes por número (c1, c2, c3…) y columna. Es solo el orden de los botones.
+          B a D aparte, NO cambian el dibujo, la selección, el zoom, el giro, la API ni lo guardado. C y D se ven también en el visor dentro de la página y en el teléfono. despiece.html no necesita cambios.
+   v1.8 · VENTANA APARTE: SU CONTENIDO LLEGA HASTA EL BORDE DE ABAJO (aprobado con «dale»). Solo cambia un numero en sacar(): el alto de la isometrica en la ventana pasa de «alto de ventana − 170 px» a «alto de ventana − 95 px» // ESTIMADO
+          (medido sobre una captura de la ventana a pantalla completa: sobraban unos 78 px vacios debajo de los textos; la barra de botones y los textos miden siempre lo mismo, por eso basta una constante; se ajusta con otra captura si queda corto o aparece scroll).
+          El riel de la derecha comparte ese alto, asi que tambien gana espacio. El dibujo, la seleccion, el zoom, la API y el visor dentro de la pagina NO cambian.
    v1.7 · VISOR ADAPTABLE: ESPACIO DE TRABAJO EN ESCRITORIO E ISOMETRICA FIJA EN TELEFONO (aprobado con «dale como propones»). El dibujo, el orden de caras, el giro, el zoom, la perspectiva, la selección,
           el color por pieza, la ventana aparte, el mini y la API NO cambian. Solo cambian la estructura de la pantalla del visor y su estilo:
           A) EL VISOR SE ADAPTA AL ANCHO DEL PROPIO VISOR (container queries), no al de la pantalla; así sirve igual dentro de la página y en la ventana aparte.
@@ -79,9 +162,9 @@
        - Las preferencias de vista (zoom, aspecto, giro, perspectiva, Desarmar, Color por lado) se conservan entre montajes; la selección no (la lleva quien monta).
    USO (navegador): <script src="despiece-vistas.js"></script>   (solo dibujo: sin Firebase, sin librerías; no necesita el motor, solo la lista de cajas)
    API  DespieceVistas
-     montar(host, op)   dibuja los controles y el visor dentro de `host`. op = { fmt(mm) → texto del número, unid() → 'mm'|'cm', sel: [ids], alSeleccionar(ids, origen) }
+     montar(host, op)   dibuja los controles y el visor dentro de `host`. op = { fmt(mm) → texto del número, unid() → 'mm'|'cm', sel: [ids], alSeleccionar(ids, origen), plantaCorte: true|false (v1.20, opcional: la Planta de la ventana aparte es un corte bajo la tapa) }
                         `alSeleccionar` se llama cuando la selección cambia por toque del usuario (origen 'toque'), por Esc ('esc') o porque una caja ya no existe ('datos')
-     datos(cajas, aviso) recibe [{ id, rol, x, y, z, w, h, d }] en mm (origen: esquina frontal inferior izquierda; x derecha, y arriba, z atrás) y redibuja;
+     datos(cajas, aviso) recibe [{ id, rol, x, y, z, w, h, d }] en mm (origen: esquina frontal inferior izquierda; x derecha, y hacia atrás, z arriba; w con x, d con y, h con z; v1.17) y redibuja;
                         devuelve false (sin cambiar nada) si la lista no es válida (ids únicos, números finitos, w/h/d > 0)
      seleccionar(ids)   marca desde fuera (un id, una lista o null); no llama a alSeleccionar
      montado(host)      true si el visor vivo está en ese `host`
@@ -92,20 +175,25 @@
    Todo en milímetros. Valores marcados // ESTIMADO sin medir. */
 (function (root) {
   'use strict';
-  const VERSION = '1.7', NS = 'http://www.w3.org/2000/svg';
+  const VERSION = '1.21', NS = 'http://www.w3.org/2000/svg';
   const ZMIN = .6, ZMAX = 4;
   /* preferencias de vista: sobreviven entre montajes */
-  let ZOOM = 1, ASP = 'sol', PAN = [0, 0], COL = false, DES = false, COLP = false, PER = 66, VISTA = 'is'; /* zoom 0,6×-4× // ESTIMADO · aspecto sol/alm · pan en radios de la esfera · perspectiva 0-100 % (66 // ESTIMADO) */
+  let ZOOM = 1, ASP = 'sol', PAN = [0, 0], COL = false, DES = false, COLP = false, PER = 100, VISTA = 'is', RAILP = 50; /* zoom 0,6×-4× // ESTIMADO · aspecto sol/alm · pan en radios de la esfera · perspectiva 0-100 % (v1.11: 100 por defecto, antes 66) */
   const CAM = { is: { yaw: 40, pitch: 28 }, fr: { yaw: 0, pitch: 0 }, li: { yaw: -90, pitch: 0 }, la: { yaw: 90, pitch: 0 }, pl: { yaw: 0, pitch: 90 } }; /* isométrica 40°/28° // ESTIMADO (solo estética) */
   const PRE = { is: { yaw: 40, pitch: 28 }, fr: { yaw: 0, pitch: 0 }, li: { yaw: -90, pitch: 0 }, la: { yaw: 90, pitch: 0 }, pl: { yaw: 0, pitch: 90 } };
   const TIT = { is: 'Isométrica', fr: 'Frente', li: 'Lateral izquierdo', la: 'Lateral derecho', pl: 'Planta' };
   const NOM = { 'lat-izq': 'Lateral izquierdo', 'lat-der': 'Lateral derecho', base: 'Base', tapa: 'Tapa', fondo: 'Fondo trasero' };
   const ROLNOM = { entrepano: 'Entrepaño', division: 'División' };
   /* estado del montaje vivo */
+  let AR = null, ARC = null; /* v1.10: elemento alojado en el hueco del árbol y su casa en la página */
   let H = null, SELS = [], ARM = null, VIS = [], CAJ = [], RAF = 0, OFF = [], COLF = null, MI = null, RW = window, PW = null, PR = null, PT = 0, PMO = null, PCB = null; /* RW: ventana que repinta; PW/PR/PT/PMO/PCB: ventana aparte, el visor que lleva, su vigilante, observador de tema y aviso al cerrar */ /* MI: host de la isométrica pequeña (mini) */ /* COLF: función id → color de la pieza, o null con "Color por pieza" apagado */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const afuera = () => !!(PW && !PW.closed); /* v1.10: declarada arriba porque dibuja() la usa */
   const esSel = id => SELS.indexOf(id) >= 0;
-  const nom = b => { if (NOM[b.id]) return NOM[b.id]; const r = ROLNOM[b.rol] || b.rol, m = /(\d+)(?:@(\d+))?$/.exec(b.id); return r + (m ? ' ' + m[1] + (m[2] ? ' (col ' + m[2] + ')' : '') : ' (' + b.id + ')'); };
+  const nom = b => { if (NOM[b.id]) return NOM[b.id]; const r = ROLNOM[b.rol] || b.rol, m = /(\d+)(?:@(\d+))?$/.exec(b.id); return r + (m ? ' ' + (/c\d+(?:@\d+)?$/.test(b.id) ? 'c' : '') + m[1] + (m[2] ? ' (col ' + m[2] + ')' : '') : ' (' + b.id + ')'); };
+  /* v1.9 · orden de la lista: caja (en el orden de NOM) y después los cortes por número y columna */
+  const ordenLista = c => { const k = b => { const i = Object.keys(NOM).indexOf(b.id); if (i >= 0) return [0, i, 0]; const m = /(\d+)(?:@(\d+))?$/.exec(b.id); return m ? [1, +m[1], +(m[2] || 0)] : [2, 0, 0]; };
+    return c.slice().sort((a, b) => { const x = k(a), y = k(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }); };
   const setZ = z => { ZOOM = Math.min(ZMAX, Math.max(ZMIN, z)); if (H) H.zv.textContent = ZOOM.toFixed(1).replace('.', ',') + '×'; };
   const isoSvg = () => H && H.is.querySelector('svg');
 
@@ -150,11 +238,18 @@
     const y = c.yaw * Math.PI / 180, p = c.pitch * Math.PI / 180, cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
     return (x, yy, z) => { const u = x * cy + z * sy, w = -x * sy + z * cy; return [u, yy * cp + w * sp, w * cp - yy * sp]; }; /* [u, v(arriba), profundidad(lejos=+)] */
   }
-  function vista(host, cam, list, hit, fijo, kper, zoom, asp, pan) {
+  function casco(P) { /* v1.14 · envolvente convexa (cadena monótona) de puntos [u, v] */
+    const S = P.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    S.forEach(p => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+    for (let i = S.length - 1; i >= 0; i--) { const p = S[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    lo.pop(); up.pop(); return lo.concat(up);
+  }
+  function vista(host, cam, list, hit, fijo, kper, zoom, asp, pan, cota, esp, fan, ext) { /* v1.11: cota(svg, proyecta, tamañoTexto) opcional: dibuja las cotas en un margen extra */
     const Z = fijo ? (zoom || 1) : 1, PN = fijo && pan ? pan : [0, 0], alm = !!fijo && asp === 'alm', R = rot(cam), kk = fijo && kper > 0 ? kper : 0; /* kk = 1/(distancia de cámara en radios); 0 = ortogonal */
     const X0 = Math.min(...list.map(b => b.x)), X1 = Math.max(...list.map(b => b.x + b.w)), Y0 = Math.min(...list.map(b => b.y)), Y1 = Math.max(...list.map(b => b.y + b.h)),
       Z0 = Math.min(...list.map(b => b.z)), Z1 = Math.max(...list.map(b => b.z + b.d)), cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, cz = (Z0 + Z1) / 2, r = Math.hypot(X1 - X0, Y1 - Y0, Z1 - Z0) / 2, L = kk ? r / kk : 0;
-    const Pj = (x, y, z) => { const a = R(x - cx, y - cy, z - cz); if (!kk) return a; const s = 1 / (1 + kk * a[2] / r); return [a[0] * s, a[1] * s, a[2]]; };
+    const Pj0 = (x, y, z) => { const a = R(x - cx, y - cy, z - cz); if (!kk) return a; const s = 1 / (1 + kk * a[2] / r); return [a[0] * s, a[1] * s, a[2]]; },
+      Pj = esp ? (x, y, z) => { const a = Pj0(x, y, z); return [-a[0], a[1], a[2]]; } : Pj0; /* v1.14: esp = espejo horizontal de la pantalla (cortes laterales) */
     const HS = SELS.length > 0,
       cpz = (id, k) => { const c = COLF && (!HS || (k === 'f' && esSel(id))) ? COLF(id) : null; return c ? { style: k === 'f' ? 'fill:' + c : 'stroke:' + c + ';stroke-opacity:1' } : {}; }; /* color por pieza: con selección activa solo la seleccionada lo conserva (las demás se atenúan) */
     let F = [];
@@ -165,7 +260,7 @@
       C.forEach(([n, V]) => { const nc = R(...n); let ve; /* ve: la cara mira a la cámara */
         if (!kk) ve = nc[2] <= -1e-6; else { const a = R(V[0][0] - cx, V[0][1] - cy, V[0][2] - cz); ve = (-a[0] * nc[0] - a[1] * nc[1] + (-L - a[2]) * nc[2]) > 1e-6; }
         if (!ve && !alm) return; /* cara de espaldas o de canto: no se dibuja (en Alambre sí) */
-        const P = V.map(q => Pj(...q)); F.push({ b, n, P, W: V, d: P.reduce((s, q) => s + q[2], 0) / 4 }); }); });
+        const P = V.map(q => Pj(...q)); F.push({ b, n, P, W: V, d: P.reduce((s, q) => s + q[2], 0) / 4, cut: !!(b.cut && n[0] === b.cut[0] && n[1] === b.cut[1] && n[2] === b.cut[2]) }); }); }); /* v1.10: cut = cara que cae en el plano de corte */
     F = alm ? F.sort((a, b) => b.d - a.d) : orden(F); /* lejos primero */
     if (alm && HS) F = [...F.filter(f => !esSel(f.b.id)), ...F.filter(f => esSel(f.b.id))]; /* las piezas seleccionadas al final */
     let u0, v1, m, AN, AL;
@@ -176,18 +271,29 @@
       const U = F.flatMap(f => f.P.map(q => q[0])), V = F.flatMap(f => f.P.map(q => q[1])),
         mu = Math.min(...U), Mu = Math.max(...U), mv = Math.min(...V), Mv = Math.max(...V);
       u0 = mu; v1 = Mv; m = Math.max(Mu - mu, Mv - mv) * .06; AN = Mu - mu; AL = Mv - mv;
+      if (ext) { m = ext.m; u0 = mu - (ext.an - AN) / 2; v1 = ext.piso ? mv + ext.al : Mv + (ext.al - AL) / 2; AN = ext.an; AL = ext.al; } /* v1.16: encuadre común de las miniaturas: centrado en horizontal; en vertical sobre el piso (ext.piso) o centrado */
     }
+    let fs = 0;
+    if (cota) { /* v1.11 · margen extra para líneas y texto de las cotas; el texto mide unos 9,5 px en pantalla // ESTIMADO */
+      const mx0 = Math.max(AN, AL), wpx = host.clientWidth || 250, hpx = host.clientHeight || wpx * .83; let ex = mx0 * .17; fs = mx0 * .05;
+      for (let i = 0; i < 4; i++) { const sc = Math.min(wpx / (AN + 2 * (m + ex)), hpx / (AL + 2 * (m + ex))); fs = Math.min(mx0 * .075, 9.5 / sc); ex = Math.max(mx0 * .1, fs * 3); }
+      m += ex; }
     host.textContent = '';
     const s = el('svg', { viewBox: `0 0 ${AN + 2 * m} ${AL + 2 * m}`, role: 'img' }, host),
       pt = f => f.P.map(q => (q[0] - u0 + m) + ',' + (v1 - q[1] + m)).join(' '),
       bd = f => { const ld = lado(f.b, f.n); if (ld && !esSel(f.b.id)) el('polygon', { class: 'lado l-' + ld + (HS ? ' dim' : ''), points: pt(f) }, s); }; /* trazo de color: no va en la pieza seleccionada (dorado) */
+    const fh = [], hitPl = !!(hit && H && H.op && H.op.plantaCorte && cam === CAM.pl), ar = P => Math.abs(P.reduce((t, q, i) => { const r = P[(i + 1) % P.length]; return t + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
     F.forEach(f => { const id = f.b.id;
       if (alm) { el('polygon', Object.assign({ class: 'alm' + (esSel(id) ? ' sel' : (HS ? ' dim' : '')), points: pt(f), 'data-id': id }, cpz(id, 'a')), s); bd(f); return; }
-      el('polygon', Object.assign({ class: 'r-' + f.b.rol + (HS && !esSel(id) ? ' dim' : ''), points: pt(f), 'data-id': id }, cpz(id, 'f')), s);
-      if (!HS || esSel(id)) { if (f.n[1] > 0) el('polygon', { class: 'luz', points: pt(f) }, s); else if (f.n[0]) el('polygon', { class: 'sombra', points: pt(f) }, s); }
+      el('polygon', Object.assign({ class: 'r-' + f.b.rol + (f.cut ? ' cortada' : '') + (HS && !esSel(id) ? ' dim' : ''), points: pt(f), 'data-id': id }, cpz(id, 'f')), s);
+      if (!f.cut && (!HS || esSel(id))) { if (f.n[1] > 0) el('polygon', { class: 'luz', points: pt(f) }, s); else if (f.n[0]) el('polygon', { class: 'sombra', points: pt(f) }, s); }
       bd(f);
-      if (hit) el('polygon', { class: 'hit', points: pt(f), 'data-id': id }, s); });
+      if (hit && !hitPl) el('polygon', { class: 'hit', points: pt(f), 'data-id': id }, s); });
     F.filter(f => esSel(f.b.id)).forEach(f => el('polygon', { class: 'selo', points: pt(f) }, s));
+    (fan || []).forEach(b => { const q = []; [b.x, b.x + b.w].forEach(x => [b.y, b.y + b.h].forEach(y => [b.z, b.z + b.d].forEach(z => q.push(Pj(x, y, z))))); /* v1.14: contorno de una pieza seleccionada que el corte dejó fuera */
+      const cp = casco(q), pp = cp.map(p => (p[0] - u0 + m) + ',' + (v1 - p[1] + m)).join(' '); el('polygon', { class: 'fant' + (hitPl && !esSel(b.id) ? ' fl' : ''), points: pp }, s); if (hitPl) fh.push({ id: b.id, points: pp, a: ar(cp) }); }); /* v1.21: contorno de la pieza que el corte dejó fuera; en la Planta en corte también se puede tocar */
+    if (hitPl) F.map(f => ({ id: f.b.id, points: pt(f), a: ar(f.P) })).concat(fh).sort((a, b) => b.a - a.a).forEach(h => el('polygon', { class: 'hit', points: h.points, 'data-id': h.id }, s)); /* v1.20/v1.21: en la Planta en corte, las zonas de toque van de la cara más grande a la más pequeña (la pequeña queda encima y se puede elegir) */
+    if (cota) cota(s, (x, y, z) => { const a = Pj(x, y, z); return [a[0] - u0 + m, v1 - a[1] + m]; }, fs);
   }
   /* ---- Orden de caras (lejos primero): por pares con las caras que se tapan en pantalla ---- */
   const EPS = 1e-3;
@@ -219,11 +325,95 @@
   const kEf = () => VISTA && VISTA !== 'is' ? 0 : kPer(); /* frente, laterales y planta: ortogonales */
   const angTxt = () => 'giro ' + Math.round(((CAM.is.yaw % 360) + 360) % 360) + '° · altura ' + Math.round(CAM.is.pitch) + '°';
   const cb = (ids, o) => { if (H && H.op.alSeleccionar) H.op.alSeleccionar(ids.slice(), o); };
-  const sel = id => { SELS = (SELS.length === 1 && SELS[0] === id) ? [] : [id]; dibuja(); cb(SELS, 'toque'); };
+  function nivel(id) { /* v1.15 · entrepaños del mismo nivel que `id` (criterio de idsL en despiece.html: rol, z, d, y, h; 0,05 mm) */
+    const b = CAJ.find(q => q.id === id); if (!b || b.rol !== 'entrepano') return [id]; const ig = (u, v) => Math.abs(u - v) < .05;
+    return CAJ.filter(q => q.rol === 'entrepano' && ig(q.z, b.z) && ig(q.d, b.d) && ig(q.y, b.y) && ig(q.h, b.h)).map(q => q.id);
+  }
+  const sel = (id, grp) => { const g = grp ? nivel(id) : [id]; SELS = (SELS.length === g.length && g.every(i => SELS.indexOf(i) >= 0)) ? [] : g; dibuja(); cb(SELS, 'toque'); }; /* grp: toque en un corte lateral de la ventana */
   function medidasDe(c) { const mx = (k, l) => Math.max(...c.map(b => b[k] + b[l])), mn = k => Math.min(...c.map(b => b[k])), L = c.find(b => b.id === 'lat-izq') || c[0];
     return { W: mx('x', 'w') - mn('x'), H: mx('y', 'h') - mn('y'), D: mx('z', 'd') - mn('z'), t: L.w }; }
   const cajasOk = c => Array.isArray(c) && c.length > 0 && c.every(b => b && typeof b.id === 'string' && typeof b.rol === 'string' && ['x', 'y', 'z', 'w', 'h', 'd'].every(k => isFinite(b[k])) && b.w > 0 && b.h > 0 && b.d > 0) && new Set(c.map(b => b.id)).size === c.length;
   function rotulo() { if (!H) return; H.tit.textContent = TIT[VISTA || 'is']; H.host.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === VISTA)); }
+  /* v1.10 · cortes: la lista de cajas se recorta en un plano y se dibuja con el mismo dibujante. Frente: z0 = cara de la cámara «fr», se conserva z >= plano. L. Izq mira desde dentro hacia el lateral izquierdo (cámara «la», se conserva x <= plano);
+     L. Der, desde dentro hacia el derecho (cámara «li», x >= plano). Planta (v1.11) mira desde arriba SIN cortar (altura real: la tapa tapa lo que queda debajo; solo se selecciona lo visible). */
+  function recorta(c, eje, lado, p, n) {
+    const t = { x: 'w', y: 'h', z: 'd' }[eje], out = [], E = 1e-6;
+    c.forEach(b => { const a = b[eje], e = a + b[t]; let a2 = a, e2 = e, cut = null;
+      if (lado > 0) { if (e <= p + E) return; if (a < p - E) { a2 = p; cut = n; } } else { if (a >= p - E) return; if (e > p + E) { e2 = p; cut = n; } }
+      const o = Object.assign({}, b); o[eje] = a2; o[t] = e2 - a2; if (cut) o.cut = cut; out.push(o); });
+    return out;
+  }
+  function ext4(cams, list) { /* v1.16: extensión proyectada común (ancho, alto, margen) de varias cámaras ortogonales sobre la misma lista */
+    const X0 = Math.min(...list.map(b => b.x)), X1 = Math.max(...list.map(b => b.x + b.w)), Y0 = Math.min(...list.map(b => b.y)), Y1 = Math.max(...list.map(b => b.y + b.h)), Z0 = Math.min(...list.map(b => b.z)), Z1 = Math.max(...list.map(b => b.z + b.d)),
+      cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, cz = (Z0 + Z1) / 2, r = cams.map(cam => { const R = rot(cam); let a = 1e9, A = -1e9, b = 1e9, B = -1e9;
+        [X0, X1].forEach(x => [Y0, Y1].forEach(y => [Z0, Z1].forEach(z => { const q = R(x - cx, y - cy, z - cz); a = Math.min(a, q[0]); A = Math.max(A, q[0]); b = Math.min(b, q[1]); B = Math.max(B, q[1]); }))); return [A - a, B - b]; }),
+      an = Math.max(...r.map(q => q[0])), al = Math.max(...r.map(q => q[1]));
+    return { an, al, m: Math.max(an, al) * .06 };
+  }
+  function plantaCorte(c) { /* v1.20 · opcional: plano horizontal en la cara inferior de la tapa; se conserva lo de abajo (y = altura en la lista interna) */
+    if (!(H && H.op && H.op.plantaCorte)) return c;
+    const T = c.filter(b => b.rol === 'tapa'); if (!T.length) return c;
+    const r = recorta(c, 'y', -1, Math.min(...T.map(b => b.y)), [0, 1, 0]); return r.length ? r : c;
+  }
+  function cortes(c) {
+    const mn = k => Math.min(...c.map(b => b[k])), mx = (k, l) => Math.max(...c.map(b => b[k] + b[l])),
+      zP = (mn('z') + mx('z', 'd')) / 2,
+      li0 = c.find(b => b.id === 'lat-izq'), la0 = c.find(b => b.id === 'lat-der'), dv = c.filter(b => b.rol === 'division');
+    let li = li0, la = la0;
+    if (!li0 && !la0) { const L = c.filter(b => b.rol === 'lateral'); if (L.length > 1) { const a = L.reduce((p, b) => b.x < p.x ? b : p), z = L.reduce((p, b) => b.x + b.w > p.x + p.w ? b : p); if (a !== z) { li = a; la = z; } } } /* v1.19: sin los ids de la mesa de noche, laterales = rol «lateral» más externos */
+    const xa = li ? li.x + li.w : mn('x'), xd = la ? la.x : mx('x', 'w');
+    const xi = Math.min(xd, ...dv.filter(b => b.x >= xa - 1e-6).map(b => b.x)), xr = Math.max(xa, ...dv.filter(b => b.x + b.w <= xd + 1e-6).map(b => b.x + b.w));
+    return { fr: recorta(c, 'z', 1, zP, [0, 0, -1]), li: recorta(c, 'x', -1, (xa + xi) / 2, [1, 0, 0]), la: recorta(c, 'x', 1, (xr + xd) / 2, [-1, 0, 0]), pl: plantaCorte(c) }; /* v1.11: la planta NO se corta salvo con op.plantaCorte (v1.20) */
+  }
+  /* ---- v1.11 · cotas de los cortes (ventana aparte) ---- */
+  function huecos(c) { /* rectángulos libres (x, y, w, h) de la cara cortada, sin el fondo trasero: cuadrícula comprimida y unión a la derecha y hacia abajo (sirve con divisiones y entrepaños que no se cruzan) */
+    const B = c.filter(b => b.rol !== 'fondo'); if (!B.length) return [];
+    const E = 1e-6, u = a => a.sort((p, q) => p - q).filter((v, i, r) => !i || v - r[i - 1] > E),
+      xs = u(B.flatMap(b => [b.x, b.x + b.w])), ys = u(B.flatMap(b => [b.y, b.y + b.h])), nx = xs.length - 1, ny = ys.length - 1,
+      occ = (i, j) => { const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2; return B.some(b => cx > b.x && cx < b.x + b.w && cy > b.y && cy < b.y + b.h); },
+      usa = new Array(Math.max(0, nx * ny)).fill(false), R = [];
+    for (let j = ny - 1; j >= 0; j--) for (let i = 0; i < nx; i++) {
+      if (usa[j * nx + i] || occ(i, j)) continue;
+      let i2 = i; while (i2 + 1 < nx && !usa[j * nx + i2 + 1] && !occ(i2 + 1, j)) i2++;
+      let j2 = j; while (j2 > 0) { let ok = true; for (let k = i; k <= i2; k++) if (usa[(j2 - 1) * nx + k] || occ(k, j2 - 1)) { ok = false; break; } if (!ok) break; j2--; }
+      for (let q = j2; q <= j; q++) for (let k = i; k <= i2; k++) usa[q * nx + k] = true;
+      R.push({ x: xs[i], y: ys[j2], w: xs[i2 + 1] - xs[i], h: ys[j + 1] - ys[j2] }); }
+    return R;
+  }
+  /* tipo: 'fr' (frente), 'lat' (L. Izq / L. Der), 'pl' (planta); c = lista completa (medidas totales); cut = lista que se dibuja */
+  function fantPl(c, cut) { return c.filter(b => !cut.some(q => q.id === b.id)); } /* v1.21: todo lo que el plano dejó fuera (la tapa) */
+  function fant(c, cut) { return SELS.map(id => c.find(b => b.id === id)).filter(b => b && !cut.some(q => q.id === b.id)); } /* v1.14: seleccionadas que el corte dejó fuera */
+  function cotasDe(tipo, c, cut) {
+    return (s, P, fs) => {
+      const mn = k => Math.min(...c.map(b => b[k])), mx = (k, l) => Math.max(...c.map(b => b[k] + b[l])),
+        X0 = mn('x'), X1 = mx('x', 'w'), Y0 = mn('y'), Y1 = mx('y', 'h'), Z0 = mn('z'), Z1 = mx('z', 'd'), xc = (X0 + X1) / 2, zc = (Z0 + Z1) / 2,
+        f = (H && H.op && H.op.fmt) || (v => String(Math.round(v * 100) / 100)), R = v => Math.round(v * 100) / 100, a = fs, pts = [];
+      [X0, X1].forEach(x => [Y0, Y1].forEach(y => [Z0, Z1].forEach(z => pts.push(P(x, y, z)))));
+      const sx0 = Math.min(...pts.map(q => q[0])), sx1 = Math.max(...pts.map(q => q[0])), sy0 = Math.min(...pts.map(q => q[1])), sy1 = Math.max(...pts.map(q => q[1]));
+      const g = el('g', { class: 'vv-cota' }, s), ln = d => el('path', { d }, g),
+        tx = (x, y, t, an, cls, rot) => { const e = el('text', { x: R(x), y: R(y), 'font-size': R(a), 'text-anchor': an || 'middle' }, g); if (cls) e.setAttribute('class', cls); if (rot) e.setAttribute('transform', 'rotate(-90 ' + R(x) + ' ' + R(y) + ')'); e.textContent = t; return e; },
+        hv = tipo === 'lat' ? Z1 - Z0 : X1 - X0, vv = tipo === 'pl' ? Z1 - Z0 : Y1 - Y0;
+      /* medida de arriba y de la izquierda (mismas proporciones que las de la página) */
+      ln('M' + R(sx0) + ' ' + R(sy0 - 1.18 * a) + 'V' + R(sy0 - .45 * a) + 'M' + R(sx1) + ' ' + R(sy0 - 1.18 * a) + 'V' + R(sy0 - .45 * a) + 'M' + R(sx0) + ' ' + R(sy0 - .82 * a) + 'H' + R(sx1));
+      tx((sx0 + sx1) / 2, sy0 - 1.36 * a, f(hv));
+      ln('M' + R(sx0 - 1.55 * a) + ' ' + R(sy0) + 'H' + R(sx0 - .82 * a) + 'M' + R(sx0 - 1.55 * a) + ' ' + R(sy1) + 'H' + R(sx0 - .82 * a) + 'M' + R(sx0 - 1.18 * a) + ' ' + R(sy0) + 'V' + R(sy1));
+      tx(sx0 - 1.73 * a, (sy0 + sy1) / 2, f(vv), 'middle', '', true);
+      if (tipo === 'fr') {
+        const gr = {}, sh = []; cut.filter(b => b.rol === 'entrepano').forEach(b => { const k = Math.round(b.y * 10); if (!gr[k]) { gr[k] = 1; sh.push(b); } });
+        let ult = -1e9; sh.map(b => ({ b, y: P(X1, b.y + b.h / 2, zc)[1] })).sort((p, q) => p.y - q.y).forEach(o => { /* altura desde el piso hasta la cara de abajo del entrepaño, a la derecha */
+          if (o.y - ult < a * 1.05) return; ult = o.y; ln('M' + R(sx1) + ' ' + R(o.y) + 'h' + R(.36 * a)); tx(sx1 + .55 * a, o.y + a / 3, f(o.b.y - Y0), 'start'); });
+        const hs = huecos(cut); /* alto libre de cada hueco, dentro del mueble */
+        hs.forEach(h => { if (h.h > a * 1.5 && h.w > a * 2.4) { const q = P(h.x + h.w / 2, h.y + h.h / 2, zc); tx(q[0], q[1] + a / 3, f(h.h), 'middle', 'es'); } });
+        if (hs.length) { const lo = Math.min(...hs.map(h => h.y)), bot = hs.filter(h => Math.abs(h.y - lo) < 1e-6).sort((p, q) => p.x - q.x); /* ancho de cada columna, abajo */
+          if (bot.length > 1) bot.forEach(h => tx(P(h.x + h.w / 2, Y0, zc)[0], sy1 + 1.18 * a, f(h.w))); }
+      } else if (tipo === 'lat') {
+        const gr = {}, sh = []; cut.filter(b => b.rol === 'entrepano').forEach(b => { const k = Math.round(b.y * 10); if (!gr[k]) { gr[k] = { b, ws: [] }; sh.push(gr[k]); } const w = Math.round(b.d * 100) / 100; if (gr[k].ws.indexOf(w) < 0) gr[k].ws.push(w); });
+        if (sh.length <= 4) sh.forEach(q => { const o = P(q.b.x, q.b.y, q.b.z + q.b.d / 2); tx(o[0], o[1] + 1.15 * a, q.ws.map(v => f(v)).join(' / '), 'middle', 'in'); }); /* fondo de cada entrepaño, bajo él */
+        const pf = P(xc, Y0, Z0)[0], pa = P(xc, Y0, Z1)[0];
+        tx(pf, sy1 + 2.1 * a, 'frente', pf <= pa ? 'start' : 'end', 'cf'); tx(pa, sy1 + 2.1 * a, 'atrás', pf <= pa ? 'end' : 'start', 'ca'); /* v1.14: colores Frente / Atrás */
+      }
+    };
+  }
   function pintaMini() { if (MI && MI.isConnected && VIS.length && MI.getClientRects().length) vista(MI, CAM.is, VIS, false, true, kEf(), ZOOM, ASP, PAN); }
   function dibuja() {
     if (!H || !CAJ.length) return;
@@ -231,13 +421,16 @@
     COLF = COLP && H.op.color ? H.op.color : null;
     const v = DES ? desarmar(c, p) : c; VIS = v; ARM = armado(c); H.ley.hidden = !COL;
     vista(H.is, CAM.is, v, false, true, kEf(), ZOOM, ASP, PAN); pintaMini(); rotulo();
-    vista(H.fr, CAM.fr, v, true); vista(H.li, CAM.li, v, true); vista(H.la, CAM.la, v, true); vista(H.pl, CAM.pl, v, true);
+    const EV = afuera(), CT = EV ? cortes(c) : null; /* v1.10: en la ventana aparte las miniaturas son cortes */
+    const nu = void 0, X4 = EV ? nu : ext4([CAM.fr, CAM.li, CAM.la, CAM.pl], v), XE = piso => EV ? nu : Object.assign({ piso }, X4); /* v1.16: encuadre común (solo en la pantalla principal) */ /* v1.11: en la ventana, cada miniatura lleva sus cotas (último parámetro de vista) */
+    vista(H.fr, CAM.fr, CT ? CT.fr : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('fr', c, CT.fr) : null, nu, nu, XE(true)); vista(H.li, CT ? CAM.la : CAM.li, CT ? CT.li : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('lat', c, CT.li) : null, !!CT, CT ? fant(c, CT.li) : null, XE(true)); vista(H.la, CT ? CAM.li : CAM.la, CT ? CT.la : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('lat', c, CT.la) : null, !!CT, CT ? fant(c, CT.la) : null, XE(true)); vista(H.pl, CAM.pl, CT ? CT.pl : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('pl', c, CT.pl) : null, nu, CT && CT.pl !== c ? fantPl(c, CT.pl) : null, XE(false));
+    H.t_fr.textContent = EV ? 'Corte frente' : 'Frente'; H.t_li.textContent = EV ? 'Corte L. Izq' : 'L. Izq'; H.t_la.textContent = EV ? 'Corte L. Der' : 'L. Der'; H.t_pl.textContent = EV && CT && CT.pl !== c ? 'Corte planta' : 'Planta'; /* v1.11: ya no es un corte · v1.20: lo es con op.plantaCorte */
     H.c_is.textContent = f(p.W) + '×' + f(p.H) + '×' + f(p.D) + ' ' + u + ' · ' + angTxt();
     H.c_fr.textContent = f(p.W) + '×' + f(p.H); H.c_li.textContent = f(p.D) + '×' + f(p.H); H.c_la.textContent = f(p.D) + '×' + f(p.H); H.c_pl.textContent = f(p.W) + '×' + f(p.D);
-    H.chips.innerHTML = c.map(b => '<button type="button" class="b' + (esSel(b.id) ? ' on' : '') + '" data-id="' + esc(b.id) + '">' + esc(nom(b)) + '</button>').join('');
+    H.chips.innerHTML = ordenLista(c).map(b => '<button type="button" class="b' + (esSel(b.id) ? ' on' : '') + '" data-id="' + esc(b.id) + '">' + esc(nom(b)) + '</button>').join('');
     const b = SELS.length === 1 ? c.find(q => q.id === SELS[0]) : null;
     if (b) { const a = [b.w, b.h, b.d].sort((x, y) => y - x); H.info.textContent = nom(b) + ' · corte ' + f(a[0]) + ' × ' + f(a[1]) + ' ' + u + ' · grosor ' + f(a[2]); }
-    else H.info.textContent = SELS.length > 1 ? SELS.length + ' piezas seleccionadas' : 'Toca una pieza en cualquier vista o en los botones.';
+    else H.info.textContent = SELS.length > 1 ? SELS.length + ' piezas seleccionadas' : (EV ? 'Toca una pieza en la isométrica, en un corte o en el árbol.' : 'Toca una pieza en cualquier vista o en los botones.');
   }
   const colorPieza = () => COLP;
   function redib() { if (RAF) return; RW = (PW && !PW.closed) ? PW : window; RAF = RW.requestAnimationFrame(() => { RAF = 0; if (!H || !CAJ.length) return; vista(H.is, CAM.is, VIS, false, true, kEf(), ZOOM, ASP, PAN); pintaMini(); H.c_is.textContent = H.c_is.textContent.split(' · ')[0] + ' · ' + angTxt(); }); }
@@ -266,7 +459,7 @@
     '.vv-cap{font-size:.78rem;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}.vv-cap b{color:var(--gold);font-weight:500}' +
     '.vv-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.vv-mini figure{border:1px solid var(--brd);border-radius:10px;padding:4px;margin:0}' +
     '.vv-mini .vv-cap{display:block;font-size:.68rem;line-height:1.25}.vv-mini .vv-cap span{display:block}' +
-    '.vv-v{aspect-ratio:1}.vv-v svg{width:100%;height:100%;display:block}' +
+    '.vv-div{display:none}.vv-v{aspect-ratio:1}.vv-v svg{width:100%;height:100%;display:block}' +
     '.vv-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:10px;padding-bottom:4px}.vv-chips .b{flex:none;min-height:36px;padding:0 10px;font-size:.82rem}' +
     '@media(pointer:coarse){.vv-chips .b{min-height:44px}}' + /* v1.7: botones de pieza táctiles de 44 px */
     '.vv-info{font-size:.82rem;color:var(--muted);margin-top:4px}.vv-msg{font-size:.85rem;color:var(--err,#d4574a);margin-top:8px}' +
@@ -281,17 +474,53 @@
     '.vv-mini{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:0}' +
     '.vv-chips{flex-direction:column;flex-wrap:nowrap;overflow:visible;margin-top:0;padding-bottom:0}.vv-chips .b{width:100%;text-align:left}' +
     '}' +
+    '@media(pointer:fine){.vv-ic{width:30px;min-width:30px;height:30px;min-height:30px;border-radius:6px}.vv-ic svg{width:18px;height:18px}.vv-sep{height:20px}.vv-tool{gap:4px}.vv-aj{top:40px}.vv-aj .chk{min-height:28px}.vv-chips .b{min-height:26px;padding:0 8px;font-size:.78rem}}' + /* v1.18 · compacto con ratón: 30 / 18 / 20 / 28 / 26 px // ESTIMADO */
     '.vv svg polygon{fill:var(--neutro);stroke:var(--txt);stroke-opacity:.5;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}' +
     '.vv .r-lateral,.vv .r-entrepano,.vv .r-division,.vv .r-tapa{fill:var(--wood2)}.vv .r-base{fill:var(--wood)}.vv .r-fondo{fill:color-mix(in srgb,var(--wood) 55%,var(--bg))}' +
     '.vv svg polygon.dim{fill:var(--surf-light);fill-opacity:1;stroke-opacity:.25}' +
     '.vv svg polygon.luz{fill:#fff;fill-opacity:.16;stroke:none;pointer-events:none}.vv svg polygon.sombra{fill:#000;fill-opacity:.28;stroke:none;pointer-events:none}' +
+    '.vv svg polygon.cortada{stroke:var(--txt);stroke-opacity:.95;stroke-width:1.8px}.vv-arbol:empty{display:none}' + /* v1.10 */
+    '.vv svg polygon.fant.fl{fill:var(--txt);fill-opacity:.05;stroke:var(--txt);stroke-opacity:.55}.vv svg polygon.fant{fill:none;stroke:var(--gold);stroke-opacity:.95;stroke-width:1.6px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}' + /* v1.14 // ESTIMADO */
+    '.vv svg .vv-cota text.cf{fill:var(--c-fr)}.vv svg .vv-cota text.ca{fill:var(--c-at)}' +
+    '.vv-mini .vv-cap b{padding-left:5px;border-left:3px solid var(--neutro)}.vv-mini .vv-cap b[data-vv="t_fr"]{border-left-color:var(--c-fr)}.vv-mini .vv-cap b[data-vv="t_li"]{border-left-color:var(--c-iz)}.vv-mini .vv-cap b[data-vv="t_la"]{border-left-color:var(--c-de)}.vv-mini .vv-cap b[data-vv="t_pl"]{border-left-color:var(--c-pl)}' + /* v1.14: rayas // ESTIMADO 3 px */
     '.vv svg polygon.selo{fill:none;stroke:var(--gold);stroke-opacity:1;stroke-width:2.5px;pointer-events:none}' +
     '.vv svg polygon.alm{fill:transparent;stroke:var(--txt);stroke-opacity:.7}.vv svg polygon.alm.dim{stroke-opacity:.2}' +
     '.vv svg polygon.alm.sel{fill:var(--gold);fill-opacity:.22;stroke:var(--gold);stroke-opacity:1;stroke-width:1.5px;pointer-events:stroke}' +
     '.vv svg polygon.hit{fill:none;stroke:transparent;stroke-width:16px;pointer-events:stroke}' +
     '.vv svg polygon.lado{fill:none;stroke-opacity:1;stroke-width:2.2px;stroke-linejoin:round;pointer-events:none}.vv svg polygon.lado.dim{fill:none;stroke-opacity:.3}' +
     '.vv-mini svg polygon.lado{stroke-width:1.6px}' +
-    '.vv svg polygon.l-fr{stroke:var(--c-fr)}.vv svg polygon.l-iz{stroke:var(--c-iz)}.vv svg polygon.l-de{stroke:var(--c-de)}.vv svg polygon.l-at{stroke:var(--c-at)}.vv svg polygon.l-pl{stroke:var(--c-pl)}.vv svg polygon.l-ba{stroke:var(--c-ba)}';
+    '.vv svg polygon.l-fr{stroke:var(--c-fr)}.vv svg polygon.l-iz{stroke:var(--c-iz)}.vv svg polygon.l-de{stroke:var(--c-de)}.vv svg polygon.l-at{stroke:var(--c-at)}.vv svg polygon.l-pl{stroke:var(--c-pl)}.vv svg polygon.l-ba{stroke:var(--c-ba)}' +
+    '.vv svg .vv-cota{pointer-events:none}.vv svg .vv-cota path{fill:none;stroke:var(--muted);stroke-width:1.2;vector-effect:non-scaling-stroke}.vv svg .vv-cota text{fill:var(--muted);stroke:none;font-family:var(--S)}.vv svg .vv-cota text.es{fill:var(--txt);font-weight:700;opacity:.8}.vv svg .vv-cota text.in{fill:var(--txt);opacity:.85}'; /* v1.11 · v1.12: .in */
+  /* v1.9 · estilo propio de la ventana aparte: el alto lo reparte la disposición flexible (la isométrica toma lo que sobra) */
+  const CSSVEN = 'body.vv-ven{margin:0;padding:12px;min-height:0}body.vv-ven::after{display:none}' +
+    '@media(min-width:544px){' +
+    'body.vv-ven{box-sizing:border-box;height:100vh;overflow:auto}' +
+    'body.vv-ven .vv-root{height:100%;display:flex;flex-direction:column}' +
+    'body.vv-ven .vv-main{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}' +
+    'body.vv-ven .vv-stage{display:flex;flex-direction:column;min-height:0;min-width:0}' +
+    'body.vv-ven .vv-stage>*{flex:none}' +
+    'body.vv-ven .vv-stage>.vv-aj{position:absolute}' +
+    'body.vv-ven .vv-stage>.vv-is{flex:1 1 0;min-height:260px;position:relative}' + /* 260 px // ESTIMADO */
+    'body.vv-ven .vv-is svg{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none}' +
+    'body.vv-ven .vv-rail{max-height:none;min-height:0}' +
+    '}' +
+    'body.vv-ven .vv-chips{display:none}' + /* v1.10: sin lista de piezas en la ventana */
+    'body.vv-ven .vv-mini svg polygon:is(.r-lateral,.r-base,.r-tapa,.r-division,.r-entrepano,.r-fondo):not(.dim){stroke:var(--bg);stroke-opacity:.9;stroke-width:.9px}' + /* v1.12: línea oscura entre piezas (fina: las piezas miden unos 3 px) */
+    'body.vv-ven .vv-mini svg polygon.cortada:not(.dim){fill:color-mix(in srgb,var(--wood2) 30%,var(--txt));stroke:var(--bg);stroke-opacity:1;stroke-width:1.1px}body.vv-ven .vv-mini svg polygon.cortada.r-base:not(.dim){fill:color-mix(in srgb,var(--wood) 45%,var(--txt))}' +
+    'body.vv-ven .vv-arbol #ct-rec{margin-bottom:6px!important;padding:3px 10px;font-size:.74rem;line-height:1.3}body.vv-ven .vv-arbol .ct-th{margin-bottom:6px}' + /* v1.12: franja y encabezado más bajos */
+    '@media(min-width:900px){' + /* 900 px y 420 px // ESTIMADO (v1.11: antes 340 px) */
+    'body.vv-ven .vv-main{grid-template-columns:minmax(0,1fr) 420px}body.vv-ven .vv-v{aspect-ratio:auto}' +
+    'body.vv-ven .vv-mini{gap:5px}body.vv-ven .vv-rail{gap:6px}body.vv-ven .vv-mini figure{padding:3px 5px}' + /* v1.12 */
+    'body.vv-ven .vv-mini .vv-cap{display:flex;justify-content:flex-start;gap:5px;align-items:baseline;font-size:.68rem;line-height:1.2;margin-top:1px}body.vv-ven .vv-mini .vv-cap span{display:inline}body.vv-ven .vv-mini .vv-cap span:not(:empty)::before{content:"· "}' +
+    'body.vv-ven .vv-arbol{flex:var(--vv-b,50) 1 0;min-height:0;overflow-y:auto}' + /* v1.13: reparto por proporción (--vv-a / --vv-b) */
+    'body.vv-ven .vv-mini{flex:var(--vv-a,50) 1 0;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr))}body.vv-ven .vv-mini figure{display:flex;flex-direction:column;min-height:0;min-width:0}' +
+    'body.vv-ven .vv-v{flex:1 1 0;min-height:0;position:relative}body.vv-ven .vv-v svg{position:absolute;top:0;left:0;width:100%;height:100%}' +
+    'body.vv-ven .vv-div{display:block;flex:none;height:8px;margin:-3px 0;position:relative;cursor:row-resize;touch-action:none}body.vv-ven .vv-rail:has(.vv-arbol:empty) .vv-div{display:none}' +
+    'body.vv-ven .vv-div::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:3px;transform:translate(-50%,-50%);border-radius:2px;background:var(--brd)}body.vv-ven .vv-div:hover::before,body.vv-ven .vv-div.on::before{background:var(--gold)}' +
+    '}' +
+    '@media(min-width:1200px){' + /* 1200 px y 580 px // ESTIMADO (v1.11: antes 530 px) */
+    'body.vv-ven .vv-main{grid-template-columns:minmax(0,1fr) 580px}' +
+    '}';
   const inyectaCss = () => { if (document.getElementById('vv-css')) return; const s = document.createElement('style'); s.id = 'vv-css'; s.textContent = CSS; document.head.appendChild(s); };
   /* ---- Íconos propios (cubo isométrico 24×24; la cara resaltada es la que se mira) ---- */
   const CU = { top: '12,3 20,7.5 12,12 4,7.5', izq: '4,7.5 12,12 12,21 4,16.5', der: '12,12 20,7.5 20,16.5 12,21' };
@@ -325,7 +554,8 @@
     '<div class="vv-ley" data-vv="ley" hidden><span><i class="k-fr"></i>Frente</span><span><i class="k-iz"></i>L. Izq</span><span><i class="k-de"></i>L. Der</span><span><i class="k-at"></i>Atrás</span><span><i class="k-pl"></i>Planta</span><span><i class="k-ba"></i>Base</span></div>' +
     '<div class="vv-is" data-vv="is"></div><div class="vv-cap"><span><b data-vv="tit">Isométrica</b> · arrastra para girar</span><span data-vv="c_is"></span></div>' +
     '<p class="vv-info" data-vv="info"></p></div>' +
-    '<div class="vv-rail"><div class="vv-mini">' + [['fr', 'Frente'], ['li', 'L. Izq'], ['la', 'L. Der'], ['pl', 'Planta']].map(a => '<figure><div class="vv-v" data-vv="' + a[0] + '"></div><div class="vv-cap"><b>' + a[1] + '</b><span data-vv="c_' + a[0] + '"></span></div></figure>').join('') + '</div>' +
+    '<div class="vv-rail"><div class="vv-mini">' + [['fr', 'Frente'], ['li', 'L. Izq'], ['la', 'L. Der'], ['pl', 'Planta']].map(a => '<figure><div class="vv-v" data-vv="' + a[0] + '"></div><div class="vv-cap"><b data-vv="t_' + a[0] + '">' + a[1] + '</b><span data-vv="c_' + a[0] + '"></span></div></figure>').join('') + '</div>' +
+    '<div class="vv-div" data-vv="div" role="separator" aria-orientation="horizontal" title="Arrastra para cambiar el reparto · doble clic: 50 / 50"></div><div class="vv-arbol" data-vv="arbol"></div>' + /* v1.10: hueco del árbol (ventana aparte) */
     '<div class="vv-chips" data-vv="chips"></div></div></div>' +
     '<p class="vv-msg" data-vv="msg" role="alert" hidden></p></div>';
 
@@ -336,8 +566,24 @@
     limpiar(); inyectaCss(); host.innerHTML = HTML;
     const g = k => host.querySelector('[data-vv="' + k + '"]');
     H = { host, op: op || {}, is: g('is'), fr: g('fr'), li: g('li'), la: g('la'), pl: g('pl'), zv: g('zv'), tit: g('tit'), ley: g('ley'), chips: g('chips'), info: g('info'), msg: g('msg'), av: g('av'),
-      c_is: g('c_is'), c_fr: g('c_fr'), c_li: g('c_li'), c_la: g('c_la'), c_pl: g('c_pl') };
+      arbol: g('arbol'), t_fr: g('t_fr'), t_li: g('t_li'), t_la: g('t_la'), t_pl: g('t_pl'), c_is: g('c_is'), c_fr: g('c_fr'), c_li: g('c_li'), c_la: g('c_la'), c_pl: g('c_pl') };
     SELS = Array.isArray(op && op.sel) ? op.sel.slice() : [];
+    { /* v1.13: división móvil miniaturas / árbol (solo se ve en la ventana aparte) */
+      const rail = host.querySelector('.vv-rail'), dv = g('div'), mn = rail && rail.querySelector('.vv-mini');
+      const pon = p => { RAILP = Math.max(25, Math.min(75, Math.round(p * 10) / 10)); rail.style.setProperty('--vv-a', RAILP); rail.style.setProperty('--vv-b', 100 - RAILP); };
+      if (rail && dv && mn) {
+        pon(RAILP);
+        dv.addEventListener('pointerdown', e => {
+          if (e.button || !H.arbol.offsetHeight) return; e.preventDefault();
+          const top = mn.getBoundingClientRect().top, tot = mn.offsetHeight + H.arbol.offsetHeight, hd = dv.offsetHeight / 2; if (!tot) return;
+          try { dv.setPointerCapture(e.pointerId); } catch (x) { } dv.classList.add('on');
+          const mv = ev => pon((ev.clientY - top - hd) / tot * 100);
+          const fin = () => { dv.removeEventListener('pointermove', mv); dv.removeEventListener('pointerup', fin); dv.removeEventListener('pointercancel', fin); dv.classList.remove('on'); dibuja(); };
+          dv.addEventListener('pointermove', mv); dv.addEventListener('pointerup', fin); dv.addEventListener('pointercancel', fin);
+        });
+        dv.addEventListener('dblclick', () => { pon(50); dibuja(); });
+      }
+    }
     const des = g('des'), col = g('col'), colp = g('colp'), per = g('per'), perv = g('perv'), aj = g('aj'), ajb = g('ajb');
     des.checked = DES; col.checked = COL; colp.checked = COLP && !!H.op.color; per.value = PER; perv.textContent = PER; setZ(ZOOM);
     if (!H.op.color) g('colpl').hidden = true;
@@ -351,7 +597,7 @@
       const z = e.target.closest('[data-z]'); if (z) { zoomEn(z.dataset.z === '+' ? ZOOM * 1.25 : ZOOM / 1.25); dibuja(); return; }
       const v = e.target.closest('[data-v]'); if (v) { VISTA = v.dataset.v; if (VISTA === 'is') { setZ(1); PAN = [0, 0]; } CAM.is.yaw = PRE[VISTA].yaw; CAM.is.pitch = PRE[VISTA].pitch; dibuja(); return; }
       if (e.target.closest('.vv-is')) return; /* en la isométrica la selección va por el puntero */
-      const d = e.target.closest('[data-id]'); if (d) sel(d.dataset.id);
+      const d = e.target.closest('[data-id]'); if (d) sel(d.dataset.id, afuera() && !!e.target.closest('[data-vv="li"],[data-vv="la"]')); /* v1.15: por nivel solo en los cortes laterales de la ventana */
     });
     des.addEventListener('input', () => { DES = des.checked; dibuja(); });
     col.addEventListener('input', () => { COL = col.checked; dibuja(); });
@@ -406,7 +652,7 @@
     if (!H) return false;
     H.av.hidden = !aviso; H.av.textContent = aviso || '';
     if (!cajasOk(cajas)) { H.msg.hidden = false; H.msg.textContent = 'La lista de piezas del motor no es válida: se conserva el dibujo anterior.'; return false; }
-    H.msg.hidden = true; CAJ = cajas;
+    H.msg.hidden = true; CAJ = cajas.map(b => Object.assign({}, b, { y: b.z, z: b.y })); /* v1.17 · entrada: y = profundidad, z = altura; por dentro el visor sigue con y = altura, z = profundidad */
     const ids = new Set(cajas.map(b => b.id)), n = SELS.filter(i => ids.has(i));
     if (n.length !== SELS.length) { SELS = n; cb(SELS, 'datos'); }
     dibuja(); return true;
@@ -414,12 +660,13 @@
   function seleccionar(ids) { SELS = Array.isArray(ids) ? ids.slice() : (ids ? [ids] : []); if (CAJ.length) { const s = new Set(CAJ.map(b => b.id)); SELS = SELS.filter(i => s.has(i)); } dibuja(); }
   /* ---- Ventana aparte (v1.3) ---- */
   const ventanaOk = () => !!(root.matchMedia && root.matchMedia('(hover:hover) and (pointer:fine)').matches);
-  const afuera = () => !!(PW && !PW.closed);
+  const devuelveArbol = () => { if (AR && ARC) { try { ARC.appendChild(document.adoptNode(AR)); } catch (e) { } } AR = ARC = null; };
+  function alojar(el, casa) { if (!el || !casa || !H || !H.arbol || !afuera()) return false; try { devuelveArbol(); PW.document.adoptNode(el); H.arbol.appendChild(el); AR = el; ARC = casa; return true; } catch (e) { return false; } }
   function cierraVentana(m) { /* cierra sin devolver el visor ni avisar (la app va a redibujar la pantalla) */
-    if (!PW) return; console.info('[vistas] ventana cerrada: ' + (m || 'app')); const w = PW; PW = null; PR = null; PCB = null; clearInterval(PT); if (PMO) { PMO.disconnect(); PMO = null; } try { if (!w.closed) w.close(); } catch (e) { }
+    if (!PW) return; devuelveArbol(); console.info('[vistas] ventana cerrada: ' + (m || 'app')); const w = PW; PW = null; PR = null; PCB = null; clearInterval(PT); if (PMO) { PMO.disconnect(); PMO = null; } try { if (!w.closed) w.close(); } catch (e) { }
   }
   function traer(m) { /* el visor vuelve a su sitio, la ventana se cierra y se avisa a la app */
-    if (!PW) return; console.info('[vistas] ventana cerrada: ' + (typeof m === 'string' ? m : 'traer')); const w = PW, cb = PCB; PW = null; clearInterval(PT); if (PMO) { PMO.disconnect(); PMO = null; }
+    if (!PW) return; console.info('[vistas] ventana cerrada: ' + (typeof m === 'string' ? m : 'traer')); const w = PW, cb = PCB; devuelveArbol(); PW = null; clearInterval(PT); if (PMO) { PMO.disconnect(); PMO = null; }
     if (H && H.host.isConnected && PR) { try { if (RAF) { w.cancelAnimationFrame(RAF); RAF = 0; } H.host.appendChild(document.adoptNode(PR)); H.mover(window); } catch (e) { } }
     PR = null; PCB = null; try { if (!w.closed) w.close(); } catch (e) { }
     RW = window; if (H && CAJ.length) dibuja(); if (cb) cb();
@@ -431,7 +678,7 @@
     const d = w.document; d.open(); d.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="' + esc(root.location.href) + '"><title>Vistas · Despiece RH</title></head><body class="vv-ven"></body></html>'); d.close();
     d.documentElement.setAttribute('data-tema', document.documentElement.getAttribute('data-tema') || 'dark');
     document.head.querySelectorAll('style,link[rel~="stylesheet"]').forEach(n => { if (n.tagName === 'LINK') { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = n.href; d.head.appendChild(l); } else { const t = d.createElement('style'); t.textContent = n.textContent; d.head.appendChild(t); } });
-    const ex = d.createElement('style'); ex.textContent = 'body.vv-ven{margin:0;padding:12px;min-height:0}body.vv-ven::after{display:none}body.vv-ven .vv-root{--vv-alto:max(300px,calc(100vh - 170px))}'; d.head.appendChild(ex); /* v1.7: el alto de la isométrica sigue el de la ventana (170 px = barra, texto y márgenes // ESTIMADO) */
+    const ex = d.createElement('style'); ex.textContent = CSSVEN; d.head.appendChild(ex);
     PW = w; PR = r; PCB = alCerrar || null; d.body.appendChild(d.adoptNode(r)); if (RAF) { window.cancelAnimationFrame(RAF); RAF = 0; } RW = w; H.mover(w);
     PMO = new MutationObserver(() => d.documentElement.setAttribute('data-tema', document.documentElement.getAttribute('data-tema') || 'dark')); PMO.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
     w.addEventListener('pagehide', () => traer('ventana (pagehide)')); PT = setInterval(() => { if (PW && PW.closed) traer('revisión (closed)'); }, 400);
@@ -439,5 +686,5 @@
   }
   root.addEventListener('pagehide', () => cierraVentana('principal (pagehide)'));
   function mini(host) { MI = host || null; if (!MI) return; if (VIS.length) pintaMini(); }
-  root.DespieceVistas = { VERSION, montar, datos, seleccionar, limpiar, colorPieza, mini, sacar, traer, afuera, ventanaOk, cerrar: () => cierraVentana('app'), montado: host => !!(H && H.host === host && host.isConnected) };
+  root.DespieceVistas = { VERSION, EJES: 'xyz', montar, datos, seleccionar, limpiar, colorPieza, mini, sacar, traer, afuera, alojar, ventanaOk, cerrar: () => cierraVentana('app'), montado: host => !!(H && H.host === host && host.isConnected) };
 })(typeof window !== 'undefined' ? window : this);

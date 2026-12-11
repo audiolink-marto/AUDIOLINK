@@ -1,5 +1,14 @@
-/* DESPIECE RH · prueba-espacios.js · v0.5
+/* DESPIECE RH · prueba-espacios.js · v0.9
    CHANGELOG
+   v0.9: pruebas del motor despiece-espacios.js v0.9 (salida nueva `ejes`, glosario de ejes). Los grupos 1 a 15 NO se tocaron; solo cambia la prueba de ES.VERSION ('0.8' pasa a '0.9'). Las pruebas de `ejes` están aparte, en prueba-ejes.js. // POR VERIFICAR: esta versión no se pudo correr al preparar el cambio porque falta despiece-plantillas.js; el resto de la prueba compara dos resultados del mismo motor, así que agregar `ejes` no cambia esas igualdades.
+   v0.8: pruebas del motor despiece-espacios.js v0.8 (fondo 'sin' = sin fondo trasero). Los grupos 1 a 14 NO se tocaron; solo cambia la prueba de ES.VERSION ('0.7' pasa a '0.8').
+     Grupo 15 nuevo: (a) valores calculados a mano (450 × 550 × 400, grosor 15) sin fondo trasero; (b) entrepaños y divisiones con el fondo útil completo; (c) grosorFondo se ignora (también inválido);
+     (d) con tapaBaja / baseSube; (e) cajas, dibujo y cruce sin la pieza de fondo en 8 combinaciones; (f) 'dentro', 'fuera', sin dato y valores raros siguen igual; (g) 300 diseños al azar (semilla fija); (h) entrada intacta.
+   v0.7: pruebas del motor despiece-espacios.js v0.7 (tapaBaja y baseSube). Los grupos 1 a 13 NO se tocaron (mismos casos y valores esperados); solo cambia la prueba de ES.VERSION ('0.6' pasa a '0.7').
+     Grupo 14 nuevo: (a) sin los campos, en 0, vacíos o null = resultado idéntico (8 combinaciones); (b) valores calculados a mano (450 × 550 × 400, grosor 15) con tapa hundida 30, base levantada 40 y las dos;
+     (c) se ignoran con tapa 'encima' / base 'fuera'; (d) entrepaños y divisiones se miden desde el nuevo piso y techo del interior; (e) valores inválidos y suma que deja el interior sin altura (borde 519 / 520);
+     (f) geometría frontal = cajas 3D en 8 combinaciones × 4 valores; (g) 300 diseños al azar (semilla fija): todo queda dentro de la caja y del interior, sin errores; (h) la entrada no se modifica.
+   v0.6: pruebas del motor despiece-espacios.js v0.6 (aFormatoB). Grupo 13 nuevo: conversión v0.1 → B (diseños a mano, forma exacta, datos a medio escribir, columna sin ancho, 400 diseños al azar con semilla fija). Grupos 1 a 12 NO se tocaron; solo cambia la prueba de ES.VERSION ('0.5' pasa a '0.6').
    v0.5: pruebas del motor despiece-espacios.js v0.5 (grosorFondo). Los grupos 1 a 11 NO se tocaron (mismos casos y valores esperados); solo cambia la prueba de ES.VERSION ('0.4' pasa a '0.5').
      Grupo 12 nuevo: (a) sin grosorFondo, null, vacío o igual al grosor = resultado idéntico al de antes (8 combinaciones × 5 valores, con un diseño de divisiones y entrepaños);
      (b) valores calculados a mano con grosorFondo 6 y fondo dentro / fuera (450 × 550 × 400, grosor 15); (c) grosorFondo 18 (mayor que la lámina); (d) cajas = geometría y cruce = piezas
@@ -310,7 +319,7 @@ console.log('11) Caja propia del motor (v0.4) contra generar()');
   const cantosEj = [undefined, { lateral: { l1: true, l2: true } }, { tapa: { a1: false, a2: true }, fondo: { l1: true } }, { base: {} }];
 
   // (a) versión y medidas iniciales
-  prueba('ES.VERSION = 0.5', ES.VERSION === '0.5', ES.VERSION);
+  prueba('ES.VERSION = 0.9', ES.VERSION === '0.9', ES.VERSION);
   const mi = ES.medidasIniciales();
   prueba('medidasIniciales: ancho 450, alto 550, fondo 400 (en ese orden)', mi.length === 3 && mi.map(x => x.id + '=' + x.valor).join() === 'ancho=450,alto=550,fondo=400', JSON.stringify(mi));
   prueba('medidasIniciales: mismo formato y etiquetas que DespiecePlantillas.lista()[0].medidas', JSON.stringify(mi) === JSON.stringify(PL.lista()[0].medidas));
@@ -427,6 +436,248 @@ console.log('12) Grosor del fondo trasero (v0.5)');
   const ent6 = dB({ grosorFondo: 6, cortes: TRES_B.cortes }), c6 = JSON.stringify(ent6);
   ES.calcular(ent6);
   prueba('grosorFondo: no modifica los datos de entrada y el mismo dato da el mismo resultado', JSON.stringify(ent6) === c6 && JSON.stringify(ES.calcular(ent6)) === JSON.stringify(ES.calcular(ent6)));
+}
+
+// 13) v0.6: aFormatoB — conversión v0.1 → B (el cálculo NO cambia; el lector v0.1 sigue vivo)
+console.log('13) aFormatoB: conversión de diseños v0.1 al formato B');
+{
+  const dB = o => Object.assign({ caja: { ancho: 450, alto: 550, fondo: 400 }, grosor: 15 }, o);
+  const sinCortes = d => { const c = Object.assign({}, d); delete c.entrepanos; delete c.divisiones; return c; };
+  const aB = d => Object.assign(sinCortes(d), { cortes: ES.aFormatoB(d).cortes });
+  // forma comparable e independiente del orden y de los ids: piezas sueltas, huecos, columnas, interior, cajas y dibujo sin duplicados
+  const sOrd = a => a.slice().sort();
+  const forma = r => JSON.stringify({
+    ok: r.ok, ap: r.aplicable, av: sOrd(r.avisos.map(x => x.codigo)), int: r.interior,
+    pz: sOrd([].concat(...r.piezas.map(q => Array(q.cantidad).fill(q.rol + ' ' + q.largo + 'x' + q.ancho)))),
+    hu: sOrd(r.espacios.map(s => [s.x, s.y, s.w, s.h].join(','))),
+    co: sOrd(r.columnas.map(q => q.x + '/' + q.w)),
+    cj: sOrd(Array.from(new Set(r.geometria ? r.cajas.map(q => [q.rol, q.x, q.y, q.z, q.w, q.h, q.d].join(',')) : []))),
+    fr: sOrd(Array.from(new Set(r.geometria.frontal.map(q => [q.rol, q.x, q.y, q.w, q.h].join(','))))),
+    la: sOrd(Array.from(new Set((r.geometria.lateral || []).map(q => [q.rol, q.x, q.y, q.w, q.h].join(',')))))
+  });
+  const igual = d => forma(ES.calcular(d)) === forma(ES.calcular(aB(d)));
+
+  // (a) diseños a mano
+  const manos = {
+    'vacío': dB({}), 'solo entrepaños': dB({ entrepanos: [{ altura: 100, retiro: 20 }, { altura: 300, retiro: 0 }] }),
+    'una división': dB({ divisiones: [{ pos: 200 }] }), 'dos divisiones + todos': dB({ divisiones: [{ pos: 100 }, { pos: 250 }], entrepanos: [{ altura: 150, retiro: 20 }] }),
+    'por espacio': dB({ divisiones: [{ pos: 100 }, { pos: 250 }], entrepanos: [{ altura: 150, retiro: 20 }, { altura: 300, retiro: 0, espacio: 3 }, { altura: 200, espacio: 'todos' }] }),
+    'divisiones desordenadas': dB({ divisiones: [{ pos: 300 }, { pos: 100 }], entrepanos: [{ altura: 280, retiro: 20, espacio: 2 }] }),
+    'con fondo 6': dB({ grosorFondo: 6, tapa: 'entre', base: 'fuera', fondo: 'fuera', divisiones: [{ pos: 200 }], entrepanos: [{ altura: 250, retiro: 10 }] })
+  };
+  Object.keys(manos).forEach(k => prueba('13a igual al convertir: ' + k, igual(manos[k]), forma(ES.calcular(manos[k])) + ' <> ' + forma(ES.calcular(aB(manos[k])))));
+
+  // (b) forma exacta de la conversión (valores a mano)
+  let b = ES.aFormatoB(manos['por espacio']);
+  prueba('13b ids, orden y vínculos (a mano): divisiones primero, luego entrepaños en su orden con una copia por columna; cada columna encadenada de abajo hacia arriba', b.cortes.map(c => [c.id, c.tipo, c.pos, c.en].join(':')).join(' ') ===
+    'c1:division:100:raiz c2:division:250:c1.derecha c3:entrepano:150:c1.izquierda c4:entrepano:150:c2.izquierda c5:entrepano:150:c2.derecha c6:entrepano:300:c9.arriba c7:entrepano:200:c3.arriba c8:entrepano:200:c4.arriba c9:entrepano:200:c5.arriba', b.cortes.map(c => [c.id, c.tipo, c.pos, c.en].join(':')).join(' '));
+  const ids = b.cortes.map(c => c.id);
+  prueba('13b ids únicos cN sin punto y sig = siguiente libre', new Set(ids).size === ids.length && ids.every(x => /^c\d+$/.test(x)) && b.sig === ids.length + 1, JSON.stringify(b));
+  prueba('13b con "todos" sale una copia por columna (3 + 1 + 3 entrepaños)', b.cortes.filter(c => c.tipo === 'entrepano').length === 7 && b.cortes.filter(c => c.tipo === 'division').length === 2, JSON.stringify(b.cortes.map(c => c.id + c.tipo[0])));
+  b = ES.aFormatoB(manos['una división']);
+  prueba('13b una división: c1 en raiz, pos 200', JSON.stringify(b) === JSON.stringify({ cortes: [{ id: 'c1', tipo: 'division', pos: 200, en: 'raiz' }], sig: 2 }), JSON.stringify(b));
+  b = ES.aFormatoB(dB({ entrepanos: [{ altura: 100, retiro: 20 }, { altura: 300 }] }));
+  prueba('13b entrepaños sin divisiones: el bajo en raiz y el siguiente en cK.arriba (retiro se conserva)', JSON.stringify(b) === JSON.stringify({ cortes: [{ id: 'c1', tipo: 'entrepano', pos: 100, en: 'raiz', retiro: 20 }, { id: 'c2', tipo: 'entrepano', pos: 300, en: 'c1.arriba' }], sig: 3 }), JSON.stringify(b));
+  b = ES.aFormatoB(dB({ entrepanos: [{ altura: 300 }, { altura: 100 }] }));
+  prueba('13b entrepaños desordenados: se encadenan de abajo hacia arriba', b.cortes.find(c => c.pos === 100).en === 'raiz' && b.cortes.find(c => c.pos === 300).en === 'c2.arriba', JSON.stringify(b));
+  b = ES.aFormatoB({});
+  prueba('13b sin nada: cortes vacío y sig 1', JSON.stringify(b) === JSON.stringify({ cortes: [], sig: 1 }), JSON.stringify(b));
+  b = ES.aFormatoB();
+  prueba('13b sin argumento no falla', Array.isArray(b.cortes) && b.sig === 1);
+
+  // (c) datos a medio escribir: no se pierde ninguna fila y el motor avisa
+  const med = dB({ divisiones: [{ pos: 'abc' }, { pos: 200 }], entrepanos: [{ altura: 'x' }, { altura: 100, espacio: 9 }, { altura: 150 }] });
+  const bm = ES.aFormatoB(med);
+  prueba('13c no se pierde ninguna fila: 2 divisiones; entrepaños: «x» y «150» sin espacio (una copia por cada una de las 2 columnas) y «100» con espacio inexistente (1) = 5', bm.cortes.filter(c => c.tipo === 'division').length === 2 && bm.cortes.filter(c => c.tipo === 'entrepano').length === 5 && bm.cortes.some(c => c.pos === 'abc' && c.en === '') && bm.cortes.some(c => c.pos === 100 && c.en === ''), JSON.stringify(bm));
+  const rm = ES.calcular(aB(med));
+  prueba('13c el motor avisa en_inexistente y se puede calcular sin lanzar error', rm.avisos.some(x => x.codigo === 'en_inexistente'), JSON.stringify(rm.avisos));
+  const rm2 = ES.calcular(aB(dB({ entrepanos: [{ altura: 'x' }] })));
+  prueba('13c altura no numérica: aviso entrepano_dato', rm2.avisos.some(x => x.codigo === 'entrepano_dato'), JSON.stringify(rm2.avisos));
+
+  // (d) columna sin ancho: el entrepaño no se convierte (igual que en v0.1)
+  const sa = dB({ divisiones: [{ pos: 0 }, { pos: 200 }], entrepanos: [{ altura: 150 }] });
+  prueba('13d columna sin ancho: igual que en v0.1', ES.aFormatoB(sa).cortes.filter(c => c.tipo === 'entrepano').length === 2 && igual(sa), forma(ES.calcular(sa)) + ' <> ' + forma(ES.calcular(aB(sa))));
+
+  const sa2 = dB({ divisiones: [{ pos: 100 }, { pos: 115 }], entrepanos: [{ altura: 150 }] });
+  prueba('13d columna de ancho 0 entre dos divisiones pegadas (100 y 115): no recibe entrepaño (2 en vez de 3)', ES.aFormatoB(sa2).cortes.filter(c => c.tipo === 'entrepano').length === 2 && igual(sa2), forma(ES.calcular(sa2)) + ' <> ' + forma(ES.calcular(aB(sa2))));
+  const bo = ES.aFormatoB(dB({ entrepanos: [{ altura: 'x' }, { altura: 150 }] }));
+  prueba('13d con una altura no numérica, la numérica va primero en la cadena y la otra se cuelga después', bo.cortes.find(c => c.pos === 150).en === 'raiz' && bo.cortes.find(c => c.pos === 'x').en === 'c2.arriba', JSON.stringify(bo));
+
+  // (e) no modifica la entrada y es repetible
+  const ent = JSON.stringify(manos['por espacio']);
+  ES.aFormatoB(manos['por espacio']);
+  prueba('13e no modifica la entrada', JSON.stringify(manos['por espacio']) === ent);
+  prueba('13e mismo dato → mismo resultado', JSON.stringify(ES.aFormatoB(manos['por espacio'])) === JSON.stringify(ES.aFormatoB(manos['por espacio'])));
+  prueba('13e el resultado de aFormatoB lo lee el motor como B puro (sin formato_mezclado)', !ES.calcular(aB(manos['por espacio'])).avisos.some(x => x.codigo === 'formato_mezclado'));
+
+  // (f) 400 diseños al azar (semilla fija): mismas piezas, huecos, columnas, interior, cajas y dibujo
+  let s = 20261203; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, ri = (a, z) => a + Math.floor(rnd() * (z - a + 1));
+  let n = 0, malos = [], conAv = 0;
+  const combos13 = [];
+  ['encima', 'entre'].forEach(tp => ['entre', 'fuera'].forEach(bs => ['dentro', 'fuera'].forEach(fd => combos13.push([tp, bs, fd]))));
+  for (let i = 0; i < 400; i++) {
+    const cb = combos13[i % 8], nd = ri(0, 3), pos = [];
+    for (let k = 0; k < nd; k++) pos.push(ri(1, 80) * 5);
+    const dv = pos.map(p => ({ pos: p })), cols = nd + 1;
+    const ne = ri(0, 5), ep = Array.from({ length: ne }, () => { const e = { altura: ri(2, 105) * 5, retiro: [0, 10, 20][ri(0, 2)] }; const q = ri(0, cols + 1); if (q <= cols && q >= 1 && rnd() < 0.6) e.espacio = q; else if (rnd() < 0.2) e.espacio = 'todos'; return e; });
+    const d = dB({ tapa: cb[0], base: cb[1], fondo: cb[2], divisiones: dv, entrepanos: ep });
+    if (i % 3 === 0) d.grosorFondo = [3, 6, 18][i % 9 / 3 | 0];
+    const r1 = ES.calcular(d);
+    if (r1.avisos.length) { conAv++; if (!igual(d) && !r1.avisos.some(x => /division|sin_ancho|en_inex|entrepano/.test(x.codigo))) malos.push('av#' + i); continue; }
+    n++; if (!igual(d)) malos.push('#' + i + ' ' + JSON.stringify(d.divisiones) + JSON.stringify(d.entrepanos));
+  }
+  prueba('13f diseños al azar sin avisos: todo igual al convertir (' + n + ' casos, ' + conAv + ' con avisos aparte)', n > 150 && malos.length === 0, malos.slice(0, 3).join(' | '));
+  // en los que sí tenían avisos, convertir no debe lanzar error ni dejar el motor sin responder
+  let rotos = 0; s = 7;
+  for (let i = 0; i < 200; i++) { const d = dB({ divisiones: Array.from({ length: ri(0, 3) }, () => ({ pos: [ri(-20, 500), 'a', '', null][ri(0, 3)] })), entrepanos: Array.from({ length: ri(0, 4) }, () => ({ altura: [ri(-20, 700), 'z', null][ri(0, 2)], espacio: [undefined, 'todos', 1, 2, 5, 0, -1, 'q'][ri(0, 7)] })) }); try { const r = ES.calcular(aB(d)); if (typeof r.ok !== 'boolean') rotos++; } catch (e) { rotos++; } }
+  prueba('13f 200 diseños con datos basura: aFormatoB + calcular nunca lanzan error', rotos === 0, rotos);
+}
+
+console.log('14) Tapa hundida y base levantada (v0.7)');
+{
+  const base = (o) => Object.assign({ caja: { ancho: 450, alto: 550, fondo: 400 }, grosor: 15, tapa: 'entre', base: 'entre', fondo: 'dentro' }, o || {});
+  const caja = (r, id) => r.cajas.find(c => c.id === id), fr = (r, rol) => r.geometria.frontal.find(c => c.rol === rol), lt = (r, rol) => r.geometria.lateral.find(c => c.rol === rol);
+  const pz = (r, rol) => r.piezas.find(q => q.rol === rol);
+  // (a) sin campos / 0 / vacío / null = idéntico
+  const combos = []; ['encima', 'entre'].forEach(tp => ['entre', 'fuera'].forEach(bs => ['dentro', 'fuera'].forEach(fd => combos.push({ tapa: tp, base: bs, fondo: fd }))));
+  let dif = [];
+  combos.forEach((c, i) => {
+    const ref = JSON.stringify(ES.calcular(base(Object.assign({ entrepanos: [{ altura: 200 }], divisiones: [{ pos: 150 }] }, c))));
+    [{ tapaBaja: 0, baseSube: 0 }, { tapaBaja: '', baseSube: '' }, { tapaBaja: null, baseSube: null }, { tapaBaja: '0', baseSube: 0 }].forEach((x, k) => {
+      if (JSON.stringify(ES.calcular(base(Object.assign({ entrepanos: [{ altura: 200 }], divisiones: [{ pos: 150 }] }, c, x)))) !== ref) dif.push(i + '/' + k);
+    });
+  });
+  prueba('14a sin tapaBaja/baseSube, en 0, vacíos o null: resultado idéntico (8 combinaciones × 4 formas)', dif.length === 0, dif.join(','));
+  // (b) a mano
+  const rt = ES.calcular(base({ tapaBaja: 30 }));
+  prueba('14b tapa hundida 30: ok y sin avisos', rt.ok && rt.avisos.length === 0, JSON.stringify(rt.avisos));
+  prueba('14b tapa hundida 30: interior 420 × 490 × 385', rt.interior.ancho === 420 && rt.interior.alto === 490 && rt.interior.fondo === 385, JSON.stringify(rt.interior));
+  prueba('14b tapa hundida 30: lateral 550 y tapa 420 sin cambio', pz(rt, 'lateral').largo === 550 && pz(rt, 'tapa').largo === 420 && pz(rt, 'tapa').ancho === 400, JSON.stringify([pz(rt, 'lateral'), pz(rt, 'tapa')]));
+  prueba('14b tapa hundida 30: fondo trasero dentro 420 × 490', pz(rt, 'fondo').largo === 420 && pz(rt, 'fondo').ancho === 490, JSON.stringify(pz(rt, 'fondo')));
+  prueba('14b tapa hundida 30: caja de la tapa a y=505 y laterales de 550', caja(rt, 'tapa').y === 505 && caja(rt, 'lat-izq').y === 0 && caja(rt, 'lat-izq').h === 550, JSON.stringify([caja(rt, 'tapa'), caja(rt, 'lat-izq')]));
+  prueba('14b tapa hundida 30: dibujo frontal y lateral con la tapa a 30 del borde', fr(rt, 'tapa').y === 30 && lt(rt, 'tapa').y === 30 && fr(rt, 'fondo').y === 45 && fr(rt, 'fondo').h === 490, JSON.stringify([fr(rt, 'tapa'), fr(rt, 'fondo')]));
+  prueba('14b tapa hundida 30: hueco único de alto 490', rt.espacios.length === 1 && rt.espacios[0].h === 490 && rt.espacios[0].y === 45, JSON.stringify(rt.espacios));
+  const rb = ES.calcular(base({ baseSube: 40 }));
+  prueba('14b base levantada 40: interior 420 × 480 × 385 y laterales de 550', rb.ok && rb.interior.alto === 480 && pz(rb, 'lateral').largo === 550 && pz(rb, 'base').largo === 420, JSON.stringify([rb.interior, pz(rb, 'lateral')]));
+  prueba('14b base levantada 40: caja de la base a y=40 y fondo a y=55', caja(rb, 'base').y === 40 && caja(rb, 'fondo').y === 55 && caja(rb, 'fondo').h === 480, JSON.stringify([caja(rb, 'base'), caja(rb, 'fondo')]));
+  prueba('14b base levantada 40: dibujo frontal de la base a y=495', fr(rb, 'base').y === 495 && lt(rb, 'base').y === 495, JSON.stringify([fr(rb, 'base'), lt(rb, 'base')]));
+  const rd = ES.calcular(base({ tapaBaja: 30, baseSube: 40 }));
+  prueba('14b las dos: interior alto 450 y fondo trasero 420 × 450', rd.ok && rd.interior.alto === 450 && pz(rd, 'fondo').ancho === 450 && rd.espacios[0].h === 450, JSON.stringify([rd.interior, pz(rd, 'fondo')]));
+  const rf = ES.calcular(base({ tapaBaja: 30, baseSube: 40, fondo: 'fuera' }));
+  prueba('14b fondo pegado atrás no cambia (ancho × alto completos 450 × 550)', pz(rf, 'fondo').largo === 450 && pz(rf, 'fondo').ancho === 550 && caja(rf, 'fondo').y === 0, JSON.stringify([pz(rf, 'fondo'), caja(rf, 'fondo')]));
+  // (c) se ignoran
+  const igual0 = (a, b) => JSON.stringify(ES.calcular(base(a))) === JSON.stringify(ES.calcular(base(b)));
+  prueba('14c tapa encima: tapaBaja se ignora', igual0({ tapa: 'encima', tapaBaja: 30 }, { tapa: 'encima' }));
+  prueba('14c base fuera: baseSube se ignora', igual0({ base: 'fuera', baseSube: 40 }, { base: 'fuera' }));
+  // (d) cortes
+  const re = ES.calcular(base({ baseSube: 40, entrepanos: [{ altura: 300 }], divisiones: [{ pos: 150 }] }));
+  prueba('14d entrepaño a 300 del piso: sigue a 300 (se mide desde el piso), sin avisos', re.ok && re.avisos.length === 0 && re.cajas.filter(c => c.rol === 'entrepano').length > 0 && re.cajas.filter(c => c.rol === 'entrepano').every(c => c.y === 300), JSON.stringify(re.avisos));
+  prueba('14d división de alto 480 con la base levantada', re.cajas.filter(c => c.rol === 'division').every(c => c.h === 480 && c.y === 55), JSON.stringify(re.cajas.filter(c => c.rol === 'division')));
+  const rl = ES.calcular(base({ baseSube: 40, entrepanos: [{ altura: 20 }] }));
+  prueba('14d entrepaño a 20 del piso con la base a 55: error entrepano_fuera', rl.avisos.some(x => x.codigo === 'entrepano_fuera'), JSON.stringify(rl.avisos));
+  const ra = ES.calcular(base({ baseSube: 40, entrepanos: [{ altura: 55 }] }));
+  prueba('14d entrepaño justo sobre la base (55): sin errores (solo el aviso de hueco sin altura, como siempre)', ra.avisos.every(x => x.nivel !== 'error') && ra.avisos.some(x => x.codigo === 'sin_altura'), JSON.stringify(ra.avisos));
+  const rh = ES.calcular(base({ tapaBaja: 30, entrepanos: [{ altura: 506 }] }));
+  prueba('14d entrepaño demasiado alto bajo la tapa hundida (506 > 490): error', rh.avisos.some(x => x.codigo === 'entrepano_fuera'), JSON.stringify(rh.avisos));
+  // (e) inválidos
+  ['abc', -5, '-1', NaN].forEach(v => {
+    prueba('14e tapaBaja ' + String(v) + ': error tapa_baja', ES.calcular(base({ tapaBaja: v })).avisos.some(x => x.codigo === 'tapa_baja'));
+    prueba('14e baseSube ' + String(v) + ': error base_sube', ES.calcular(base({ baseSube: v })).avisos.some(x => x.codigo === 'base_sube'));
+  });
+  const r519 = ES.calcular(base({ tapaBaja: 300, baseSube: 219 })), r520 = ES.calcular(base({ tapaBaja: 300, baseSube: 220 }));
+  prueba('14e entre las dos 519 mm: ok con interior de 1 mm', r519.ok && r519.interior.alto === 1, JSON.stringify(r519.avisos));
+  prueba('14e entre las dos 520 mm: error de caja, sin cálculo', !r520.ok && r520.avisos.some(x => x.codigo === 'caja' && /sin altura/.test(x.texto || x.mensaje || JSON.stringify(x))), JSON.stringify(r520.avisos));
+  // (f) geometría frontal = cajas 3D (arriba + alto + y desde el piso = H)
+  let malos = [];
+  combos.forEach((c, i) => [0, 20, 45, 100].forEach(v => {
+    const r = ES.calcular(base(Object.assign({}, c, { tapaBaja: v, baseSube: v })));
+    if (!r.ok) { malos.push('no ok ' + i + '/' + v); return; }
+    ['tapa', 'base', 'fondo'].forEach(rol => { const f = fr(r, rol), k = caja(r, rol); if (f.y + f.h + k.y !== 550 || f.h !== k.h) malos.push(rol + ' ' + i + '/' + v); });
+    const f = r.geometria.frontal.filter(q => q.rol === 'lateral')[0], k = caja(r, 'lat-izq'); if (f.y + f.h + k.y !== 550) malos.push('lateral ' + i + '/' + v);
+  }));
+  prueba('14f geometría frontal = cajas 3D (8 combinaciones × 4 valores)', malos.length === 0, malos.slice(0, 4).join(' | '));
+  // (g) al azar
+  let sd = 20261207; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, ri = (a, z) => a + Math.floor(rnd() * (z - a + 1));
+  let fuera = [], conErr = 0, total = 0, lanza = 0;
+  for (let i = 0; i < 300; i++) {
+    const c = combos[i % 8], d = base(Object.assign({}, c, { tapaBaja: ri(0, 60) * 5, baseSube: ri(0, 60) * 5, entrepanos: Array.from({ length: ri(0, 4) }, () => ({ altura: ri(2, 100) * 5 })), divisiones: Array.from({ length: ri(0, 2) }, () => ({ pos: ri(1, 80) * 5 })) }));
+    let r; try { r = ES.calcular(d); } catch (e) { lanza++; continue; }
+    if (!r.ok) { conErr++; continue; }
+    total++;
+    const tT = c.tapa === 'entre' ? d.tapaBaja : 0, bB = c.base === 'entre' ? d.baseSube : 0;
+    r.cajas.forEach(k => {
+      if (k.y < -1e-9 || k.y + k.h > 550 + 1e-9) fuera.push(i + ' ' + k.id + ' fuera de la caja');
+      if (k.rol === 'entrepano' || k.rol === 'division') { if (k.y < 15 + bB - 1e-9 || k.y + k.h > 550 - 15 - tT + 1e-9) { if (!r.avisos.length) fuera.push(i + ' ' + k.id + ' fuera del interior'); } }
+    });
+    if (r.interior.alto !== 550 - 30 - tT - bB) fuera.push(i + ' interior');
+  }
+  prueba('14g 300 diseños al azar: sin excepciones, todo dentro de la caja y del interior (' + total + ' calculados, ' + conErr + ' con error de caja)', lanza === 0 && fuera.length === 0 && total > 200, lanza + ' ' + fuera.slice(0, 3).join(' | '));
+  // (h) entrada intacta
+  const dd = base({ tapaBaja: 30, baseSube: 40, entrepanos: [{ altura: 200 }] }), antes = JSON.stringify(dd), r1 = ES.calcular(dd), r2 = ES.calcular(dd);
+  prueba('14h la entrada no se modifica y el resultado es repetible', JSON.stringify(dd) === antes && JSON.stringify(r1) === JSON.stringify(r2));
+}
+
+console.log('15) Sin fondo trasero (v0.8)');
+{
+  const base = (o) => Object.assign({ caja: { ancho: 450, alto: 550, fondo: 400 }, grosor: 15, tapa: 'encima', base: 'entre', fondo: 'sin' }, o || {});
+  const roles = r => r.piezas.map(q => q.rol).join(',');
+  const pz = (r, rol) => r.piezas.find(q => q.rol === rol);
+  // (a) a mano
+  const r = ES.calcular(base());
+  prueba('15a sin fondo trasero: ok y sin avisos', r.ok && r.avisos.length === 0 && r.aplicable, JSON.stringify(r.avisos));
+  prueba('15a no hay pieza de fondo: solo lateral, tapa y base', roles(r) === 'lateral,tapa,base', roles(r));
+  prueba('15a lateral 535 × 400 (profundidad completa), tapa 450 × 400, base 420 × 400', pz(r, 'lateral').largo === 535 && pz(r, 'lateral').ancho === 400 && pz(r, 'tapa').largo === 450 && pz(r, 'tapa').ancho === 400 && pz(r, 'base').largo === 420 && pz(r, 'base').ancho === 400, JSON.stringify(r.piezas));
+  prueba('15a interior 420 × 520 × 400 (el fondo útil es el fondo completo)', r.interior.ancho === 420 && r.interior.alto === 520 && r.interior.fondo === 400, JSON.stringify(r.interior));
+  prueba('15a sin caja ni dibujo del fondo', !r.cajas.some(c => c.id === 'fondo' || c.rol === 'fondo') && !r.geometria.frontal.some(q => q.rol === 'fondo') && !r.geometria.lateral.some(q => q.rol === 'fondo'));
+  prueba('15a las 4 cajas de la caja: lat-izq, lat-der, base y tapa', r.cajas.map(c => c.id).sort().join(',') === 'base,lat-der,lat-izq,tapa', r.cajas.map(c => c.id).join(','));
+  // (b) cortes
+  const rc = ES.calcular(base({ entrepanos: [{ altura: 250 }], divisiones: [{ pos: 150 }] }));
+  const ent = rc.piezas.find(q => q.rol === 'entrepano'), div = rc.piezas.find(q => q.rol === 'division');
+  prueba('15b entrepaño y división con el fondo útil de 400 (no 385)', rc.ok && ent && div && ent.ancho === 400 && div.ancho === 400, JSON.stringify([ent, div]));
+  const rcd = ES.calcular(base({ fondo: 'dentro', entrepanos: [{ altura: 250 }], divisiones: [{ pos: 150 }] }));
+  prueba('15b con fondo embutido seguían en 385 (comparación)', rcd.piezas.find(q => q.rol === 'entrepano').ancho === 385);
+  const rr = ES.calcular(base({ entrepanos: [{ altura: 250, retiro: 400 }] })), rr2 = ES.calcular(base({ entrepanos: [{ altura: 250, retiro: 399 }] }));
+  prueba('15b retiro del entrepaño: 399 vale y 400 da error (el fondo útil es 400)', rr2.avisos.every(a => a.nivel !== 'error') && rr.avisos.some(a => a.codigo === 'entrepano_retiro'), JSON.stringify([rr.avisos, rr2.avisos]));
+  // (c) grosorFondo se ignora
+  const igual = (a, b) => JSON.stringify(ES.calcular(base(a))) === JSON.stringify(ES.calcular(base(b)));
+  prueba('15c grosorFondo 6, 18, 0, "abc" y -3 se ignoran con fondo sin', [6, 18, 0, 'abc', -3, NaN].every(v => igual({ grosorFondo: v }, {})));
+  prueba('15c con fondo dentro, grosorFondo "abc" sigue dando error (no cambió)', ES.calcular(base({ fondo: 'dentro', grosorFondo: 'abc' })).avisos.some(a => a.codigo === 'grosor_fondo'));
+  // (d) con tapa hundida y base levantada
+  const rt = ES.calcular(base({ tapa: 'entre', tapaBaja: 30, baseSube: 40 }));
+  prueba('15d con tapaBaja 30 y baseSube 40: interior 420 × 450 × 400 y sin fondo trasero', rt.ok && rt.interior.alto === 450 && rt.interior.fondo === 400 && roles(rt) === 'lateral,tapa,base', JSON.stringify([rt.interior, roles(rt)]));
+  // (e) cajas, dibujo y cruce en 8 combinaciones (tapa × base × 2 valores de hundido)
+  let malos = [];
+  [['encima', 'entre'], ['encima', 'fuera'], ['entre', 'entre'], ['entre', 'fuera']].forEach((c, i) => [0, 25].forEach(v => {
+    const q = ES.calcular(base({ tapa: c[0], base: c[1], tapaBaja: v, baseSube: v, entrepanos: [{ altura: 300 }], divisiones: [{ pos: 150 }] }));
+    if (!q.ok) { malos.push('no ok ' + i + '/' + v); return; }
+    if (q.piezas.some(p => p.rol === 'fondo') || q.cajas.some(k => k.rol === 'fondo')) malos.push('fondo ' + i + '/' + v);
+    const ids = q.cajas.map(k => k.id), vistos = {};
+    q.cruce.forEach(l => { if (!q.piezas[l.pieza]) malos.push('cruce sin pieza ' + i); l.cajas.forEach(id => { if (ids.indexOf(id) < 0) malos.push('cruce id ' + id); vistos[id] = (vistos[id] || 0) + 1; }); });
+    ids.forEach(id => { if (vistos[id] !== 1) malos.push('caja ' + id + ' en ' + (vistos[id] || 0) + ' piezas'); });
+    ['tapa', 'base'].forEach(rol => { const f = q.geometria.frontal.find(x => x.rol === rol), k = q.cajas.find(x => x.id === rol); if (f.y + f.h + k.y !== 550) malos.push(rol + ' ' + i + '/' + v); });
+  }));
+  prueba('15e cajas, dibujo y cruce coherentes y sin fondo (4 combinaciones × 2 valores)', malos.length === 0, malos.slice(0, 4).join(' | '));
+  // (f) lo demás no cambia
+  prueba('15f fondo "dentro", "fuera", sin dato y valores raros siguen igual que antes', igual({ fondo: 'dentro' }, { fondo: 'xyz' }) && igual({ fondo: 'dentro' }, { fondo: undefined }) && igual({ fondo: 'dentro' }, { fondo: null }) && igual({ fondo: 'dentro' }, { fondo: 'SIN' }));
+  prueba('15f fondo "dentro" y "fuera" sí llevan pieza de fondo; "sin" no', roles(ES.calcular(base({ fondo: 'dentro' }))).indexOf('fondo') >= 0 && roles(ES.calcular(base({ fondo: 'fuera' }))).indexOf('fondo') >= 0 && roles(ES.calcular(base({ fondo: 'sin' }))).indexOf('fondo') < 0);
+  // (g) al azar
+  let sd = 20261208; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, ri = (a, z) => a + Math.floor(rnd() * (z - a + 1));
+  let fuera = [], total = 0, lanza = 0, conErr = 0;
+  for (let i = 0; i < 300; i++) {
+    const tp = ['encima', 'entre'][i % 2], bs = ['entre', 'fuera'][(i >> 1) % 2];
+    const d = base({ tapa: tp, base: bs, tapaBaja: ri(0, 40) * 5, baseSube: ri(0, 40) * 5, grosorFondo: [undefined, 6, 'abc'][i % 3], entrepanos: Array.from({ length: ri(0, 4) }, () => ({ altura: ri(2, 100) * 5, retiro: [0, 10, 20][ri(0, 2)] })), divisiones: Array.from({ length: ri(0, 2) }, () => ({ pos: ri(1, 80) * 5 })) });
+    let q; try { q = ES.calcular(d); } catch (e) { lanza++; continue; }
+    if (!q.ok) { conErr++; continue; }
+    total++;
+    if (q.piezas.some(p => p.rol === 'fondo') || q.cajas.some(k => k.rol === 'fondo')) fuera.push(i + ' hay fondo');
+    if (q.interior.fondo !== 400) fuera.push(i + ' fondo útil ' + q.interior.fondo);
+    if (q.avisos.some(a => a.codigo === 'grosor_fondo')) fuera.push(i + ' aviso de grosor de fondo');
+    q.cajas.forEach(k => { if (k.z < -1e-9 || k.z + k.d > 400 + 1e-9) fuera.push(i + ' ' + k.id + ' fuera de la profundidad'); });
+  }
+  prueba('15g 300 diseños al azar: sin excepciones, sin fondo, fondo útil 400 y todo dentro de la profundidad (' + total + ' calculados, ' + conErr + ' con error de caja)', lanza === 0 && fuera.length === 0 && total > 200, lanza + ' ' + fuera.slice(0, 3).join(' | '));
+  // (h) entrada intacta
+  const dd = base({ entrepanos: [{ altura: 200 }], grosorFondo: 6 }), antes = JSON.stringify(dd), a1 = ES.calcular(dd), a2 = ES.calcular(dd);
+  prueba('15h la entrada no se modifica y el resultado es repetible', JSON.stringify(dd) === antes && JSON.stringify(a1) === JSON.stringify(a2));
 }
 
 console.log('\n' + ok + ' pruebas bien, ' + mal + ' con falla.');
