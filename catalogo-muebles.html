@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>Catálogo de muebles · v2.5</title>
-<!-- CATÁLOGO DE MUEBLES · catalogo-muebles.html · v2.5
+<title>Catálogo de muebles · v2.6</title>
+<!-- CATÁLOGO DE MUEBLES · catalogo-muebles.html · v2.6
      RESUMEN DE LO MÁS IMPORTANTE
+     v2.6: unidades cm/mm (se calcula en mm; la ficha JSON va en mm). «Copiar enlace cliente» lleva unidad (u) y medidas (m) en la dirección.
+           Botón «Ver en lista» (taller). Holgura entre puertas editable (3 mm). En cliente, «Cotas» se llama «Medidas».
      v2.5: PUERTAS SUPERPUESTAS. Hojas y frentes tapan los cantos; las uniones entre módulos quedan centradas en las divisiones (holgura 3 mm // ESTIMADO).
            Primer frente de cajón más alto (baja a la línea de las puertas). Interruptor «Puertas cerradas» (empieza abierto).
      Vistas: Cliente y Taller. Enlaces ?vista=cliente (tema claro, sin botones de Vista; oculta el taller, no lo protege) y ?vista=taller.
@@ -117,7 +119,7 @@ tr[data-p].sel td{background:var(--gold-bg)}
 tr[data-p].sel td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 .ficha{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:560px;margin:8px auto;padding:8px 10px 8px 12px;border:1px solid var(--gold);background:var(--gold-bg);border-radius:10px;font-size:.86rem}
 .ficha .m{font-family:var(--M);white-space:nowrap}
-.ficha .b{flex:none;min-height:36px;min-width:36px;padding:0}
+.ficha{flex-wrap:wrap}.ficha>span{flex:1 1 200px}.ficha .b{flex:none;min-height:36px;min-width:36px;padding:0}.ficha .b.ver{padding:0 10px}
 .nota-p{display:block}
 /* v2.3 · selector A | B, pestañas y código de color */
 .nav{margin:10px 0}.nav .bar{margin:0 0 8px}
@@ -162,7 +164,9 @@ body[data-tab="comp"] #lista,body[data-tab="med"] #lista,body[data-tab="pen"] #l
   <div class="bar noprint" id="barVista" role="group" aria-label="Vista">
     <button class="b on" id="vCliente" type="button" aria-pressed="true">Vista cliente</button>
     <button class="b" id="vTaller" type="button" aria-pressed="false">Vista taller</button>
+    <span class="solo-taller"><span class="bar" style="margin:0" role="group" aria-label="Unidad y enlace"><button class="b s" type="button" data-u="mm">mm</button><button class="b s" type="button" data-u="cm">cm</button><button class="b s g" type="button" id="copiar">Copiar enlace cliente</button></span></span>
   </div>
+  <p class="mu solo-taller noprint" id="msgEnlace" role="status"></p>
 
   <div class="nav noprint">
     <div class="bar" id="selAB" role="group" aria-label="Opción"><button class="b on" type="button" data-ab="a" aria-pressed="true">Opción A</button><button class="b" type="button" data-ab="b" aria-pressed="false">Opción B</button></div>
@@ -171,7 +175,7 @@ body[data-tab="comp"] #lista,body[data-tab="med"] #lista,body[data-tab="pen"] #l
 
   <section class="card solo-taller tp t-med" id="medidas">
     <h2>Medidas de construcción <span class="etq">ESTIMADO</span></h2>
-    <p class="mu">Medidas en milímetros. La lista de piezas y el plano a escala se recalculan solos. Los valores de partida son las medidas dadas por Juli, con la puerta incluida en el fondo.</p>
+    <p class="mu">La lista de piezas y el plano a escala se recalculan solos. Los valores de partida son las medidas dadas por Juli, con la puerta incluida en el fondo.</p>
     <div class="grid" id="campos"></div>
     <details><summary>Supuestos (también editables)</summary><p class="mu">Las holguras y la reserva al frente se restan de las medidas de arriba.</p><div class="grid" id="supuestos"></div></details>
     <div class="bar noprint"><button class="b s" id="reset" type="button">Volver a los valores de partida</button></div>
@@ -214,6 +218,11 @@ var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'
 var r1=function(n){return Math.round(n*10)/10;};
 var fm=function(n){return String(r1(n)).replace('.',',');};
 
+/* v2.6 · unidad de presentación; todo se calcula en mm */
+var U='mm';
+var fu=function(v){return U==='cm'?String(Math.round(v*10)/100).replace('.',','):fm(v);};
+var fU=function(v){return fu(v)+' '+U;};
+
 /* ---- tema y vista ---- */
 var TKEY='despiece_tema',VKEY='catalogo_vista';
 /* v2.4 · ?vista=cliente | ?vista=taller. GUARDA_TEMA y guardaVista evitan que un enlace cambie las preferencias. */
@@ -247,16 +256,16 @@ var MODELOS=[
 ];
 
 /* ---- medidas ---- */
-var DEF={ah:1870,alh:2680,fh:560,hc:1900,t:15,gl:0,ga:0,zc:80,res:15,paso:200,tf:3};
+var DEF={ah:1870,alh:2680,fh:560,hc:1900,t:15,gl:0,ga:0,zc:80,res:15,paso:200,tf:3,hp:3};
 var CAMPOS=[['ah','Ancho total'],['alh','Alto total'],['fh','Fondo total (con puerta)'],['hc','Alto del cuerpo inferior'],['t','Grosor del tablero']];
-var SUP=[['gl','Holgura a cada lado'],['ga','Holgura arriba'],['zc','Alto del zócalo'],['res','Reserva al frente (puerta y aire)'],['paso','Alto de cada cajón'],['tf','Grosor del fondo trasero']];
+var SUP=[['gl','Holgura a cada lado'],['ga','Holgura arriba'],['zc','Alto del zócalo'],['res','Reserva al frente (puerta y aire)'],['paso','Alto de cada cajón'],['tf','Grosor del fondo trasero'],['hp','Holgura entre puertas']];
 var M=Object.assign({},DEF);
 var MAXL=2440,MAXA=1830;
-var CERO={gl:1,ga:1,res:1}; /* v2.2 · casillas que admiten 0 */
+var CERO={gl:1,ga:1,res:1,hp:1}; /* v2.2 · casillas que admiten 0 */
 function vale(k,v){return isFinite(v)&&(v>0||(v===0&&CERO[k]===1));}
 
 function campos(){
- var h=function(L){return L.map(function(c){return '<label class="f">'+esc(c[1])+' (mm)<input type="number" inputmode="decimal" min="'+(CERO[c[0]]?0:1)+'" step="any" data-k="'+c[0]+'" value="'+M[c[0]]+'"></label>';}).join('');};
+ var h=function(L){return L.map(function(c){return '<label class="f">'+esc(c[1])+' ('+U+')<input type="number" inputmode="decimal" min="'+(CERO[c[0]]?0:U==='cm'?0.1:1)+'" step="any" data-k="'+c[0]+'" value="'+(isFinite(M[c[0]])?(U==='cm'?Math.round(M[c[0]]*1000)/10000:M[c[0]]):'')+'"></label>';}).join('');};
  $('#campos').innerHTML=h(CAMPOS);$('#supuestos').innerHTML=h(SUP);
 }
 
@@ -264,10 +273,10 @@ function valida(m){
  var e=[],k;
  for(k in m){if(!vale(k,m[k])){e.push('Escribe un número en todas las casillas, mayor que 0 (las holguras y la reserva al frente admiten 0).');return e;}}
  var D=m.fh-m.res,W=m.ah-2*m.gl,Ht=m.alh-m.ga,wi=(W-4*m.t)/3,Hm=Ht-m.hc;
- if(D<250)e.push('El fondo útil queda muy corto ('+fm(D)+' mm). Revisa el fondo total o la reserva al frente.');
- if(wi<250)e.push('Cada módulo queda muy angosto ('+fm(wi)+' mm). Revisa el ancho total.');
- if(Hm<200)e.push('El maletero queda muy bajo ('+fm(Hm)+' mm). Revisa el alto total o el alto del cuerpo inferior.');
- if(m.hc<1000)e.push('El cuerpo inferior es muy bajo ('+fm(m.hc)+' mm).');
+ if(D<250)e.push('El fondo útil queda muy corto ('+fU(D)+'). Revisa el fondo total o la reserva al frente.');
+ if(wi<250)e.push('Cada módulo queda muy angosto ('+fU(wi)+'). Revisa el ancho total.');
+ if(Hm<200)e.push('El maletero queda muy bajo ('+fU(Hm)+'). Revisa el alto total o el alto del cuerpo inferior.');
+ if(m.hc<1000)e.push('El cuerpo inferior es muy bajo ('+fU(m.hc)+').');
  [4,5].forEach(function(nc){var tope=m.zc+m.t+nc*m.paso;if(m.hc-5-tope<200&&e.length<6)e.push('Con '+nc+' cajones, el cuerpo inferior es muy bajo para las puertas de arriba.');});
  return e;
 }
@@ -281,7 +290,7 @@ function nomP(k){
 function calc(m,k){
  var T=m.t,D=m.fh-m.res,W=m.ah-2*m.gl,Ht=m.alh-m.ga,wi=(W-4*T)/3,Hc=m.hc,Hm=Ht-Hc,hw=(wi-7)/2,nc=k==='a'?4:5,tope=m.zc+T+nc*m.paso;
  /* v2.5 · superpuestas: ancho que tapa cada módulo (lateral y central) y ancho de cada hoja */
- var aL=wi+1.5*T-1.5,aC=wi+T-3,hL=(aL-3)/2,hC=(aC-3)/2,aF=k==='a'?aC:aL,hP=k==='a'?hC:hL,ex=T-3.5,NP=nomP(k);
+ var hg=m.hp,aL=wi+1.5*T-hg/2,aC=wi+T-hg,hL=(aL-hg)/2,hC=(aC-hg)/2,aF=k==='a'?aC:aL,hP=k==='a'?hC:hL,ex=T-3.5,NP=nomP(k);
  var rh='RH '+fm(T),fo='Lámina delgada '+fm(m.tf);
  var s=function(a,b,c){var x=[a,b];x.sort(function(p,q){return q-p;});return [x[0],x[1],c];};
  var p=[
@@ -297,7 +306,7 @@ function calc(m,k){
   {g:'Fondo trasero',n:3,nom:'Fondo · maletero',d:s(Hm-T,wi,m.tf),mat:fo},
   {g:'Puertas',n:k==='a'?4:2,nom:NP.alta[0],d:s(Hc-m.zc-10,hL,T),mat:rh},
   {g:'Puertas',n:k==='a'?0:2,nom:NP.alta[1],d:s(Hc-m.zc-10,hC,T),mat:rh},
-  {g:'Puertas',n:2,nom:'Hoja parcial (sobre los cajones)',d:s(Hc-5-tope-1.5,hP,T),mat:rh},
+  {g:'Puertas',n:2,nom:'Hoja parcial (sobre los cajones)',d:s(Hc-3.5-tope-hg,hP,T),mat:rh},
   {g:'Puertas',n:2,nom:NP.mal[0],d:s(Hm-4,aL,T),mat:rh},
   {g:'Puertas',n:1,nom:NP.mal[1],d:s(Hm-4,aC,T),mat:rh},
   {g:'Frentes de cajón',n:nc-1,nom:'Frente de cajón',d:s(aF,m.paso-3,T),mat:rh},
@@ -306,7 +315,7 @@ function calc(m,k){
  ];
  p=p.filter(function(x){return x.n>0;});
  var acc=[
-  {nom:'Barra de colgar',n:k==='a'?1:2,nota:'Largo '+fm(wi-4)+' mm. '+(k==='a'?'A unos 900 mm, regulable.':'A unos 800 y 1500 mm; la de abajo se puede quitar.')},
+  {nom:'Barra de colgar',n:k==='a'?1:2,nota:'Largo '+fU(wi-4)+'. '+(k==='a'?'A unos '+fU(900)+', regulable.':'A unos '+fu(800)+' y '+fU(1500)+'; la de abajo se puede quitar.')},
   {nom:'Soportes de entrepaño',n:36,nota:'4 por entrepaño // ESTIMADO'},
   {nom:'Correderas de cajón (par)',n:nc,nota:'Tipo y largo por definir'},
   {nom:'Bisagras de cierre suave',n:null,nota:'Cantidad por definir según el alto de cada hoja (6 hojas en el cuerpo inferior)'},
@@ -315,14 +324,14 @@ function calc(m,k){
   {nom:'Anclajes a la pared',n:null,nota:'Por definir'}
  ];
  var av=[];
- p.forEach(function(x){if(x.d[0]>MAXL||x.d[1]>MAXA)av.push(x.nom+' mide '+fm(x.d[0])+' × '+fm(x.d[1])+' mm y no cabe en la lámina de '+MAXL+' × '+MAXA+' mm (sin contar refilado).');});
+ p.forEach(function(x){if(x.d[0]>MAXL||x.d[1]>MAXA)av.push(x.nom+' mide '+fu(x.d[0])+' × '+fU(x.d[1])+' y no cabe en la lámina de '+fu(MAXL)+' × '+fU(MAXA)+' (sin contar refilado).');});
  return {D:D,W:W,Ht:Ht,wi:wi,Hc:Hc,Hm:Hm,hw:hw,nc:nc,tope:tope,p:p,acc:acc,av:av};
 }
 
 function ficha(mo,c){
  return {app:'catalogo-muebles',version:'1.3',modelo:mo.id,nombre:mo.titulo,estimado:true,unidad:'mm',
   medidas:{ancho_hueco:M.ah,alto_hueco:M.alh,fondo_hueco:M.fh,alto_cuerpo_inferior:M.hc,grosor:M.t},
-  supuestos:{holgura_lado:M.gl,holgura_arriba:M.ga,zocalo:M.zc,reserva_frente:M.res,alto_cajon:M.paso,grosor_fondo:M.tf},
+  supuestos:{holgura_lado:M.gl,holgura_arriba:M.ga,zocalo:M.zc,reserva_frente:M.res,alto_cajon:M.paso,grosor_fondo:M.tf,holgura_puertas:M.hp},
   derivadas:{ancho_mueble:r1(c.W),alto_mueble:r1(c.Ht),fondo_carcasa:r1(c.D),ancho_modulo_interior:r1(c.wi),alto_maletero:r1(c.Hm)},
   piezas:c.p.map(function(x){return {grupo:x.g,cantidad:x.n,nombre:x.nom,largo:r1(x.d[0]),ancho:r1(x.d[1]),grosor:r1(x.d[2]),material:x.mat};}),
   accesorios:c.acc.map(function(x){return {nombre:x.nom,cantidad:x.n,nota:x.nota};})};
@@ -348,7 +357,7 @@ function geom(m,c,k){
  var T=m.t,wi=c.wi,Hc=c.Hc,Ht=c.Ht,zc=m.zc,hw=c.hw,e=[],i,j;
  var xm=function(n){return T+n*(wi+T);};
  /* v2.5 · frente que tapa cada módulo: x y ancho, con las uniones centradas en las divisiones */
- var aL=wi+1.5*T-1.5,aC=wi+T-3,FX=[0,wi+1.5*T+1.5,2*wi+2.5*T+1.5],FW=[aL,aC,aL],NP=nomP(k),ex=T-3.5;
+ var hg=m.hp,aL=wi+1.5*T-hg/2,aC=wi+T-hg,FX=[0,wi+1.5*T+hg/2,2*wi+2.5*T+hg/2],FW=[aL,aC,aL],NP=nomP(k),ex=T-3.5;
  for(i=0;i<4;i++){
   var xv=i*(wi+T),nv=(i===0||i===3)?'Lateral extremo':'División vertical';
   e.push({k:'ca',nom:nv+' · cuerpo inferior',x:xv,z:0,w:T,h:Hc});
@@ -361,12 +370,12 @@ function geom(m,c,k){
   e.push({k:'ca',nom:'Tapa intermedia (piso del maletero)',x:x,z:Hc-T,w:wi,h:T});
   e.push({k:'ca',nom:'Tapa superior',x:x,z:Ht-T,w:wi,h:T});
   ENT[k][i].forEach(function(f){e.push({k:'en',nom:'Entrepaño regulable',x:x+1,z:f*Hc,w:wi-2,h:T,mod:i});});
-  var fx=FX[i],fw=FW[i],h1=(fw-3)/2,lat=i===1?1:0;
+  var fx=FX[i],fw=FW[i],h1=(fw-hg)/2,lat=i===1?1:0;
   if(i===MCAJ[k]){
    for(j=0;j<c.nc;j++)e.push({k:'cj',nom:j?'Frente de cajón':'Frente de cajón inferior (más alto)',x:fx,z:j?zc+T+j*m.paso+1.5:zc+5,w:fw,h:j?m.paso-3:m.paso-3+ex});
-   [fx,fx+h1+3].forEach(function(px){e.push({k:'pu',nom:'Hoja parcial (sobre los cajones)',x:px,z:c.tope+1.5,w:h1,h:Hc-5-c.tope-1.5});});
+   [fx,fx+h1+hg].forEach(function(px){e.push({k:'pu',nom:'Hoja parcial (sobre los cajones)',x:px,z:c.tope-1.5+hg,w:h1,h:Hc-3.5-c.tope-hg});});
   }else{
-   [fx,fx+h1+3].forEach(function(px){e.push({k:'pu',nom:NP.alta[k==='a'?0:lat],x:px,z:zc+5,w:h1,h:Hc-zc-10});});
+   [fx,fx+h1+hg].forEach(function(px){e.push({k:'pu',nom:NP.alta[k==='a'?0:lat],x:px,z:zc+5,w:h1,h:Hc-zc-10});});
   }
   e.push({k:'pm',nom:NP.mal[lat],x:fx,z:Hc+2,w:fw,h:c.Hm-4});
  }
@@ -380,18 +389,18 @@ function chequeo(g,c,m,k){
  g.forEach(function(x){
   if(x.k==='en'){
    en[x.mod].push(x.z);
-   if(x.z<zb)av.push('Un entrepaño del módulo '+(x.mod+1)+' queda por debajo de la base (a '+fm(x.z)+' mm).');
-   else if(x.z+x.h>zt)av.push('Un entrepaño del módulo '+(x.mod+1)+' choca con la tapa intermedia (a '+fm(x.z)+' mm).');
-   else if(x.mod===MCAJ[k]&&x.z<c.tope)av.push('Un entrepaño del módulo '+(x.mod+1)+' cae dentro de los cajones (a '+fm(x.z)+' mm; los cajones llegan a '+fm(c.tope)+' mm).');
+   if(x.z<zb)av.push('Un entrepaño del módulo '+(x.mod+1)+' queda por debajo de la base (a '+fU(x.z)+').');
+   else if(x.z+x.h>zt)av.push('Un entrepaño del módulo '+(x.mod+1)+' choca con la tapa intermedia (a '+fU(x.z)+').');
+   else if(x.mod===MCAJ[k]&&x.z<c.tope)av.push('Un entrepaño del módulo '+(x.mod+1)+' cae dentro de los cajones (a '+fU(x.z)+'; los cajones llegan a '+fU(c.tope)+').');
   }
   if(x.k==='ba'){
    ba.push(x);
-   if(x.z<zb+100)av.push('La barra de '+fm(x.z)+' mm queda muy cerca de la base.');
-   else if(x.z>zt-60)av.push('La barra de '+fm(x.z)+' mm queda muy cerca de la tapa intermedia (el hueco útil llega a '+fm(zt)+' mm).');
+   if(x.z<zb+100)av.push('La barra de '+fU(x.z)+' queda muy cerca de la base.');
+   else if(x.z>zt-60)av.push('La barra de '+fU(x.z)+' queda muy cerca de la tapa intermedia (el hueco útil llega a '+fU(zt)+').');
   }
  });
- ba.forEach(function(b){en[b.mod].forEach(function(z){if(b.z>z-60&&b.z<z+T+60)av.push('La barra de '+fm(b.z)+' mm queda a menos de 60 mm de un entrepaño (a '+fm(z)+' mm).');});});
- en.forEach(function(L,i){L.sort(function(a,b){return a-b;});for(var j=1;j<L.length;j++)if(L[j]-(L[j-1]+T)<60)av.push('Dos entrepaños del módulo '+(i+1)+' quedan casi pegados (a '+fm(L[j-1])+' y '+fm(L[j])+' mm).');});
+ ba.forEach(function(b){en[b.mod].forEach(function(z){if(b.z>z-60&&b.z<z+T+60)av.push('La barra de '+fU(b.z)+' queda a menos de '+fU(60)+' de un entrepaño (a '+fU(z)+').');});});
+ en.forEach(function(L,i){L.sort(function(a,b){return a-b;});for(var j=1;j<L.length;j++)if(L[j]-(L[j-1]+T)<60)av.push('Dos entrepaños del módulo '+(i+1)+' quedan casi pegados (a '+fu(L[j-1])+' y '+fU(L[j])+').');});
  return av.slice(0,5);
 }
 
@@ -495,12 +504,12 @@ function plano(mo,c,op,vista){
  g.forEach(function(x){
   if(x.k==='pu'){if(cer)puer+=rect(0,x.x,x.z,x.w,x.h);}
   else if(x.k==='pm'){if(cer)pmS+=rect(0,x.x,x.z,x.w,x.h).replace('<rect ','<rect '+tapa+' ')+rect(0,x.x,x.z,x.w,x.h,'k-pu');}
-  else if(x.k==='ba'){barras+='<path d="M'+X(x.x)+' '+Y(x.z)+' L'+X(x.x+x.w)+' '+Y(x.z)+'" stroke="var(--txt)" stroke-width="2.6"/>';if(cot&&!cer)tx+='<text class="sv-s" x="'+(X(x.x)+3)+'" y="'+(Y(x.z)-5)+'">barra '+fm(x.z)+'</text>';}
+  else if(x.k==='ba'){barras+='<path d="M'+X(x.x)+' '+Y(x.z)+' L'+X(x.x+x.w)+' '+Y(x.z)+'" stroke="var(--txt)" stroke-width="2.6"/>';if(cot&&!cer)tx+='<text class="sv-s" x="'+(X(x.x)+3)+'" y="'+(Y(x.z)-5)+'">barra '+fu(x.z)+'</text>';}
   else{
    if(x.k==='cj')frentes+=(cer?rect(0,x.x,x.z,x.w,x.h).replace('<rect ','<rect '+tapa+' '):'')+rect(0,x.x,x.z,x.w,x.h,CL[x.k]);
    else cuerpo+=rect(0,x.x,x.z,x.w,x.h,CL[x.k]);
-   if(cot&&x.k==='cj')tx+='<text class="sv-t" style="font-size:11px" x="'+X(x.x+x.w/2)+'" y="'+(Y(x.z+x.h/2)+4)+'" text-anchor="middle">frente '+fm(x.h)+'</text>';
-   if(cot&&x.k==='zo'&&!zoL){zoL=true;tx+='<text class="sv-t" style="font-size:11px" x="'+X(x.x+x.w/2)+'" y="'+(Y(x.z+x.h/2)+4)+'" text-anchor="middle">zócalo '+fm(x.h)+'</text>';}
+   if(cot&&x.k==='cj')tx+='<text class="sv-t" style="font-size:11px" x="'+X(x.x+x.w/2)+'" y="'+(Y(x.z+x.h/2)+4)+'" text-anchor="middle">frente '+fu(x.h)+'</text>';
+   if(cot&&x.k==='zo'&&!zoL){zoL=true;tx+='<text class="sv-t" style="font-size:11px" x="'+X(x.x+x.w/2)+'" y="'+(Y(x.z+x.h/2)+4)+'" text-anchor="middle">zócalo '+fu(x.h)+'</text>';}
   }
  });
  var ctn='';
@@ -511,11 +520,11 @@ function plano(mo,c,op,vista){
   var V=function(x,a,b){return 'M'+x+' '+Y(a)+' L'+x+' '+Y(b)+' M'+(x-4)+' '+Y(a)+' L'+(x+4)+' '+Y(a)+' M'+(x-4)+' '+Y(b)+' L'+(x+4)+' '+Y(b);};
   var Hh=function(y,a,b){return 'M'+X(a)+' '+y+' L'+X(b)+' '+y+' M'+X(a)+' '+(y-4)+' L'+X(a)+' '+(y+4)+' M'+X(b)+' '+(y-4)+' L'+X(b)+' '+(y+4);};
   cp=Hh(yA,0,W)+V(xL,0,Ht)+V(xR,0,Hc)+V(xR,Hc,Ht);
-  for(var i=0;i<3;i++){var xi=M.t+i*(c.wi+M.t);cp+=Hh(Y(0)+16,xi,xi+c.wi);tx+='<text class="sv-s" x="'+X(xi+c.wi/2)+'" y="'+(Y(0)+31)+'" text-anchor="middle">int. '+fm(c.wi)+'</text>';}
-  tx+='<text class="sv-s" x="'+X(W/2)+'" y="'+(yA-7)+'" text-anchor="middle">ancho '+fm(W)+'</text>';
-  tx+='<text class="sv-s" transform="translate('+(xL-8)+' '+Y(Ht/2)+') rotate(-90)" text-anchor="middle">alto total '+fm(Ht)+'</text>';
+  for(var i=0;i<3;i++){var xi=M.t+i*(c.wi+M.t);cp+=Hh(Y(0)+16,xi,xi+c.wi);tx+='<text class="sv-s" x="'+X(xi+c.wi/2)+'" y="'+(Y(0)+31)+'" text-anchor="middle">int. '+fu(c.wi)+'</text>';}
+  tx+='<text class="sv-s" x="'+X(W/2)+'" y="'+(yA-7)+'" text-anchor="middle">ancho '+fu(W)+'</text>';
+  tx+='<text class="sv-s" transform="translate('+(xL-8)+' '+Y(Ht/2)+') rotate(-90)" text-anchor="middle">alto total '+fu(Ht)+'</text>';
   var t2=function(a,b,z){var y=Y(z)-3,x=xR+8;return '<text class="sv-s" x="'+x+'" y="'+y+'">'+a+'<tspan x="'+x+'" dy="14">'+b+'</tspan></text>';};
-  tx+=t2('maletero',fm(Hm),Hc+Hm/2)+t2('cuerpo inferior',fm(Hc),Hc/2);
+  tx+=t2('maletero',fu(Hm),Hc+Hm/2)+t2('cuerpo inferior',fu(Hc),Hc/2);
   tx+='<text class="sv-s" x="'+(xR+8)+'" y="'+(Y(Hc)+16)+'">tapa intermedia</text>';
  }
  /* v2.1 · resaltado, zonas de toque y tarjeta de medidas */
@@ -530,7 +539,7 @@ function plano(mo,c,op,vista){
  hits.sort(function(a,b){return a.p-b.p;});
  var hs=hits.map(function(q){return q.s;}).join('');
  if(sel&&ov){var pz=c.p.filter(function(q){return q.nom===sel;})[0];
-  if(pz)fi='<div class="ficha noprint" data-r="ficha" role="status"><span><b>'+esc(pz.nom)+'</b> · '+pz.n+(pz.n===1?' pieza':' piezas')+' · <span class="m">'+pz.d.map(fm).join(' × ')+' mm</span> <small>largo × ancho × grosor, aprox.</small>'+(vista==='taller'?' · '+esc(pz.mat):'')+'</span><button type="button" class="b s" data-x="cerrar" aria-label="Cerrar medidas">✕</button></div>';}
+  if(pz)fi='<div class="ficha noprint" data-r="ficha" role="status"><span><b>'+esc(pz.nom)+'</b> · '+pz.n+(pz.n===1?' pieza':' piezas')+' · <span class="m">'+pz.d.map(fu).join(' × ')+' '+U+'</span> <small>largo × ancho × grosor, aprox.</small>'+(vista==='taller'?' · '+esc(pz.mat):'')+'</span>'+(vista==='taller'?'<button type="button" class="b s ver" data-x="lista">Ver en lista</button>':'')+'<button type="button" class="b s" data-x="cerrar" aria-label="Cerrar medidas">✕</button></div>';}
  var svg='<svg class="dib'+(ov?' has-sel':'')+'" style="max-width:'+VW+'px" viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="'+esc('Plano a escala de frente de '+mo.titulo+(op.rop&&!cer?', con ropa y cestas de ejemplo':'')+(cot?' y con las medidas escritas':'')+'.')+'"><g class="base" fill="none" stroke-linecap="round" stroke-linejoin="round">'+cuerpo+ctn+barras+pmS+'<g style="fill:var(--surf-light)" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4">'+puer+'</g>'+frentes+'<path d="'+piso+(cp?' '+cp:'')+'" stroke="var(--muted)" stroke-width="1"/></g>'+ov+tx+'<g>'+hs+'</g></svg>';
  var leyenda=vista==='taller'?'Alturas de barras y entrepaños aproximadas (ESTIMADO). Toca una pieza para ver sus medidas.':'Toca una pieza para ver sus medidas. Las alturas son aproximadas.'+(op.rop&&!cer?' La ropa, las cestas y las cajas son de ejemplo.':'');
  return svg+LEYH+fi+'<p class="mu" style="text-align:center">'+leyenda+'</p>';
@@ -543,6 +552,7 @@ function pintaPlanos(){
   var s=$('#'+mo.id);if(!s)return;
   s.querySelectorAll('[data-t]').forEach(function(b){var on=!!st[b.dataset.t];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   s.querySelector('[data-r="tit"]').innerHTML=v==='taller'?'Plano a escala <span class="etq">ESTIMADO</span>':'Así se vería';
+  s.querySelector('[data-t="cot"]').textContent=v==='taller'?'Cotas':'Medidas';
   var c=ULT[mo.id],n=s.querySelector('[data-r="plano"]');
   if(n)n.innerHTML=c?plano(mo,c,st,v):'';
   marcaFilas(s,mo);colorFilas(s,mo);
@@ -552,8 +562,8 @@ function pintaPlanos(){
 /* ---- pintar ---- */
 var ULT={};
 function tablaPiezas(c){
- var tot=0,g='',h='<div class="tw"><table><tr><th class="n">Cant.</th><th>Pieza</th><th>Largo × ancho × grosor (mm)</th><th>Material</th></tr>';
- c.p.forEach(function(x){if(x.g!==g){g=x.g;h+='<tr class="gr"><td colspan="4">'+esc(g)+'</td></tr>';}tot+=x.n;h+='<tr data-p="'+esc(x.nom)+'" tabindex="0" title="Tocar para verla en el plano"><td class="n">'+x.n+'</td><td>'+esc(x.nom)+'</td><td class="m">'+x.d.map(fm).join(' × ')+'</td><td>'+esc(x.mat)+'</td></tr>';});
+ var tot=0,g='',h='<div class="tw"><table><tr><th class="n">Cant.</th><th>Pieza</th><th>Largo × ancho × grosor ('+U+')</th><th>Material</th></tr>';
+ c.p.forEach(function(x){if(x.g!==g){g=x.g;h+='<tr class="gr"><td colspan="4">'+esc(g)+'</td></tr>';}tot+=x.n;h+='<tr data-p="'+esc(x.nom)+'" tabindex="0" title="Tocar para verla en el plano"><td class="n">'+x.n+'</td><td>'+esc(x.nom)+'</td><td class="m">'+x.d.map(fu).join(' × ')+'</td><td>'+esc(x.mat)+'</td></tr>';});
  return h+'</table></div><p class="mu">'+tot+' piezas en total (sin contar la caja de los cajones). Largo × ancho × grosor, medidas aproximadas hasta tener las del sitio. Toca una fila para verla en el plano.</p>';
 }
 function tablaAcc(c){
@@ -569,7 +579,7 @@ function pintaTarjetas(){
   '<p>'+esc(mo.resumen)+'</p>'+
   '<div class="cols"><div><h3>Qué trae</h3><ul>'+mo.caract.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div><div><h3>Para qué sirve</h3><ul>'+mo.func.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div></div>'+
   '<h3>Medidas aproximadas</h3><p data-r="aprox"></p><p class="mu">Las medidas definitivas se toman en el sitio.</p>'+
-  '<h3>Material y acabado</h3><p>Tablero RH de <span data-r="grosor"></span> mm, lámina de color a escoger y tapacanto en todos los bordes que se ven. El fondo trasero va en lámina delgada.</p></div>'+
+  '<h3>Material y acabado</h3><p>Tablero RH de <span data-r="grosor"></span>, lámina de color a escoger y tapacanto en todos los bordes que se ven. El fondo trasero va en lámina delgada.</p></div>'+
   '<div class="solo-taller tp t-lista"><div data-r="avisos"></div><h3>Lista de piezas</h3><div data-r="piezas"></div></div><div class="solo-taller tp t-acc"><h3>Accesorios y herrajes <span class="etq">POR DEFINIR</span></h3><div data-r="acc"></div></div><div class="solo-taller tp t-lista">'+
   '<h3>Ficha para despiece</h3><div class="bar noprint"><button class="b" type="button" data-json="'+mo.id+'">Descargar ficha (JSON)</button></div><p class="mu">Descarga la ficha con las medidas y las piezas. La conexión directa con despiece se activa más adelante.</p></div></section>';
  }).join('');
@@ -582,6 +592,7 @@ function pintaTarjetas(){
  MODELOS.forEach(function(mo){var s=$('#'+mo.id);
   s.addEventListener('click',function(e){
    var t=e.target;if(!t||!t.closest)return;
+   if(t.closest('[data-x="lista"]')){ponTab('lista');ir(s.querySelector('tr[data-p].sel'),'center');return;}
    if(t.closest('[data-x="cerrar"]')){delete SEL[mo.id];pintaPlanos();return;}
    var fila=t.closest('tr[data-p]');
    if(fila){eligePieza(mo,fila.dataset.p,'fila',fila);return;}
@@ -607,26 +618,48 @@ function recalcula(){
  box.innerHTML='';
  MODELOS.forEach(function(mo){
   var c=calc(M,mo.k),s=$('#'+mo.id);ULT[mo.id]=c;
-  s.querySelector('[data-r="aprox"]').textContent='Ancho ≈ '+fm(c.W/10)+' cm · Alto ≈ '+fm(c.Ht/10)+' cm · Fondo ≈ '+fm((c.D+M.t)/10)+' cm (con puertas).';
-  s.querySelector('[data-r="grosor"]').textContent=fm(M.t);
+  s.querySelector('[data-r="aprox"]').textContent='Ancho ≈ '+fU(c.W)+' · Alto ≈ '+fU(c.Ht)+' · Fondo ≈ '+fU(c.D+M.t)+' (con puertas).';
+  s.querySelector('[data-r="grosor"]').textContent=fU(M.t);
   s.querySelector('[data-r="piezas"]').innerHTML=tablaPiezas(c);
   s.querySelector('[data-r="acc"]').innerHTML=tablaAcc(c);
   s.querySelector('[data-r="avisos"]').innerHTML=c.av.length?'<div class="aviso"><ul>'+c.av.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>':'';
  });
  pintaPlanos();
  var c0=ULT[MODELOS[0].id];
- $('#resumen').innerHTML='Mueble: <b>'+fm(c0.W)+' × '+fm(c0.Ht)+'</b> mm, carcasa de <b>'+fm(c0.D)+'</b> de fondo (más '+fm(M.t)+' de puerta). Módulos de <b>'+fm(c0.wi)+'</b> mm de ancho interior. Cuerpo inferior <b>'+fm(c0.Hc)+'</b>, maletero <b>'+fm(c0.Hm)+'</b>.';
+ $('#resumen').innerHTML='Mueble: <b>'+fu(c0.W)+' × '+fu(c0.Ht)+'</b> '+U+', carcasa de <b>'+fu(c0.D)+'</b> de fondo (más '+fu(M.t)+' de puerta). Módulos de <b>'+fU(c0.wi)+'</b> de ancho interior. Cuerpo inferior <b>'+fu(c0.Hc)+'</b>, maletero <b>'+fu(c0.Hm)+'</b>.';
 }
 
 function enlaza(){
  document.querySelectorAll('input[data-k]').forEach(function(i){
-  i.addEventListener('input',function(){var v=parseFloat(String(i.value).replace(',','.'));if(vale(i.dataset.k,v)){M[i.dataset.k]=v;i.removeAttribute('aria-invalid');}else{M[i.dataset.k]=NaN;i.setAttribute('aria-invalid','true');}recalcula();});
+  i.addEventListener('input',function(){var v=parseFloat(String(i.value).replace(',','.'));if(U==='cm')v=Math.round(v*10000)/1000;if(vale(i.dataset.k,v)){M[i.dataset.k]=v;i.removeAttribute('aria-invalid');}else{M[i.dataset.k]=NaN;i.setAttribute('aria-invalid','true');}recalcula();});
  });
 }
+/* v2.6 · unidad y enlace de cliente */
+var UKEY='catalogo_unidad',QS=new URLSearchParams(location.search),KM=Object.keys(DEF);
+function marcaU(){document.querySelectorAll('[data-u]').forEach(function(b){var on=b.dataset.u===U;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});}
+(function(){
+ var u=QS.get('u');
+ if(u!=='cm'&&u!=='mm'){if(QV==='cliente')u='cm';else{try{u=localStorage.getItem(UKEY);}catch(e){}}}
+ U=u==='cm'?'cm':'mm';
+ var L=(QS.get('m')||'').split(',').map(Number),txt=(QS.get('m')||'').split(',');
+ if(txt.length===KM.length&&KM.every(function(k,i){return txt[i]!==''&&vale(k,L[i]);}))KM.forEach(function(k,i){M[k]=L[i];});
+})();
+document.querySelectorAll('[data-u]').forEach(function(b){b.addEventListener('click',function(){
+ U=b.dataset.u;try{localStorage.setItem(UKEY,U);}catch(e){}
+ marcaU();var mal=KM.some(function(k){return !isFinite(M[k]);});if(mal)M=Object.assign({},DEF);campos();enlaza();recalcula();});});
+$('#copiar').addEventListener('click',function(){
+ var msg=$('#msgEnlace');
+ if(valida(M).length){msg.textContent='Corrige las medidas antes de copiar el enlace.';return;}
+ var url=location.href.split(/[?#]/)[0]+'?vista=cliente&u='+U+'&m='+KM.map(function(k){return M[k];}).join(',');
+ var ok=function(){msg.textContent=location.protocol==='file:'?'Copiado, pero apunta a un archivo de tu equipo. Para compartir, cópialo desde la hoja publicada en Netlify.':'Enlace de cliente copiado.';};
+ var manual=function(){window.prompt('Copia este enlace:',url);};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(ok,manual);else manual();
+});
+
 $('#reset').addEventListener('click',function(){M=Object.assign({},DEF);campos();enlaza();recalcula();});
 
 var pend='<section class="card solo-taller tp t-pen"><h2>Pendientes</h2><ul>'+PEND.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
-campos();pintaTarjetas();$('#comp').insertAdjacentHTML('afterend',pend);enlaza();setVista(v0);recalcula();
+marcaU();campos();pintaTarjetas();$('#comp').insertAdjacentHTML('afterend',pend);enlaza();setVista(v0);recalcula();
 })();
 </script>
 </body>
