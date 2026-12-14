@@ -5,7 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>Despiece RH</title>
-<!-- DESPIECE RH · despiece.html · v2.16
+<!-- DESPIECE RH · despiece.html · v2.18
+     v2.18: CREAR PROYECTO DESDE EL CATÁLOGO (aprobado: «dale» al resumen de tres puntos; va con catalogo-muebles.html v1.3). Al abrir despiece con #catalogo=<datos>, y después del ingreso, «Mis proyectos» muestra un aviso con «Crear proyecto» y «Descartar».
+         (1) Lee el enlace una sola vez al cargar (catLee): valida versión, tamaño (máx. 6000 caracteres y 40 tipos de pieza), números (1 a 5000 mm; cantidad 1 a 200) y corta los nombres; si algo no cuadra muestra un aviso rojo y no crea nada.
+         (2) «Crear proyecto» usa proyectoNuevo + crea (el mismo camino de «Nuevo proyecto»): lámina RH con el grosor del catálogo, piezas con nombre, largo, ancho y cantidad, descripción con las medidas del hueco (ESTIMADO) y la nota del fondo trasero. Frentes de cajón y puertas llevan los 4 cantos; el resto, ninguno. Si el proyecto está en cm, convierte de mm a cm.
+         (3) El FONDO TRASERO no entra (falta la lámina delgada): solo se avisa cuántas piezas son.
+         (4) Con el enlace presente NO se reabre el último proyecto de la sesión (restaura): se queda en la lista con el aviso. En «ver como» (solo lectura) no aparece el aviso.
+         (5) NO CAMBIA: motor, plantillas, espacios, accesorios, visor, costos, informes, formato guardado, borrador local, reglas de Firestore ni los módulos .js. Acciones nuevas: cat-crear y cat-descarta.
+         // POR VERIFICAR en pantalla real (con ingreso y Firestore): el aviso, la creación, y el conteo de piezas del proyecto creado (la lista del catálogo menos el fondo trasero).
+     v2.17: BOTÓN «Catálogo de muebles» (aprobado: «ok» al camino 1 y «dale»). En la pantalla «Mis proyectos» (también en «ver como», solo lectura) aparece un enlace «Catálogo de muebles» que abre catalogo-muebles.html (v1.2, hoja aparte, abierta y sin ingreso). Junto a «Nuevo proyecto» y «Crear ejemplo».
+         (1) CAMBIA SOLO: vLista (el enlace) y una regla de CSS para que un enlace con clase .b se vea como los botones (a.b).
+         (2) NO CAMBIA: motor, plantillas, espacios, accesorios, visor, costos, informes, formato guardado, borrador local, reglas de Firestore, acciones (data-a) ni ninguna otra pantalla. Los módulos .js no cambian.
+         (3) El enlace no lleva data-a: los manejadores de clic lo ignoran y el navegador abre la hoja. El catálogo trae un enlace «Volver a despiece».
+         // POR VERIFICAR en pantalla real: el botón en teléfono y en «ver como»; que el catálogo abra desde la misma carpeta que despiece.html.
+     (historial anterior, sin cambios) v2.16
      v2.16: GLOSARIO DE EJES (aprobado: «todo como propones» y «dale de una a lo que falta»; usa despiece-espacios.js v0.9, despiece-accesorios.js v0.2 y despiece-vistas.js v1.17; despiece-plantillas.js NO cambia). El formato guardado (diseno) NO cambia: nunca llevó coordenadas y/z.
          (1) CONVENCIÓN: x = ancho, y = profundidad, z = altura (w con x, d con y, h con z); los dibujos de pantalla usan u (horizontal) y v (vertical, desde arriba), con tamaños du y dv. La página lee ahora la salida `ejes` del motor y de los accesorios en vez de cajas / geometria / espacios / marca.
          (2) ctEjes(r): si el motor o el módulo de accesorios es anterior (sin `ejes`), la página los arma al recibir el resultado (intercambia y ↔ z y renombra x,y,w,h → u,v,du,dv). Así sigue funcionando con despiece-espacios.js v0.8 o despiece-accesorios.js v0.1. ctCalcTodo suma también los `ejes` de las puertas y cajones.
@@ -207,6 +220,7 @@ h3{font-size:.9rem;margin:14px 0 8px;color:var(--txt)}
 .bar+*,*+.bar{margin-top:10px}
 .sp{flex:1}
 .b{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brd);background:var(--surf-light);color:var(--txt);font:inherit;font-size:.9rem;cursor:pointer}
+a.b{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .b:hover:not(:disabled){border-color:var(--gold)}
 .b:disabled{opacity:.4;cursor:default}
 .b.g{background:var(--gold);color:#16130b;border-color:var(--gold);font-weight:700}
@@ -509,7 +523,7 @@ function ctRecupera(){const b=ctLeeBorr();if(!b||!CTX)return;if(b.s===CTX.sg){ct
  if(ctSnap()===base){ctBorrar();return;}/* v2.0 · el borrador viejo ya coincide con lo aplicado */
  CTX.sg=ctSnap();CTX.rec=b.t;}
 function sesGuarda(){try{if(VISTA==='proyecto'&&PID&&!ro())localStorage.setItem(SKEY,JSON.stringify({pid:PID,u:YO&&YO.correo,tab:TAB,ct:!!CTX,pest:CTX?(CTX.pest||'cortes'):'',t:Date.now()}));else if(VISTA!=='acceso')localStorage.removeItem(SKEY);}catch(e){}}
-async function restaura(){const r=RESTAURA;RESTAURA=null;if(!r||!YO||VER)return;if(r.u&&r.u!==YO.correo)return;if(Date.now()-r.t>43200000)return;/* 12 h // ESTIMADO */
+async function restaura(){const r=RESTAURA;RESTAURA=null;if(!r||!YO||VER||CATX)return;if(r.u&&r.u!==YO.correo)return;if(Date.now()-r.t>43200000)return;/* 12 h // ESTIMADO */
  try{const d=await DB.collection(CP).doc(r.pid).get();if(!d.exists||d.data().dueno!==dueno())return;abre(d.id,d.data({serverTimestamps:'estimate'}));
   if(r.ct&&ES){PESTINI=r.pest==='vistas'?'vistas':null;A['ct-abrir']();}else if(r.tab&&r.tab!=='material'){TAB=r.tab;pinta();}
   aviso('Se reabrió donde estabas.');}catch(e){console.error(e);}}
@@ -577,6 +591,21 @@ function ejemplo(){const x=proyectoNuevo('Ejemplo · Mesa de noche');x.cliente='
  x.piezas=[pz('Lateral',550,400,2,{l1:true}),pz('Tapa',500,420,1,{l1:true,l2:true,a1:true,a2:true}),pz('Base',470,390,1,{l1:true}),pz('Entrepaño',470,380,1,{l1:true}),
   pz('Fondo',520,500,1,{}),pz('Frente de cajón',466,180,1,{l1:true,l2:true,a1:true,a2:true}),pz('Lateral de cajón',350,120,2,{l1:true}),pz('Frente y fondo de cajón',420,120,2,{l1:true}),pz('Piso de cajón',420,335,1,{})];
  return x;}
+/* v2.18 · catálogo: lee #catalogo=<base64url JSON> una sola vez; {error:true} si no es válido */
+function catLee(){const h=location.hash||'';if(h.indexOf('#catalogo=')!==0)return null;
+ try{if(h.length>6000)return{error:true};let b=h.slice(10).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+  const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
+  if(!o||o.v!==1||typeof o.n!=='string'||!Array.isArray(o.p)||o.p.length<1||o.p.length>40)return{error:true};
+  const num=(v,mx)=>typeof v==='number'&&isFinite(v)&&v>0&&v<=mx,p=[];
+  for(const q of o.p){if(!Array.isArray(q)||typeof q[0]!=='string'||!num(q[1],5000)||!num(q[2],5000)||!num(q[3],200))return{error:true};p.push({nombre:q[0].slice(0,80),largo:q[1],ancho:q[2],cantidad:Math.round(q[3]),c:q[4]===1});}
+  return{n:o.n.slice(0,100),t:num(o.t,100)?o.t:15,m:(Array.isArray(o.m)&&o.m.length===3&&o.m.every(v=>num(v,10000)))?o.m:null,f:num(o.f,200)?Math.round(o.f):0,p};
+ }catch(e){return{error:true};}}
+let CATX=catLee();
+const catLimpia=()=>{CATX=null;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}};
+function catAviso(){if(!CATX||ro())return'';
+ if(CATX.error)return'<div class="aviso r">El enlace del catálogo no es válido. Vuelve a abrirlo desde el catálogo.<div class="bar"><button class="b s" data-a="cat-descarta">Cerrar</button></div></div>';
+ const tot=CATX.p.reduce((a,q)=>a+q.cantidad,0);
+ return'<div class="aviso"><b>'+esc(CATX.n)+'</b>: crear un proyecto con '+tot+' piezas ('+CATX.p.length+' tipos).'+(CATX.f?' El fondo trasero ('+CATX.f+' piezas) no entra todavía: falta la lámina delgada.':'')+'<div class="bar"><button class="b s g" data-a="cat-crear">Crear proyecto</button><button class="b s" data-a="cat-descarta">Descartar</button></div></div>';}
 const piezasValidas=()=>P.piezas.filter(p=>p.largo||p.ancho||p.nombre.trim());
 /* firma de todo lo que cambia el plano; los precios no la afectan */
 function firma(){return JSON.stringify([P.laminas.map(l=>[l.id,l.nombre,l.largo,l.ancho,l.espesor,l.veta]),P.parametros,piezasValidas().map(p=>[p.id,p.nombre,p.materialId,p.largo,p.ancho,p.cantidad,p.veta,p.canto])]);}
@@ -649,7 +678,7 @@ function pantalla(html){if(V)V.limpiar();if(VW){VW.limpiar();VW.cerrar();}docume
 function vLista(){
  const f=t=>t&&t.toDate?t.toDate().toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
  return'<section class="card"><h2>'+(ro()?'Proyectos de '+esc(VER.nombre||VER.correo):'Mis proyectos')+'</h2>'+
- (ro()?'':'<div class="bar" style="margin-bottom:10px"><button class="b g" data-a="nuevo">Nuevo proyecto</button><button class="b" data-a="ejemplo">Crear ejemplo</button></div>')+
+ ('<div class="bar" style="margin-bottom:10px">'+(ro()?'':'<button class="b g" data-a="nuevo">Nuevo proyecto</button><button class="b" data-a="ejemplo">Crear ejemplo</button>')+'<a class="b" href="catalogo-muebles.html">Catálogo de muebles</a></div>')+catAviso()+
  (LISTA.length?LISTA.map(d=>'<div class="item"><div><b>'+esc(d.x.nombre)+'</b><small>'+esc([d.x.cliente,(d.x.piezas||[]).length+' tipos de pieza',f(d.x.actualizado)].filter(Boolean).join(' · '))+'</small></div><div class="bar" style="margin:0"><button class="b s g" data-a="abrir" data-id="'+esc(d.id)+'">Abrir</button>'+(ro()?'':'<button class="b s" data-a="duplicar" data-id="'+esc(d.id)+'">Duplicar</button><button class="b s x" data-a="borrar" data-id="'+esc(d.id)+'">Borrar</button>')+'</div></div>').join(''):'<p class="mu">Todavía no hay proyectos.</p>')+'</section>';}
 
 const TABS=[['material','1 · Material'],['piezas','2 · Piezas'],['resultado','3 · Resultado'],['costos','4 · Costos'],['reportes','5 · Reportes']];
@@ -1311,6 +1340,12 @@ const A={
  async 'ir-equipo'(){if(!(await asegura()))return;await cargaUsuarios();cierra();VISTA='equipo';pinta();},
  async nuevo(){const n=(prompt('Nombre del proyecto','Proyecto nuevo')||'').trim();if(n)await crea(proyectoNuevo(n.slice(0,100)));},
  async ejemplo(){await crea(ejemplo());},
+ async 'cat-crear'(){if(!CATX||CATX.error||ro())return;const C=CATX,x=proyectoNuevo(C.n),k=x.unidad==='cm'?0.1:1,r=v=>Math.round(v*k*100)/100;
+  x.laminas[0].espesor=r(C.t);
+  x.descripcion=('Creado desde el catálogo.'+(C.m?' Medidas del hueco (estimadas): '+C.m.join(' × ')+' mm.':'')+(C.f?' Falta: fondo trasero ('+C.f+' piezas, lámina delgada).':'')).slice(0,500);
+  x.piezas=C.p.map(q=>piezaNueva({nombre:q.nombre,largo:r(q.largo),ancho:r(q.ancho),cantidad:q.cantidad,canto:{l1:q.c,l2:q.c,a1:q.c,a2:q.c}}));
+  catLimpia();await crea(x);},
+ 'cat-descarta'(){catLimpia();pinta();},
  async abrir(b){const d=await DB.collection(CP).doc(b.dataset.id).get();if(!d.exists){aviso('Ese proyecto ya no existe.');await irLista();return;}abre(d.id,d.data({serverTimestamps:'estimate'}));},
  async duplicar(b){const d=await DB.collection(CP).doc(b.dataset.id).get();if(!d.exists)return;const x=normaliza(d.data());x.nombre=(x.nombre+' (copia)').slice(0,100);delete x.creado;delete x.actualizado;x.cot=Object.assign({},x.cot,{foto:'',fotoId:''});/* v1.4: la copia no comparte foto */await crea(x);},
  async borrar(b){const it=LISTA.find(d=>d.id===b.dataset.id);if(!it||!confirm('¿Borrar «'+it.x.nombre+'»? No se puede deshacer.'))return;await COLA;await DB.collection(CP).doc(it.id).delete();if(YO.staff&&it.x.cot&&it.x.cot.fotoId)anota({id:it.x.cot.fotoId,url:it.x.cot.foto,proyecto:it.x.nombre});await irLista();},

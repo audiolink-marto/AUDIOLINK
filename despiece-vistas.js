@@ -1,5 +1,23 @@
-/* DESPIECE RH · despiece-vistas.js · v1.21
+/* DESPIECE RH · despiece-vistas.js · v1.25
    CHANGELOG
+   v1.25 · EJES TIPO AUTOCAD EN VEZ DEL CUBO (aprobado por Marto: «deja solo los ejes en el lado inf. izq. como en autocad» y «ok» al resumen). También corrige que en el 3D ampliado (⤢) del boceto el cubo salía gigante: la regla `#b3.full .vv-is svg` del boceto le ganaba en tamaño; ahora las reglas de tamaño y posición llevan !important (no se toca el boceto).
+     - Se quita el cubo con sus caras y nombres. Quedan solo tres ejes desde un mismo origen (SVG .vv-ejes, 72 px // ESTIMADO, esquina inferior izquierda, sin clics) que giran con la misma cámara del 3D (rot(CAM.is)).
+     - Nombres como el panel del boceto: X = ancho (rojo), Y = fondo, hacia atrás de la mesa (verde), Z = altura, hacia arriba (azul). Colores clásicos de AutoCAD // ESTIMADO. Cada eje lleva punta de flecha y su letra; si apunta casi hacia la cámara (largo proyectado < 0,14 // ESTIMADO) se dibuja como un círculo con su letra.
+     - El texto «mira: …» de la línea de estado (v1.24, parte A) SE QUEDA igual.
+     Cambian: cuboOri() → ejesOri() (2 llamadas) y su CSS. Nada más: datos(), selección, cotas, miniaturas, orden de caras y la v1.23 NO cambian. // POR VERIFICAR en pantalla real (tamaño de los ejes, letras, Opera).
+   v1.24 · ORIENTACIÓN EN EL 3D (aprobado por Marto: «C con A» y «ok» al resumen): dos ayudas para saber desde dónde se mira respecto de las miniaturas.
+     C) CUBO DE ORIENTACIÓN: un SVG propio (clase .vv-cubo, 96 px // ESTIMADO) en la esquina inferior izquierda del 3D, sin clics (pointer-events none). Usa la MISMA cámara del 3D (rot(CAM.is)), así que gira con la mesa. Dibuja solo las caras que miran a la cámara, con el color y el nombre de su miniatura: Frente (azul), L. Izq (verde), L. Der (rosa), Atrás (violeta), Planta (cian); el rótulo solo sale si la cara se ve lo bastante grande (área ≥ 1,3 de 4 // ESTIMADO).
+     A) TEXTO «mira:» en la línea de estado, junto al giro y la altura: lista las caras que se ven con claridad (laterales con f ≥ 0,34, ≈ 20° // ESTIMADO; Planta con f ≥ 0,86, altura ≈ 60° // ESTIMADO), de la más frontal a la menos.
+     CONVENCIÓN DE NOMBRES: igual que las miniaturas. En la página principal el lateral que mira hacia -x es «L. Izq»; en la ventana aparte los cortes laterales se miran desde el lado contrario («Corte L. Izq» mira desde la derecha de la mesa), así que allí los nombres de los dos laterales se intercambian para que la cara que ves coincida con la miniatura que se ve igual. Atrás y Planta no cambian.
+     Cambian: función angTxt() (+ miraTxt()), funciones nuevas carasVis() y cuboOri(), una llamada a cuboOri() en dibuja() y en redib(), y CSS (.vv-is con position:relative y las reglas del cubo). Nada más: datos(), selección, cotas, miniaturas, orden de caras y la v1.23 NO cambian (el 3D principal sale idéntico). // POR VERIFICAR en pantalla real (tamaño del cubo, rótulos, ventana aparte, Opera).
+   v1.23 · CAJAS CON `g` SIN CARAS INTERNAS Y CONTADOR POR PIEZA (aprobado por Marto: «aprobado todo»; captura de la pata con ventana y muesca: líneas entre los trozos y «3 piezas seleccionadas» para una sola pieza). Solo actúa sobre cajas con `g`; sin `g` todo sale IDÉNTICO a la v1.22.
+     A) Dentro de un grupo `g`, la parte de una cara que toca de frente (mismo plano, normal opuesta) a una cara de OTRA caja del mismo grupo es interna: se recorta de la cara (si queda cubierta del todo, la cara no se dibuja). Así no quedan ni su relleno ni su contorno, en sólido ni en Alambre. Resuelve el «Límite conocido» de la v1.22.
+     B) La línea «N piezas seleccionadas» cuenta piezas, no cajas: los trozos de un mismo `g` cuentan como una. Con una sola pieza (aunque tenga varios trozos) sale su nombre y su corte, como con una caja suelta.
+     Cambian: el armado de caras al inicio de vista() (recorte de caras internas) y dos líneas de dibujo() (contador). Nada más: orden de caras, selección, zonas de toque, cotas y miniaturas no cambian. // POR VERIFICAR en pantalla real.
+   v1.22 · PIEZAS CON HUECO SIN COSTURAS (aprobado: «aprobada A»): campo NUEVO y OPTATIVO `g` (grupo) en cada caja de datos(). Las cajas que comparten el mismo `g` se dibujan como UNA sola pieza: las caras del mismo plano y la misma orientación (misma `g`) se tratan como una sola cara y NO se dibujan los bordes que quedan entre ellas (las costuras); solo se dibuja el contorno exterior real, también en el borde dorado de la selección. Sin `g` en ninguna caja todo sale IDÉNTICO a la v1.21 (el código nuevo solo actúa sobre caras con `g`).
+     Cambian: el dibujo por caras dentro de dibuja() (las caras con `g` llevan el polígono sin trazo y su contorno visible como líneas: bordes, borde de selección y modo Alambre); no se dibuja el trazo de color de lado (bd) en esas caras. Nada más: orden de caras, selección, zonas de toque, cotas y miniaturas no cambian.
+     Además, con `g`: (1) esSel() cuenta como elegida toda la pieza si cualquiera de sus cajas está elegida (se resalta entera aunque se toque un solo trozo); (2) la lista de piezas (chips) muestra UNA entrada por grupo, con el nombre de la caja cuyo id es igual a `g` (o la primera); (3) el rótulo «corte A × B · grosor C» usa la caja envolvente del grupo.
+     Límite conocido: en Alambre se ven las caras internas entre cajas del mismo grupo (dos caras opuestas que se tocan); solo se quitan las costuras entre caras del mismo plano. // POR VERIFICAR en pantalla real.
    v1.21 · LA TAPA SE VE EN LA PLANTA EN CORTE (pedido: «no se visualiza la tapa»). Solo con op.plantaCorte encendido y solo en la ventana aparte; apagado, todo igual a la v1.19.
      La pieza que el plano dejó fuera (la tapa) ahora SIEMPRE se dibuja como contorno punteado tenue con un velo muy ligero (clase .fant.fl; dorado si está elegida, como antes) y se puede ELEGIR tocando su contorno; sus zonas de toque entran en el mismo orden «de la cara grande a la pequeña» de la v1.20, así que las patas y travesaños que quedan dentro siguen eligiéndose. Cambian: la lista que recibe fant() para esa miniatura (nueva fantPl()), el dibujo de los contornos fantasma y el orden de las zonas de toque de esa miniatura. Nada más.
    v1.20 · PLANTA COMO CORTE, OPCIONAL (aprobado: «OP. A» y «quiero que se comporte y se vea igual a las otras vistas»). Parámetro nuevo de montar(): op.plantaCorte (apagado por defecto). Apagado, TODO queda idéntico a la v1.19 (despiece.html no cambia).
@@ -175,7 +193,7 @@
    Todo en milímetros. Valores marcados // ESTIMADO sin medir. */
 (function (root) {
   'use strict';
-  const VERSION = '1.21', NS = 'http://www.w3.org/2000/svg';
+  const VERSION = '1.25', NS = 'http://www.w3.org/2000/svg';
   const ZMIN = .6, ZMAX = 4;
   /* preferencias de vista: sobreviven entre montajes */
   let ZOOM = 1, ASP = 'sol', PAN = [0, 0], COL = false, DES = false, COLP = false, PER = 100, VISTA = 'is', RAILP = 50; /* zoom 0,6×-4× // ESTIMADO · aspecto sol/alm · pan en radios de la esfera · perspectiva 0-100 % (v1.11: 100 por defecto, antes 66) */
@@ -189,7 +207,11 @@
   let H = null, SELS = [], ARM = null, VIS = [], CAJ = [], RAF = 0, OFF = [], COLF = null, MI = null, RW = window, PW = null, PR = null, PT = 0, PMO = null, PCB = null; /* RW: ventana que repinta; PW/PR/PT/PMO/PCB: ventana aparte, el visor que lleva, su vigilante, observador de tema y aviso al cerrar */ /* MI: host de la isométrica pequeña (mini) */ /* COLF: función id → color de la pieza, o null con "Color por pieza" apagado */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const afuera = () => !!(PW && !PW.closed); /* v1.10: declarada arriba porque dibuja() la usa */
-  const esSel = id => SELS.indexOf(id) >= 0;
+  let GM = {}; /* v1.22 · id de caja → grupo `g` */
+  const esSel = id => SELS.indexOf(id) >= 0 || (GM[id] != null && SELS.some(q => GM[q] === GM[id])); /* v1.22: con grupo, elegida si cualquier caja del grupo lo está */
+  const unico = L => L.filter((b, i, a) => b.g == null || a.findIndex(q => q.g === b.g) === i); /* v1.22 · una entrada por grupo */
+  const nomG = (b, c) => b && b.g != null ? nom(c.find(q => q.id === b.g) || b) : nom(b); /* nombre del grupo = el de la caja cuyo id es `g` */
+  const envol = (b, c) => { if (!b || b.g == null) return b; const L = c.filter(q => q.g === b.g), mn = k => Math.min(...L.map(q => q[k])), mx = (k, d) => Math.max(...L.map(q => q[k] + q[d])); return Object.assign({}, b, { x: mn('x'), y: mn('y'), z: mn('z'), w: mx('x', 'w') - mn('x'), h: mx('y', 'h') - mn('y'), d: mx('z', 'd') - mn('z') }); }; /* caja envolvente del grupo */
   const nom = b => { if (NOM[b.id]) return NOM[b.id]; const r = ROLNOM[b.rol] || b.rol, m = /(\d+)(?:@(\d+))?$/.exec(b.id); return r + (m ? ' ' + (/c\d+(?:@\d+)?$/.test(b.id) ? 'c' : '') + m[1] + (m[2] ? ' (col ' + m[2] + ')' : '') : ' (' + b.id + ')'); };
   /* v1.9 · orden de la lista: caja (en el orden de NOM) y después los cortes por número y columna */
   const ordenLista = c => { const k = b => { const i = Object.keys(NOM).indexOf(b.id); if (i >= 0) return [0, i, 0]; const m = /(\d+)(?:@(\d+))?$/.exec(b.id); return m ? [1, +m[1], +(m[2] || 0)] : [2, 0, 0]; };
@@ -253,16 +275,46 @@
     const HS = SELS.length > 0,
       cpz = (id, k) => { const c = COLF && (!HS || (k === 'f' && esSel(id))) ? COLF(id) : null; return c ? { style: k === 'f' ? 'fill:' + c : 'stroke:' + c + ';stroke-opacity:1' } : {}; }; /* color por pieza: con selección activa solo la seleccionada lo conserva (las demás se atenúan) */
     let F = [];
+    const GBX = {}; list.forEach(q => { if (q.g != null) (GBX[q.g] = GBX[q.g] || []).push(q); }); /* v1.23 · cajas por grupo */
+    const recorta = (b, C) => { /* v1.23 · quita de cada cara la parte que toca de frente a otra caja del mismo grupo */
+      if (b.g == null || GBX[b.g].length < 2) return C;
+      const E = 1e-3, lo = q => [q.x, q.y, q.z], hi = q => [q.x + q.w, q.y + q.h, q.z + q.d], out = [];
+      C.forEach(([n, V]) => { const a = n[0] ? 0 : n[1] ? 1 : 2, k = [0, 1, 2].filter(i => i !== a), pl = V[0][a];
+        let R = [[Math.min(...V.map(q => q[k[0]])), Math.min(...V.map(q => q[k[1]])), Math.max(...V.map(q => q[k[0]])), Math.max(...V.map(q => q[k[1]]))]];
+        GBX[b.g].forEach(q => { if (q === b || !R.length) return; const at = n[a] > 0 ? lo(q)[a] : hi(q)[a]; if (Math.abs(at - pl) > E) return; /* la cara de q que mira hacia esta */
+          const q0 = lo(q), q1 = hi(q), Q = [q0[k[0]], q0[k[1]], q1[k[0]], q1[k[1]]], N = [];
+          R.forEach(A => { const i0 = Math.max(A[0], Q[0]), i1 = Math.min(A[2], Q[2]), j0 = Math.max(A[1], Q[1]), j1 = Math.min(A[3], Q[3]);
+            if (i1 - i0 <= E || j1 - j0 <= E) { N.push(A); return; }
+            if (i0 - A[0] > E) N.push([A[0], A[1], i0, A[3]]); if (A[2] - i1 > E) N.push([i1, A[1], A[2], A[3]]);
+            if (j0 - A[1] > E) N.push([i0, A[1], i1, j0]); if (A[3] - j1 > E) N.push([i0, j1, i1, A[3]]); });
+          R = N; });
+        if (R.length === 1 && Math.abs(R[0][0] - Math.min(...V.map(q => q[k[0]]))) < E && Math.abs(R[0][2] - Math.max(...V.map(q => q[k[0]]))) < E && Math.abs(R[0][1] - Math.min(...V.map(q => q[k[1]]))) < E && Math.abs(R[0][3] - Math.max(...V.map(q => q[k[1]]))) < E) { out.push([n, V]); return; } /* sin recorte: la cara original */
+        R.forEach(A => { const W = [[A[0], A[1]], [A[2], A[1]], [A[2], A[3]], [A[0], A[3]]].map(([u, v]) => { const p = [0, 0, 0]; p[a] = pl; p[k[0]] = u; p[k[1]] = v; return p; }); out.push([n, W]); }); });
+      return out; };
     list.forEach(b => { const x0 = b.x, x1 = b.x + b.w, y0 = b.y, y1 = b.y + b.h, z0 = b.z, z1 = b.z + b.d,
       C = [[[0, 0, -1], [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]]], [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
         [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]], [[1, 0, 0], [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]]],
         [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]], [[0, 1, 0], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]]];
-      C.forEach(([n, V]) => { const nc = R(...n); let ve; /* ve: la cara mira a la cámara */
+      recorta(b, C).forEach(([n, V]) => { const nc = R(...n); let ve; /* ve: la cara mira a la cámara */
         if (!kk) ve = nc[2] <= -1e-6; else { const a = R(V[0][0] - cx, V[0][1] - cy, V[0][2] - cz); ve = (-a[0] * nc[0] - a[1] * nc[1] + (-L - a[2]) * nc[2]) > 1e-6; }
         if (!ve && !alm) return; /* cara de espaldas o de canto: no se dibuja (en Alambre sí) */
         const P = V.map(q => Pj(...q)); F.push({ b, n, P, W: V, d: P.reduce((s, q) => s + q[2], 0) / 4, cut: !!(b.cut && n[0] === b.cut[0] && n[1] === b.cut[1] && n[2] === b.cut[2]) }); }); }); /* v1.10: cut = cara que cae en el plano de corte */
     F = alm ? F.sort((a, b) => b.d - a.d) : orden(F); /* lejos primero */
     if (alm && HS) F = [...F.filter(f => !esSel(f.b.id)), ...F.filter(f => esSel(f.b.id))]; /* las piezas seleccionadas al final */
+    /* v1.22 · grupos `g`: contorno exterior de las caras del mismo plano y orientación (sin costuras) */
+    const GR = {};
+    F.forEach(f => { if (f.b.g == null) return; const a = f.n[0] ? 0 : f.n[1] ? 1 : 2, k = [0, 1, 2].filter(i => i !== a), key = f.b.g + '|' + a + '|' + f.n[a] + '|' + Math.round(f.W[0][a] * 1000),
+      r = { a, k, pl: f.W[0][a], lo: k.map(i => Math.min(...f.W.map(q => q[i]))), hi: k.map(i => Math.max(...f.W.map(q => q[i]))) };
+      r.G = GR[key] = GR[key] || []; r.G.push(r); f.rc = r; });
+    const segs = f => { const r = f.rc, o = []; if (!r) return o;
+      [0, 1].forEach(d => { const e = 1 - d;
+        [r.lo[d], r.hi[d]].forEach((c, side) => { const out = c + (side ? 1e-3 : -1e-3), bp = [r.lo[e], r.hi[e]];
+          r.G.forEach(q => { if (q !== r) [q.lo[e], q.hi[e]].forEach(x => { if (x > r.lo[e] + 1e-6 && x < r.hi[e] - 1e-6) bp.push(x); }); });
+          bp.sort((x, y) => x - y);
+          for (let i = 0; i < bp.length - 1; i++) { if (bp[i + 1] - bp[i] < 1e-6) continue; const mid = (bp[i] + bp[i + 1]) / 2;
+            if (r.G.some(q => q !== r && q.lo[d] < out && out < q.hi[d] && q.lo[e] < mid && mid < q.hi[e])) continue; /* costura: otra cara del grupo está al otro lado */
+            const A = [0, 0, 0], B = [0, 0, 0]; A[r.a] = B[r.a] = r.pl; A[r.k[d]] = B[r.k[d]] = c; A[r.k[e]] = bp[i]; B[r.k[e]] = bp[i + 1]; o.push([A, B]); } }); });
+      return o; };
     let u0, v1, m, AN, AL;
     if (fijo) { /* encuadre fijo: esfera que envuelve la lista, independiente del giro */
       const Rr = r / Math.sqrt(1 - kk * kk); /* radio de la esfera vista desde la cámara (con kk=0 = r) */
@@ -282,14 +334,16 @@
     const s = el('svg', { viewBox: `0 0 ${AN + 2 * m} ${AL + 2 * m}`, role: 'img' }, host),
       pt = f => f.P.map(q => (q[0] - u0 + m) + ',' + (v1 - q[1] + m)).join(' '),
       bd = f => { const ld = lado(f.b, f.n); if (ld && !esSel(f.b.id)) el('polygon', { class: 'lado l-' + ld + (HS ? ' dim' : ''), points: pt(f) }, s); }; /* trazo de color: no va en la pieza seleccionada (dorado) */
+    const lns = (f, at) => segs(f).forEach(([A, B]) => { const p = Pj(...A), q = Pj(...B); el('line', Object.assign({ x1: p[0] - u0 + m, y1: v1 - p[1] + m, x2: q[0] - u0 + m, y2: v1 - q[1] + m }, at), s); }); /* v1.22 · contorno visible de una cara con grupo */
     const fh = [], hitPl = !!(hit && H && H.op && H.op.plantaCorte && cam === CAM.pl), ar = P => Math.abs(P.reduce((t, q, i) => { const r = P[(i + 1) % P.length]; return t + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
     F.forEach(f => { const id = f.b.id;
-      if (alm) { el('polygon', Object.assign({ class: 'alm' + (esSel(id) ? ' sel' : (HS ? ' dim' : '')), points: pt(f), 'data-id': id }, cpz(id, 'a')), s); bd(f); return; }
-      el('polygon', Object.assign({ class: 'r-' + f.b.rol + (f.cut ? ' cortada' : '') + (HS && !esSel(id) ? ' dim' : ''), points: pt(f), 'data-id': id }, cpz(id, 'f')), s);
+      if (alm) { const pe = el('polygon', Object.assign({ class: 'alm' + (esSel(id) ? ' sel' : (HS ? ' dim' : '')), points: pt(f), 'data-id': id }, cpz(id, 'a')), s);
+        if (f.rc) { pe.style.stroke = 'none'; const cz = cpz(id, 'a'), sl = esSel(id); lns(f, { 'data-id': id, style: (sl ? 'stroke:var(--gold);stroke-opacity:1;stroke-width:1.5px' : 'stroke:var(--txt);stroke-opacity:' + (HS ? .2 : .7) + ';stroke-width:1px') + ';fill:none;vector-effect:non-scaling-stroke' + (cz.style ? ';' + cz.style : '') }); } else bd(f); return; } /* v1.22: con grupo, sin trazo del polígono y contorno en líneas */
+      const pf = el('polygon', Object.assign({ class: 'r-' + f.b.rol + (f.cut ? ' cortada' : '') + (HS && !esSel(id) ? ' dim' : ''), points: pt(f), 'data-id': id }, cpz(id, 'f')), s); if (f.rc) pf.style.stroke = 'none'; /* v1.22 */
       if (!f.cut && (!HS || esSel(id))) { if (f.n[1] > 0) el('polygon', { class: 'luz', points: pt(f) }, s); else if (f.n[0]) el('polygon', { class: 'sombra', points: pt(f) }, s); }
-      bd(f);
+      if (f.rc) lns(f, { style: 'fill:none;stroke:var(--txt);stroke-opacity:' + (HS && !esSel(id) ? .25 : .5) + ';stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none' }); else bd(f); /* v1.22 */
       if (hit && !hitPl) el('polygon', { class: 'hit', points: pt(f), 'data-id': id }, s); });
-    F.filter(f => esSel(f.b.id)).forEach(f => el('polygon', { class: 'selo', points: pt(f) }, s));
+    F.filter(f => esSel(f.b.id)).forEach(f => f.rc ? lns(f, { style: 'fill:none;stroke:var(--gold);stroke-opacity:1;stroke-width:2.5px;vector-effect:non-scaling-stroke;pointer-events:none' }) : el('polygon', { class: 'selo', points: pt(f) }, s)); /* v1.22: con grupo solo el contorno exterior */
     (fan || []).forEach(b => { const q = []; [b.x, b.x + b.w].forEach(x => [b.y, b.y + b.h].forEach(y => [b.z, b.z + b.d].forEach(z => q.push(Pj(x, y, z))))); /* v1.14: contorno de una pieza seleccionada que el corte dejó fuera */
       const cp = casco(q), pp = cp.map(p => (p[0] - u0 + m) + ',' + (v1 - p[1] + m)).join(' '); el('polygon', { class: 'fant' + (hitPl && !esSel(b.id) ? ' fl' : ''), points: pp }, s); if (hitPl) fh.push({ id: b.id, points: pp, a: ar(cp) }); }); /* v1.21: contorno de la pieza que el corte dejó fuera; en la Planta en corte también se puede tocar */
     if (hitPl) F.map(f => ({ id: f.b.id, points: pt(f), a: ar(f.P) })).concat(fh).sort((a, b) => b.a - a.a).forEach(h => el('polygon', { class: 'hit', points: h.points, 'data-id': h.id }, s)); /* v1.20/v1.21: en la Planta en corte, las zonas de toque van de la cara más grande a la más pequeña (la pequeña queda encima y se puede elegir) */
@@ -323,7 +377,23 @@
   /* ---- Pantalla ---- */
   const kPer = () => PER / 100 * .5; /* 100 % = cámara a 2 radios // ESTIMADO */
   const kEf = () => VISTA && VISTA !== 'is' ? 0 : kPer(); /* frente, laterales y planta: ortogonales */
-  const angTxt = () => 'giro ' + Math.round(((CAM.is.yaw % 360) + 360) % 360) + '° · altura ' + Math.round(CAM.is.pitch) + '°';
+  /* v1.24 · ORIENTACIÓN: nombres y colores de las caras como en las miniaturas (en la ventana aparte los dos laterales se intercambian, igual que sus cortes) */
+  const CARAS = [{ n: [0, 0, -1], k: 'fr', t: 'Frente' }, { n: [0, 0, 1], k: 'at', t: 'Atrás' }, { n: [-1, 0, 0], lat: 'li' }, { n: [1, 0, 0], lat: 'la' }, { n: [0, 1, 0], k: 'pl', t: 'Planta' }, { n: [0, -1, 0], k: 'ba', t: 'Base' }];
+  function carasVis() { const R = rot(CAM.is), ev = afuera();
+    return CARAS.map(c => { let k = c.k, t = c.t; if (c.lat) { const iz = (c.lat === 'li') !== ev; k = iz ? 'iz' : 'de'; t = iz ? 'L. Izq' : 'L. Der'; }
+      const nc = R(...c.n); return { n: c.n, k, t, f: -nc[2] }; }); } /* f = cuánto mira a la cámara (1 = de frente; > 0 = se ve) */
+  const miraTxt = () => { const L = carasVis().filter(c => c.k !== 'ba' && (c.k === 'pl' ? c.f >= .86 : c.f >= .34)).sort((a, b) => b.f - a.f); return L.length ? ' · mira: ' + L.map(c => c.t).join(' + ') : ''; }; /* .34 (≈ 20°) y .86 (≈ 60° de altura) // ESTIMADO */
+  function ejesOri() { if (!H || !H.is) return; const o = H.is.querySelector('.vv-ejes'); if (o) o.remove();
+    const R = rot(CAM.is), s = el('svg', { class: 'vv-ejes', viewBox: '-1.45 -1.45 2.9 2.9', 'aria-hidden': 'true' }, H.is);
+    /* v1.25 · ejes como AutoCAD: X ancho (x), Y fondo (z interno, + = atrás), Z altura (y interno, + = arriba); se dibuja primero el más lejano */
+    [['x', 'X', [1, 0, 0]], ['y', 'Y', [0, 0, 1]], ['z', 'Z', [0, 1, 0]]].map(([k, t, v]) => { const r = R(...v); return { k, t, u: r[0], w: -r[1], d: r[2] }; }).sort((p, q) => q.d - p.d).forEach(e => {
+      const L = Math.hypot(e.u, e.w), dx = L > 1e-6 ? e.u / L : 0, dy = L > 1e-6 ? e.w / L : -1;
+      if (L < .14) { el('circle', { class: 'e-' + e.k, cx: 0, cy: 0, r: .1 }, s); el('text', { class: 'e-' + e.k, x: .3, y: -.3 + .15 }, s).textContent = e.t; return; } /* apunta a la cámara: círculo con su letra (.14 // ESTIMADO) */
+      const tx = e.u, ty = e.w, px = -dy, py = dx;
+      el('line', { class: 'e-' + e.k, x1: 0, y1: 0, x2: tx - dx * .2, y2: ty - dy * .2 }, s);
+      el('polygon', { class: 'e-' + e.k, points: [[tx, ty], [tx - dx * .26 + px * .1, ty - dy * .26 + py * .1], [tx - dx * .26 - px * .1, ty - dy * .26 - py * .1]].map(p => p.join(',')).join(' ') }, s);
+      el('text', { class: 'e-' + e.k, x: tx + dx * .27, y: ty + dy * .27 + .15 }, s).textContent = e.t; }); }
+  const angTxt = () => 'giro ' + Math.round(((CAM.is.yaw % 360) + 360) % 360) + '° · altura ' + Math.round(CAM.is.pitch) + '°' + miraTxt();
   const cb = (ids, o) => { if (H && H.op.alSeleccionar) H.op.alSeleccionar(ids.slice(), o); };
   function nivel(id) { /* v1.15 · entrepaños del mismo nivel que `id` (criterio de idsL en despiece.html: rol, z, d, y, h; 0,05 mm) */
     const b = CAJ.find(q => q.id === id); if (!b || b.rol !== 'entrepano') return [id]; const ig = (u, v) => Math.abs(u - v) < .05;
@@ -420,20 +490,21 @@
     const c = CAJ, p = medidasDe(c), f = H.op.fmt || (v => String(Math.round(v * 100) / 100)), u = H.op.unid ? H.op.unid() : 'mm';
     COLF = COLP && H.op.color ? H.op.color : null;
     const v = DES ? desarmar(c, p) : c; VIS = v; ARM = armado(c); H.ley.hidden = !COL;
-    vista(H.is, CAM.is, v, false, true, kEf(), ZOOM, ASP, PAN); pintaMini(); rotulo();
+    vista(H.is, CAM.is, v, false, true, kEf(), ZOOM, ASP, PAN); pintaMini(); ejesOri(); rotulo();
     const EV = afuera(), CT = EV ? cortes(c) : null; /* v1.10: en la ventana aparte las miniaturas son cortes */
     const nu = void 0, X4 = EV ? nu : ext4([CAM.fr, CAM.li, CAM.la, CAM.pl], v), XE = piso => EV ? nu : Object.assign({ piso }, X4); /* v1.16: encuadre común (solo en la pantalla principal) */ /* v1.11: en la ventana, cada miniatura lleva sus cotas (último parámetro de vista) */
     vista(H.fr, CAM.fr, CT ? CT.fr : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('fr', c, CT.fr) : null, nu, nu, XE(true)); vista(H.li, CT ? CAM.la : CAM.li, CT ? CT.li : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('lat', c, CT.li) : null, !!CT, CT ? fant(c, CT.li) : null, XE(true)); vista(H.la, CT ? CAM.li : CAM.la, CT ? CT.la : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('lat', c, CT.la) : null, !!CT, CT ? fant(c, CT.la) : null, XE(true)); vista(H.pl, CAM.pl, CT ? CT.pl : v, true, nu, nu, nu, nu, nu, CT ? cotasDe('pl', c, CT.pl) : null, nu, CT && CT.pl !== c ? fantPl(c, CT.pl) : null, XE(false));
     H.t_fr.textContent = EV ? 'Corte frente' : 'Frente'; H.t_li.textContent = EV ? 'Corte L. Izq' : 'L. Izq'; H.t_la.textContent = EV ? 'Corte L. Der' : 'L. Der'; H.t_pl.textContent = EV && CT && CT.pl !== c ? 'Corte planta' : 'Planta'; /* v1.11: ya no es un corte · v1.20: lo es con op.plantaCorte */
     H.c_is.textContent = f(p.W) + '×' + f(p.H) + '×' + f(p.D) + ' ' + u + ' · ' + angTxt();
     H.c_fr.textContent = f(p.W) + '×' + f(p.H); H.c_li.textContent = f(p.D) + '×' + f(p.H); H.c_la.textContent = f(p.D) + '×' + f(p.H); H.c_pl.textContent = f(p.W) + '×' + f(p.D);
-    H.chips.innerHTML = ordenLista(c).map(b => '<button type="button" class="b' + (esSel(b.id) ? ' on' : '') + '" data-id="' + esc(b.id) + '">' + esc(nom(b)) + '</button>').join('');
-    const b = SELS.length === 1 ? c.find(q => q.id === SELS[0]) : null;
-    if (b) { const a = [b.w, b.h, b.d].sort((x, y) => y - x); H.info.textContent = nom(b) + ' · corte ' + f(a[0]) + ' × ' + f(a[1]) + ' ' + u + ' · grosor ' + f(a[2]); }
-    else H.info.textContent = SELS.length > 1 ? SELS.length + ' piezas seleccionadas' : (EV ? 'Toca una pieza en la isométrica, en un corte o en el árbol.' : 'Toca una pieza en cualquier vista o en los botones.');
+    H.chips.innerHTML = unico(ordenLista(c)).map(b => '<button type="button" class="b' + (esSel(b.id) ? ' on' : '') + '" data-id="' + esc(b.id) + '">' + esc(nomG(b, c)) + '</button>').join('');
+    const NS_ = new Set(SELS.map(i => GM[i] != null ? GM[i] : i)).size; /* v1.23 · piezas, no cajas */
+    const b = NS_ === 1 ? envol(c.find(q => q.id === SELS[0]), c) : null;
+    if (b) { const a = [b.w, b.h, b.d].sort((x, y) => y - x); H.info.textContent = nomG(b, c) + ' · corte ' + f(a[0]) + ' × ' + f(a[1]) + ' ' + u + ' · grosor ' + f(a[2]); }
+    else H.info.textContent = NS_ > 1 ? NS_ + ' piezas seleccionadas' : (EV ? 'Toca una pieza en la isométrica, en un corte o en el árbol.' : 'Toca una pieza en cualquier vista o en los botones.');
   }
   const colorPieza = () => COLP;
-  function redib() { if (RAF) return; RW = (PW && !PW.closed) ? PW : window; RAF = RW.requestAnimationFrame(() => { RAF = 0; if (!H || !CAJ.length) return; vista(H.is, CAM.is, VIS, false, true, kEf(), ZOOM, ASP, PAN); pintaMini(); H.c_is.textContent = H.c_is.textContent.split(' · ')[0] + ' · ' + angTxt(); }); }
+  function redib() { if (RAF) return; RW = (PW && !PW.closed) ? PW : window; RAF = RW.requestAnimationFrame(() => { RAF = 0; if (!H || !CAJ.length) return; vista(H.is, CAM.is, VIS, false, true, kEf(), ZOOM, ASP, PAN); pintaMini(); ejesOri(); H.c_is.textContent = H.c_is.textContent.split(' · ')[0] + ' · ' + angTxt(); }); }
 
   const CSS = '.vv{--neutro:#85827b;--c-fr:#4c8dff;--c-iz:#3ecf6e;--c-de:#f472b6;--c-at:#a78bfa;--c-pl:#22d3ee;--c-ba:#94a3b8}' +
     ':root[data-tema="light"] .vv{--neutro:#b9b4a8;--c-fr:#1d4ed8;--c-iz:#15803d;--c-de:#be185d;--c-at:#6d28d9;--c-pl:#0e7490;--c-ba:#475569}' +
@@ -455,7 +526,11 @@
     '.vv-ley i{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}' +
     '.k-fr{border-color:var(--c-fr)}.k-iz{border-color:var(--c-iz)}.k-de{border-color:var(--c-de)}.k-at{border-color:var(--c-at)}.k-pl{border-color:var(--c-pl)}.k-ba{border-color:var(--c-ba)}' +
     '.vv-is{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.vv-is:active{cursor:grabbing}' +
-    '.vv-is svg{width:100%;height:auto;display:block;max-height:360px;max-height:min(40vh,100cqw)}' + /* angosto: 40 % del alto de pantalla o el ancho del visor // ESTIMADO (la primera línea es el respaldo sin container queries) */
+    '.vv-is svg{width:100%;height:auto;display:block;max-height:360px;max-height:min(40vh,100cqw)}' +
+    '.vv-is{position:relative}.vv svg.vv-ejes{position:absolute!important;left:8px!important;bottom:8px!important;top:auto!important;right:auto!important;width:72px!important;height:72px!important;max-height:none!important;pointer-events:none;overflow:visible}' + /* v1.25 · ejes (72 px // ESTIMADO); !important para ganarle al #b3.full del boceto */
+    '.vv svg.vv-ejes line{stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linecap:round;pointer-events:none}.vv svg.vv-ejes polygon{stroke:none;cursor:default;pointer-events:none}.vv svg.vv-ejes circle{fill:none;stroke-width:1.6px;vector-effect:non-scaling-stroke}' +
+    '.vv svg.vv-ejes .e-x{stroke:#e5534b;fill:#e5534b}.vv svg.vv-ejes .e-y{stroke:#5fcf80;fill:#5fcf80}.vv svg.vv-ejes .e-z{stroke:#5b9dff;fill:#5b9dff}.vv svg.vv-ejes circle.e-x,.vv svg.vv-ejes circle.e-y,.vv svg.vv-ejes circle.e-z{fill:none}' +
+    '.vv svg.vv-ejes text{font-size:.5px;font-weight:700;text-anchor:middle;stroke:var(--bg);stroke-width:.1px;paint-order:stroke;stroke-linejoin:round;pointer-events:none}' + /* angosto: 40 % del alto de pantalla o el ancho del visor // ESTIMADO (la primera línea es el respaldo sin container queries) */
     '.vv-cap{font-size:.78rem;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}.vv-cap b{color:var(--gold);font-weight:500}' +
     '.vv-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.vv-mini figure{border:1px solid var(--brd);border-radius:10px;padding:4px;margin:0}' +
     '.vv-mini .vv-cap{display:block;font-size:.68rem;line-height:1.25}.vv-mini .vv-cap span{display:block}' +
@@ -652,7 +727,7 @@
     if (!H) return false;
     H.av.hidden = !aviso; H.av.textContent = aviso || '';
     if (!cajasOk(cajas)) { H.msg.hidden = false; H.msg.textContent = 'La lista de piezas del motor no es válida: se conserva el dibujo anterior.'; return false; }
-    H.msg.hidden = true; CAJ = cajas.map(b => Object.assign({}, b, { y: b.z, z: b.y })); /* v1.17 · entrada: y = profundidad, z = altura; por dentro el visor sigue con y = altura, z = profundidad */
+    H.msg.hidden = true; CAJ = cajas.map(b => Object.assign({}, b, { y: b.z, z: b.y })); GM = {}; CAJ.forEach(b => { if (b.g != null) GM[b.id] = b.g; }); /* v1.17 · entrada: y = profundidad, z = altura; por dentro el visor sigue con y = altura, z = profundidad */
     const ids = new Set(cajas.map(b => b.id)), n = SELS.filter(i => ids.has(i));
     if (n.length !== SELS.length) { SELS = n; cb(SELS, 'datos'); }
     dibuja(); return true;
