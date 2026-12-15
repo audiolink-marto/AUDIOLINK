@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>Despiece RH</title>
-<!-- DESPIECE RH · despiece.html · v2.18
+<!-- DESPIECE RH · despiece.html · v2.20
+     v2.20: VISTA DEL ARMARIO (aprobado: «dale»; va con catalogo-muebles.html v2.8 y despiece-vistas.js v1.26). El enlace del catálogo trae ahora las cajas del armario (límite del enlace 6000 → 20000 caracteres); se guardan en catalogo.cajas y se dibujan en una tarjeta «Vista del armario» (isométrica, Frente, L. Izq, L. Der y Planta) con interruptor de puertas. Solo lectura.
+         En proyectos del catálogo el botón «Constructor» no aparece (mostraría la mesa de noche); si el proyecto ya tenía un diseño guardado, sigue igual. Un proyecto guardado con v2.19 no trae el dibujo: se vuelve a guardar desde el catálogo.
+         NO CAMBIA: motor, espacios, plantillas, accesorios, costos, informes, lista de piezas, cálculo, reglas de Firestore.
+     v2.19: CONEXIÓN CON EL CATÁLOGO (aprobado: «dale»; va con catalogo-muebles.html v2.7). El proyecto guarda el campo «catalogo» (modelo, unidad, medidas y supuestos), muestra «Abrir en catálogo» y, en «Piezas», un aviso sobre el canto.
+         Corrige v2.18: con el proyecto en cm se dividían por 10 las piezas y el grosor (todo se guarda en mm). El canto llega por lado desde el catálogo y la unidad es la del catálogo.
+         NO CAMBIA: motor, plantillas, espacios, accesorios, visor, costos, informes, reglas de Firestore ni los módulos .js.
      v2.18: CREAR PROYECTO DESDE EL CATÁLOGO (aprobado: «dale» al resumen de tres puntos; va con catalogo-muebles.html v1.3). Al abrir despiece con #catalogo=<datos>, y después del ingreso, «Mis proyectos» muestra un aviso con «Crear proyecto» y «Descartar».
          (1) Lee el enlace una sola vez al cargar (catLee): valida versión, tamaño (máx. 6000 caracteres y 40 tipos de pieza), números (1 a 5000 mm; cantidad 1 a 200) y corta los nombres; si algo no cuadra muestra un aviso rojo y no crea nada.
          (2) «Crear proyecto» usa proyectoNuevo + crea (el mismo camino de «Nuevo proyecto»): lámina RH con el grosor del catálogo, piezas con nombre, largo, ancho y cantidad, descripción con las medidas del hueco (ESTIMADO) y la nota del fondo trasero. Frentes de cajón y puertas llevan los 4 cantos; el resto, ninguno. Si el proyecto está en cm, convierte de mm a cm.
@@ -591,14 +597,35 @@ function ejemplo(){const x=proyectoNuevo('Ejemplo · Mesa de noche');x.cliente='
  x.piezas=[pz('Lateral',550,400,2,{l1:true}),pz('Tapa',500,420,1,{l1:true,l2:true,a1:true,a2:true}),pz('Base',470,390,1,{l1:true}),pz('Entrepaño',470,380,1,{l1:true}),
   pz('Fondo',520,500,1,{}),pz('Frente de cajón',466,180,1,{l1:true,l2:true,a1:true,a2:true}),pz('Lateral de cajón',350,120,2,{l1:true}),pz('Frente y fondo de cajón',420,120,2,{l1:true}),pz('Piso de cajón',420,335,1,{})];
  return x;}
+/* v2.19 · dirección del catálogo con lo guardado en el proyecto; '' si falta algún dato */
+function catUrl(c){if(!c||!c.medidas||!c.supuestos)return'';const t=Object.assign({},c.medidas,c.supuestos);
+ if(!CAT_KEYS.every(k=>typeof t[k]==='number'&&isFinite(t[k])))return'';
+ return'catalogo-muebles.html?vista=taller&u='+(c.unidad==='cm'?'cm':'mm')+'&ab='+(c.ab==='b'?'b':'a')+'&m='+CAT_KEYS.map(k=>t[k]).join(',');}
 /* v2.18 · catálogo: lee #catalogo=<base64url JSON> una sola vez; {error:true} si no es válido */
+/* v2.19 · mismas claves y orden que DEF del catálogo (el parámetro m= de su dirección depende de este orden) */
+const CAT_KEYS=['ah','alh','fh','hc','t','gl','ga','zc','res','paso','tf','hp'],CAT_MED=['ah','alh','fh','hc','t'],CAT_SUP=['gl','ga','zc','res','paso','tf','hp'];
+const catSolo=(m,L)=>L.reduce((o,k)=>(o[k]=m[k],o),{});
+/* v2.20 · cajas del armario que manda el catálogo v2.8 (opcional: un enlace anterior no las trae). null si no vienen o no sirven. */
+const CAT_ROL=['lateral','division','base','tapa','fondo','entrepano','puerta','frente','barra'];
+function catCajas(q){if(!q||!Array.isArray(q.n)||!Array.isArray(q.L)||!q.L.length||q.L.length>150)return null;
+ const ok=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=10000,out=[];
+ for(let i=0;i<q.L.length;i++){const r=q.L[i];if(!Array.isArray(r)||r.length!==9||typeof q.n[r[0]]!=='string'||CAT_ROL.indexOf(r[1])<0||!r.slice(2,8).every(ok)||!(r[5]>0&&r[6]>0&&r[7]>0))return null;
+  out.push({id:'p'+(i+1),rol:r[1],nombre:q.n[r[0]].slice(0,60),x:r[2],y:r[3],z:r[4],w:r[5],d:r[6],h:r[7],p:r[8]?1:0});}
+ return out;}
+let CATPUE=false;/* puertas cerradas en la vista del armario (solo pantalla) */
+function tCatVista(){if(!P.catalogo)return'';
+ if(!VW||!Array.isArray(P.catalogo.cajas))return'<section class="card"><h2>Vista del armario</h2><p class="mu">'+(VW?'Este proyecto no trae el dibujo. Ábrelo en el catálogo y vuelve a pulsar «Guardar en despiece».':'Falta despiece-vistas.js junto a esta página.')+'</p></section>';
+ return'<section class="card"><h2>Vista del armario</h2><div class="bar"><button class="b s'+(CATPUE?' on':'')+'" type="button" data-a="cat-puertas" aria-pressed="'+CATPUE+'">Puertas cerradas</button></div><div id="cat-vista"></div><small style="display:block;margin-top:6px">Dibujo de solo lectura, tal como se guardó desde el catálogo. No cambia si editas las piezas aquí.</small></section>';}
+function montaCatVista(){const h=$('cat-vista');if(!h||!VW||!P||!P.catalogo||!Array.isArray(P.catalogo.cajas))return;
+ VW.mini(null);VW.montar(h,{fmt:verU,unid:unidad,sel:[]});VW.datos(P.catalogo.cajas.filter(c=>CATPUE||!c.p),'');}
 function catLee(){const h=location.hash||'';if(h.indexOf('#catalogo=')!==0)return null;
- try{if(h.length>6000)return{error:true};let b=h.slice(10).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+ try{if(h.length>20000)return{error:true};/* v2.20 · antes 6000: ahora viajan las cajas */let b=h.slice(10).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
   const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
-  if(!o||o.v!==1||typeof o.n!=='string'||!Array.isArray(o.p)||o.p.length<1||o.p.length>40)return{error:true};
-  const num=(v,mx)=>typeof v==='number'&&isFinite(v)&&v>0&&v<=mx,p=[];
-  for(const q of o.p){if(!Array.isArray(q)||typeof q[0]!=='string'||!num(q[1],5000)||!num(q[2],5000)||!num(q[3],200))return{error:true};p.push({nombre:q[0].slice(0,80),largo:q[1],ancho:q[2],cantidad:Math.round(q[3]),c:q[4]===1});}
-  return{n:o.n.slice(0,100),t:num(o.t,100)?o.t:15,m:(Array.isArray(o.m)&&o.m.length===3&&o.m.every(v=>num(v,10000)))?o.m:null,f:num(o.f,200)?Math.round(o.f):0,p};
+  if(!o||o.v!==2||typeof o.n!=='string'||!Array.isArray(o.p)||o.p.length<1||o.p.length>40||(o.ab!=='a'&&o.ab!=='b')||(o.u!=='mm'&&o.u!=='cm')||!o.m)return{error:true};
+  const num=(v,mx)=>typeof v==='number'&&isFinite(v)&&v>0&&v<=mx,p=[],m={};
+  for(const k of CAT_MED.concat(CAT_SUP)){const v=o.m[k];if(typeof v!=='number'||!isFinite(v)||v<0||v>10000)return{error:true};m[k]=v;}
+  for(const q of o.p){if(!Array.isArray(q)||typeof q[0]!=='string'||!num(q[1],5000)||!num(q[2],5000)||!num(q[3],200)||!Number.isInteger(q[4])||q[4]<0||q[4]>15)return{error:true};p.push({nombre:q[0].slice(0,80),largo:q[1],ancho:q[2],cantidad:Math.round(q[3]),c:q[4]});}
+  return{n:o.n.slice(0,100),ab:o.ab,u:o.u,m,p,f:num(o.f,200)?Math.round(o.f):0,cajas:catCajas(o.c)};/* v2.20 */
  }catch(e){return{error:true};}}
 let CATX=catLee();
 const catLimpia=()=>{CATX=null;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}};
@@ -670,7 +697,7 @@ function pinta(){
  document.body.classList.toggle('con-ct',!!(VISTA==='proyecto'&&TAB==='piezas'&&CTX&&ES&&!ro()));/* v1.9 · constructor a la vista: ancho del escritorio y barra Calcular oculta en el telefono */
  $('banner').innerHTML=VER?'<div class="aviso bar"><span class="sp">👁 Viendo como <b>'+esc(VER.nombre||VER.correo)+'</b> ('+esc(VER.correo)+') · solo lectura</span><button class="b s" data-a="ver-salir">Salir de la vista</button></div>':'';
  const v={lista:vLista,proyecto:vProyecto,ajustes:vAjustes,equipo:vEquipo}[VISTA];
- if(v){$('app').innerHTML=barraNav()+v();if(VISTA==='proyecto'){bloquea();montaVisual();montaPrev();montaCt();}}
+ if(v){$('app').innerHTML=barraNav()+v();if(VISTA==='proyecto'){bloquea();montaVisual();montaPrev();montaCt();if(TAB==='piezas')montaCatVista();}}
  dock();sesGuarda();}
 function bloquea(){if(ro())$('app').querySelectorAll('[data-f],[data-edita]').forEach(e=>{e.disabled=true});}
 function pantalla(html){if(V)V.limpiar();if(VW){VW.limpiar();VW.cerrar();}document.body.classList.remove('con-ct');VISTA='acceso';$('banner').innerHTML='';$('app').innerHTML=html;dock();}
@@ -686,6 +713,7 @@ const campo=(lbl,path,tipo,val,extra)=>'<label class="f">'+lbl+'<input type="tex
 const sel=(lbl,path,val,ops)=>'<label class="f">'+lbl+'<select data-f="'+path+'" data-t="sel">'+ops.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
 function vProyecto(){
  return'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:10px">'+campo('Nombre del proyecto','nombre','text',P.nombre,'maxlength="100"')+campo('Cliente','cliente','text',P.cliente,'maxlength="100"')+'</div>'+
+ (catUrl(P.catalogo)?'<div class="bar" style="margin-bottom:10px"><a class="b s" href="'+esc(catUrl(P.catalogo))+'" target="_blank" rel="noopener">Abrir en catálogo</a></div>':'')+
  '<nav class="tabs">'+TABS.map(t=>'<button class="b s'+(TAB===t[0]?' on':'')+'" data-a="tab" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</nav>'+
  '<div id="tabc">'+{material:tMaterial,piezas:tPiezas,resultado:tResultado,costos:tCostos,reportes:tReportes}[TAB]()+'</div>';}
 function tMaterial(){const l=P.laminas[0],q=P.parametros,u=unidad();
@@ -702,14 +730,16 @@ function tMaterial(){const l=P.laminas[0],q=P.parametros,u=unidad();
  '<label class="chk"><input type="checkbox" class="al-chk" data-f="parametros.descontarCanto" data-t="chk"'+(q.descontarCanto?' checked':'')+'> Descontar el grosor del canto en la medida de corte</label>'+
  '<small>Los valores iniciales de corte, refilado y canto son estimados: confírmalos con el almacén.</small></section>'+
  (ro()?'':'<section class="card"><h2>Mis valores por defecto</h2><p class="mu">Guarda la lámina, el corte y los precios de este proyecto para los proyectos nuevos. Los proyectos ya creados no cambian.</p><div class="bar"><button class="b" data-a="defectos">Usar estos valores por defecto</button></div></section>');}
+/* v2.20 · en un proyecto del catálogo el Constructor no aplica (salvo que ya tenga un diseño guardado) */
+const ctOculto=()=>!!(P&&P.catalogo&&!P.diseno);
 function tPiezas(){const u=unidad();
- return(PLX&&PL&&!ro()?tPlantilla():'')+(CTX&&ES&&!ro()?tConstructor():'')+'<section class="card"><h2>Piezas</h2>'+(!ro()&&ES?'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button><button class="b" data-a="ct-abrir">Constructor</button></div>':'')/* v1.8.1 · fila arriba, antes de la lista */+'<p class="mu" style="margin-bottom:10px">Medidas finales, con canto puesto. L1 y L2 son los lados que miden el largo; A1 y A2, los que miden el ancho. Con veta, «Respetar» pone el largo de la pieza en la dirección de la veta.</p>'+
+ return(PLX&&PL&&!ro()?tPlantilla():'')+(CTX&&ES&&!ro()?tConstructor():'')+tCatVista()+'<section class="card"><h2>Piezas</h2>'+(P.catalogo?'<div class="aviso"><b>Proyecto creado desde el catálogo.</b> El canto se asignó automáticamente: frente en la carcasa y entrepaños, abajo en el zócalo y 4 lados en puertas y cajones. Los cambios que hagas aquí no regresan al catálogo. Si vuelves a guardar desde allá, se crea otro proyecto sin estos ajustes. El fondo trasero no está en la lista de corte.</div>':'')+(!ro()&&ES?'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button>'+(ctOculto()?'':'<button class="b" data-a="ct-abrir">Constructor</button>')+'</div>':'')/* v1.8.1 · fila arriba, antes de la lista */+'<p class="mu" style="margin-bottom:10px">Medidas finales, con canto puesto. L1 y L2 son los lados que miden el largo; A1 y A2, los que miden el ancho. Con veta, «Respetar» pone el largo de la pieza en la dirección de la veta.</p>'+
  '<div class="pz-lista">'+P.piezas.map((p,i)=>'<div class="pz'+(pzAb()===p.id?'':' cer')+'"><div class="top"><button type="button" class="pz-t" data-a="pz-abre" data-i="'+i+'" aria-expanded="'+(pzAb()===p.id)+'" aria-label="Abrir o cerrar la pieza"><span class="num">'+(V?'<i style="background:'+V.color(i)+'"></i>':'')+'#'+(i+1)+'</span><span class="pz-ch" aria-hidden="true"></span></button><input type="text" data-f="piezas.'+i+'.nombre" data-t="text" maxlength="60" placeholder="Nombre de la pieza" aria-label="Nombre de la pieza" value="'+esc(p.nombre)+'"><span class="pz-res" data-a="pz-abre" data-i="'+i+'">'+esc(pzTxt(p))+'</span>'+(ro()?'':'<button class="b s" data-a="pz-dup" data-i="'+i+'">Duplicar</button><button class="b s x" data-a="pz-del" data-i="'+i+'">Quitar</button>')+'</div><div class="med">'+
   campo('Largo ('+u+')','piezas.'+i+'.largo','med',aU(p.largo))+campo('Ancho ('+u+')','piezas.'+i+'.ancho','med',aU(p.ancho))+campo('Cantidad','piezas.'+i+'.cantidad','int',p.cantidad||'')+
   sel('Veta','piezas.'+i+'.veta',p.veta,[['respetar','Respetar'],['libre','Girar libre']])+'</div><div class="cantos"><small>Canto:</small>'+
   ['l1','l2','a1','a2'].map(k=>'<label><input type="checkbox" data-f="piezas.'+i+'.canto.'+k+'" data-t="chk"'+(p.canto[k]?' checked':'')+'>'+k.toUpperCase()+'</label>').join('')+
   '</div>'+(V&&pzAb()===p.id?'<div data-pv="'+i+'"></div>':'')+'</div>').join('')+'</div>'+
- (ro()?'':'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button>'+(ES?'<button class="b" data-a="ct-abrir">Constructor</button>':'')/* v1.8.2 · el Constructor tambien abajo; v1.8.1 · antes aqui tambien: (PL?'<button class="b" data-a="pl-abrir">Desde plantilla</button>':'') */+'</div>')+'</section>';}
+ (ro()?'':'<div class="bar"><button class="b g" data-a="pz-add">Agregar pieza</button>'+(ES&&!ctOculto()?'<button class="b" data-a="ct-abrir">Constructor</button>':'')/* v1.8.2 · el Constructor tambien abajo; v1.8.1 · antes aqui tambien: (PL?'<button class="b" data-a="pl-abrir">Desde plantilla</button>':'') */+'</div>')+'</section>';}
 
 /* ---------- v1.5 · plantillas de mueble (despiece-plantillas.js) ---------- */
 const plGrosor=()=>(P&&P.laminas[0]&&P.laminas[0].espesor>0)?P.laminas[0].espesor:15;
@@ -1340,11 +1370,15 @@ const A={
  async 'ir-equipo'(){if(!(await asegura()))return;await cargaUsuarios();cierra();VISTA='equipo';pinta();},
  async nuevo(){const n=(prompt('Nombre del proyecto','Proyecto nuevo')||'').trim();if(n)await crea(proyectoNuevo(n.slice(0,100)));},
  async ejemplo(){await crea(ejemplo());},
- async 'cat-crear'(){if(!CATX||CATX.error||ro())return;const C=CATX,x=proyectoNuevo(C.n),k=x.unidad==='cm'?0.1:1,r=v=>Math.round(v*k*100)/100;
-  x.laminas[0].espesor=r(C.t);
-  x.descripcion=('Creado desde el catálogo.'+(C.m?' Medidas del hueco (estimadas): '+C.m.join(' × ')+' mm.':'')+(C.f?' Falta: fondo trasero ('+C.f+' piezas, lámina delgada).':'')).slice(0,500);
-  x.piezas=C.p.map(q=>piezaNueva({nombre:q.nombre,largo:r(q.largo),ancho:r(q.ancho),cantidad:q.cantidad,canto:{l1:q.c,l2:q.c,a1:q.c,a2:q.c}}));
+ async 'cat-crear'(){if(!CATX||CATX.error||ro())return;const C=CATX,x=proyectoNuevo(C.n),si=(c,b)=>!!(c&b);
+  x.unidad=C.u;x.laminas[0].espesor=C.m.t;/* v2.19 · todo se guarda en mm, sin convertir */
+  const dim=v=>fnum(C.u==='cm'?v/10:v,2);
+  x.descripcion=('Creado desde el catálogo. Medidas del hueco (estimadas): '+[C.m.ah,C.m.alh,C.m.fh].map(dim).join(' × ')+' '+C.u+'.'+(C.f?' Fondo trasero por fuera del corte ('+C.f+' piezas, lámina delgada).':'')).slice(0,500);
+  x.piezas=C.p.map(q=>piezaNueva({nombre:q.nombre,largo:q.largo,ancho:q.ancho,cantidad:q.cantidad,canto:{l1:si(q.c,1),l2:si(q.c,2),a1:si(q.c,4),a2:si(q.c,8)}}));
+  x.catalogo={modelo:'armario-nino-'+C.ab,ab:C.ab,unidad:C.u,medidas:catSolo(C.m,CAT_MED),supuestos:catSolo(C.m,CAT_SUP)};
+  if(C.cajas)x.catalogo.cajas=C.cajas;/* v2.20 */
   catLimpia();await crea(x);},
+ 'cat-puertas'(){CATPUE=!CATPUE;pinta();},
  'cat-descarta'(){catLimpia();pinta();},
  async abrir(b){const d=await DB.collection(CP).doc(b.dataset.id).get();if(!d.exists){aviso('Ese proyecto ya no existe.');await irLista();return;}abre(d.id,d.data({serverTimestamps:'estimate'}));},
  async duplicar(b){const d=await DB.collection(CP).doc(b.dataset.id).get();if(!d.exists)return;const x=normaliza(d.data());x.nombre=(x.nombre+' (copia)').slice(0,100);delete x.creado;delete x.actualizado;x.cot=Object.assign({},x.cot,{foto:'',fotoId:''});/* v1.4: la copia no comparte foto */await crea(x);},
@@ -1363,7 +1397,7 @@ const A={
  'pl-reemplazar'(){plAplica('reemplazar');},
  'pl-agregar'(){plAplica('agregar');},
  'pl-cancelar'(){if(!PLX)return;PLX.pregunta=false;renderAcc();},
-  'ct-abrir'(){if(!P||ro()||!ES)return;if(!ctBok()){aviso('Falta despiece-espacios.js v0.6 (o más nuevo) junto a esta página.');return;}PLX=null;let n;try{n=ctDesdeDiseno();}catch(e){console.error(e);aviso('No se pudo leer el diseño guardado: el constructor no se abrió y lo guardado no se tocó.');return;}CTX=n;CTX.sg=ctSnap();ctRecupera();if(PESTINI){CTX.pest=PESTINI;PESTINI=null;}TAB='piezas';pinta();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
+  'ct-abrir'(){if(!P||ro()||!ES||ctOculto())return;if(!ctBok()){aviso('Falta despiece-espacios.js v0.6 (o más nuevo) junto a esta página.');return;}PLX=null;let n;try{n=ctDesdeDiseno();}catch(e){console.error(e);aviso('No se pudo leer el diseño guardado: el constructor no se abrió y lo guardado no se tocó.');return;}CTX=n;CTX.sg=ctSnap();ctRecupera();if(PESTINI){CTX.pest=PESTINI;PESTINI=null;}TAB='piezas';pinta();const c=$('ct-card');if(c)c.scrollIntoView({block:'start'});},
  'ct-cerrar'(){ctSuelta();CTX=null;clearTimeout(CTM);pinta();},
  'ct-acc-add'(b){if(!CTX||!ctAcOk())return;clearTimeout(CTM);ctDibujo();const e=ctEsp().find(x=>x.id===CTX.esp);if(!e){aviso('Elige primero un espacio libre en el árbol.');return;}if(CTX.acc.some(a=>a.en===e.id)){aviso('Ese espacio ya tiene una puerta o un cajón.');return;}
    const n=CTX.acc.reduce((m,a)=>{const x=/^a(\d+)$/.exec(a.id);return x?Math.max(m,+x[1]):m;},0),tipo=b.dataset.t==='cajon'?'cajon':'puerta',a={id:'a'+(n+1),tipo,en:e.id,modo:'embutida'};if(tipo==='puerta')a.hojas=1;/* embutida y una hoja // ESTIMADO como punto de partida */

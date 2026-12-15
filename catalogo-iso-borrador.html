@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borrador isométrica · v0.1</title>
+<!-- BORRADOR DE VISTA ISOMÉTRICA · catalogo-iso-borrador_v0.1.html · v0.1
+     v0.1: solo para ver cómo se ve y decidir si va al PDF de cliente. NO toca catalogo-muebles.html.
+           Datos: las cajas que el catálogo v2.9 envía a despiece (cajas3d: x ancho, y profundidad, z altura, mm), copiadas aquí tal cual para las opciones A y B con las medidas actuales.
+           Método: proyección isométrica fija (cámara delante, a la derecha y arriba); se dibujan solo las 3 caras visibles de cada caja (frente, lado derecho, arriba);
+           orden de pintado: por pares de cajas, una va detrás de otra si las separa un plano en x, y o z; se ordena con orden topológico y, si hay ciclo, por centro (// ESTIMADO).
+           Puertas abiertas = sin las cajas p=1 (hojas), igual que el plano del catálogo. Sin librerías. -->
+<style>
+:root{--bg:#f4efe6;--tx:#2a2620;--mu:#7a7165}
+body{margin:0;padding:14px;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}
+.mu{color:var(--mu);font-size:12px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.fila{grid-template-columns:1fr}}
+.caja{background:#fff;border:1px solid #d8cfbf;border-radius:6px;padding:6px}
+.caja h3{font-size:12px;text-align:center;margin:2px 0}
+svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<h1>Borrador · vista isométrica</h1>
+<p class="mu">Cajas del catálogo v2.9 (mm). Borrador v0.1: sirve para revisar el orden de las piezas y la lectura del interior.</p>
+<div id="out"></div>
+<script>
+var DATA={"a":{"n":"Armario niño · Opción A","c":{"n":["Lateral extremo · cuerpo inferior","Lateral extremo · maletero","División vertical · cuerpo inferior","División vertical · maletero","Tira de zócalo","Base","Tapa intermedia (piso del maletero)","Tapa superior","Entrepaño regulable","Hoja alta · cuerpo inferior","Hoja del maletero · módulo lateral","Frente de cajón inferior (más alto)","Frente de cajón","Hoja parcial (sobre los cajones)","Hoja del maletero · módulo central","Barra de colgar","Fondo · cuerpo inferior","Fondo · maletero"],"L":[[0,"lateral",0,0,0,15,545,1900,0],[1,"lateral",0,0,1900,15,545,780,0],[2,"division",618.3,0,0,15,545,1900,0],[3,"division",618.3,0,1900,15,545,780,0],[2,"division",1236.7,0,0,15,545,1900,0],[3,"division",1236.7,0,1900,15,545,780,0],[0,"lateral",1855,0,0,15,545,1900,0],[1,"lateral",1855,0,1900,15,545,780,0],[4,"base",15,0,0,603.3,15,80,0],[5,"base",15,0,80,603.3,545,15,0],[6,"tapa",15,0,1885,603.3,545,15,0],[7,"tapa",15,0,2665,603.3,545,15,0],[8,"entrepano",16,20,1404.7,601.3,525,15,0],[9,"puerta",0,-15,85,310.7,15,1810,1],[9,"puerta",313.7,-15,85,310.7,15,1810,1],[10,"puerta",0,-15,1902,624.3,15,776,1],[4,"base",633.3,0,0,603.3,15,80,0],[5,"base",633.3,0,80,603.3,545,15,0],[6,"tapa",633.3,0,1885,603.3,545,15,0],[7,"tapa",633.3,0,2665,603.3,545,15,0],[8,"entrepano",634.3,20,1103.7,601.3,525,15,0],[8,"entrepano",634.3,20,1453.1,601.3,525,15,0],[8,"entrepano",634.3,20,1705.6,601.3,525,15,0],[11,"frente",627.3,-15,85,615.3,15,208.5,0],[12,"frente",627.3,-15,296.5,615.3,15,197,0],[12,"frente",627.3,-15,496.5,615.3,15,197,0],[12,"frente",627.3,-15,696.5,615.3,15,197,0],[13,"puerta",627.3,-15,896.5,306.2,15,998.5,1],[13,"puerta",936.5,-15,896.5,306.2,15,998.5,1],[14,"puerta",627.3,-15,1902,615.3,15,776,1],[4,"base",1251.7,0,0,603.3,15,80,0],[5,"base",1251.7,0,80,603.3,545,15,0],[6,"tapa",1251.7,0,1885,603.3,545,15,0],[7,"tapa",1251.7,0,2665,603.3,545,15,0],[8,"entrepano",1252.7,20,397.1,601.3,525,15,0],[8,"entrepano",1252.7,20,697.3,601.3,525,15,0],[8,"entrepano",1252.7,20,999,601.3,525,15,0],[8,"entrepano",1252.7,20,1354.5,601.3,525,15,0],[8,"entrepano",1252.7,20,1654.5,601.3,525,15,0],[9,"puerta",1245.7,-15,85,310.7,15,1810,1],[9,"puerta",1559.3,-15,85,310.7,15,1810,1],[10,"puerta",1245.7,-15,1902,624.3,15,776,1],[15,"barra",17,262.5,890,599.3,20,20,0],[16,"fondo",15,545,80,603.3,3,1820,0],[17,"fondo",15,545,1900,603.3,3,765,0],[16,"fondo",633.3,545,80,603.3,3,1820,0],[17,"fondo",633.3,545,1900,603.3,3,765,0],[16,"fondo",1251.7,545,80,603.3,3,1820,0],[17,"fondo",1251.7,545,1900,603.3,3,765,0]]}},"b":{"n":"Armario niño · Opción B","c":{"n":["Lateral extremo · cuerpo inferior","Lateral extremo · maletero","División vertical · cuerpo inferior","División vertical · maletero","Tira de zócalo","Base","Tapa intermedia (piso del maletero)","Tapa superior","Entrepaño regulable","Hoja alta · módulo lateral","Hoja del maletero · módulo lateral","Hoja alta · módulo central","Hoja del maletero · módulo central","Frente de cajón inferior (más alto)","Frente de cajón","Hoja parcial (sobre los cajones)","Barra de colgar","Fondo · cuerpo inferior","Fondo · maletero"],"L":[[0,"lateral",0,0,0,15,545,1900,0],[1,"lateral",0,0,1900,15,545,780,0],[2,"division",618.3,0,0,15,545,1900,0],[3,"division",618.3,0,1900,15,545,780,0],[2,"division",1236.7,0,0,15,545,1900,0],[3,"division",1236.7,0,1900,15,545,780,0],[0,"lateral",1855,0,0,15,545,1900,0],[1,"lateral",1855,0,1900,15,545,780,0],[4,"base",15,0,0,603.3,15,80,0],[5,"base",15,0,80,603.3,545,15,0],[6,"tapa",15,0,1885,603.3,545,15,0],[7,"tapa",15,0,2665,603.3,545,15,0],[8,"entrepano",16,20,1705.6,601.3,525,15,0],[9,"puerta",0,-15,85,310.7,15,1810,1],[9,"puerta",313.7,-15,85,310.7,15,1810,1],[10,"puerta",0,-15,1902,624.3,15,776,1],[4,"base",633.3,0,0,603.3,15,80,0],[5,"base",633.3,0,80,603.3,545,15,0],[6,"tapa",633.3,0,1885,603.3,545,15,0],[7,"tapa",633.3,0,2665,603.3,545,15,0],[8,"entrepano",634.3,20,346.2,601.3,525,15,0],[8,"entrepano",634.3,20,597,601.3,525,15,0],[8,"entrepano",634.3,20,847.8,601.3,525,15,0],[8,"entrepano",634.3,20,1098.6,601.3,525,15,0],[8,"entrepano",634.3,20,1453.1,601.3,525,15,0],[8,"entrepano",634.3,20,1705.6,601.3,525,15,0],[11,"puerta",627.3,-15,85,306.2,15,1810,1],[11,"puerta",936.5,-15,85,306.2,15,1810,1],[12,"puerta",627.3,-15,1902,615.3,15,776,1],[4,"base",1251.7,0,0,603.3,15,80,0],[5,"base",1251.7,0,80,603.3,545,15,0],[6,"tapa",1251.7,0,1885,603.3,545,15,0],[7,"tapa",1251.7,0,2665,603.3,545,15,0],[8,"entrepano",1252.7,20,1352.8,601.3,525,15,0],[8,"entrepano",1252.7,20,1654.5,601.3,525,15,0],[13,"frente",1245.7,-15,85,624.3,15,208.5,0],[14,"frente",1245.7,-15,296.5,624.3,15,197,0],[14,"frente",1245.7,-15,496.5,624.3,15,197,0],[14,"frente",1245.7,-15,696.5,624.3,15,197,0],[14,"frente",1245.7,-15,896.5,624.3,15,197,0],[15,"puerta",1245.7,-15,1096.5,310.7,15,798.5,1],[15,"puerta",1559.3,-15,1096.5,310.7,15,798.5,1],[10,"puerta",1245.7,-15,1902,624.3,15,776,1],[16,"barra",17,262.5,790,599.3,20,20,0],[16,"barra",17,262.5,1490,599.3,20,20,0],[17,"fondo",15,545,80,603.3,3,1820,0],[18,"fondo",15,545,1900,603.3,3,765,0],[17,"fondo",633.3,545,80,603.3,3,1820,0],[18,"fondo",633.3,545,1900,603.3,3,765,0],[17,"fondo",1251.7,545,80,603.3,3,1820,0],[18,"fondo",1251.7,545,1900,603.3,3,765,0]]}}};
+var COL={lateral:'#d9bd8f',division:'#d9bd8f',tapa:'#d9bd8f',base:'#d9bd8f',entrepano:'#e6cfa6',fondo:'#e9e4da',puerta:'#efe9dc',frente:'#cfae7a',barra:'#5b5448'};
+var K30=Math.cos(Math.PI/6),S30=0.5;
+function P(x,y,z){return [(x+y)*K30,(x-y)*S30-z];}
+function sombra(hex,f){var n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ return 'rgb('+Math.round(r*f)+','+Math.round(g*f)+','+Math.round(b*f)+')';}
+/* orden de pintado: i va detrás de j si los separa un plano (viewer en +x, -y, +z) */
+function orden(B){
+ var n=B.length,E=0.01,ady=[],ent=[],i,j,k,cola=[],res=[],hecho={};
+ for(i=0;i<n;i++){ady.push([]);ent.push(0);}
+ for(i=0;i<n;i++)for(j=i+1;j<n;j++){
+  var a=B[i],b=B[j],d=0; /* d=1: a detrás de b; d=-1: b detrás de a */
+  if(a.x1<=b.x0+E)d=1;else if(b.x1<=a.x0+E)d=-1;
+  else if(a.y0>=b.y1-E)d=1;else if(b.y0>=a.y1-E)d=-1;
+  else if(a.z1<=b.z0+E)d=1;else if(b.z1<=a.z0+E)d=-1;
+  if(d===1){ady[i].push(j);ent[j]++;}else if(d===-1){ady[j].push(i);ent[i]++;}
+ }
+ var cen=function(q){return (q.x0+q.x1)/2-(q.y0+q.y1)/2+(q.z0+q.z1)/2;};
+ for(k=0;k<n;k++){
+  var m=-1;
+  for(i=0;i<n;i++)if(!hecho[i]&&ent[i]===0&&(m<0||cen(B[i])<cen(B[m])))m=i;
+  if(m<0){for(i=0;i<n;i++)if(!hecho[i]&&(m<0||ent[i]<ent[m]||(ent[i]===ent[m]&&cen(B[i])<cen(B[m]))))m=i;res.ciclo=(res.ciclo||0)+1;}
+  hecho[m]=1;res.push(B[m]);ady[m].forEach(function(t){ent[t]--;});
+ }
+ return res;
+}
+function iso(opt,abiertas){
+ var L=DATA[opt].c.L,N=DATA[opt].c.n,B=[],i;
+ for(i=0;i<L.length;i++){var q=L[i];if(abiertas&&q[8])continue;
+  B.push({rol:q[1],x0:q[2],y0:q[3],z0:q[4],x1:q[2]+q[5],y1:q[3]+q[6],z1:q[4]+q[7]});}
+ var O=orden(B),mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9,s='';
+ O.forEach(function(b){
+  var c=COL[b.rol]||'#ccc',x0=b.x0,x1=b.x1,y0=b.y0,y1=b.y1,z0=b.z0,z1=b.z1;
+  var fr=[P(x0,y0,z0),P(x1,y0,z0),P(x1,y0,z1),P(x0,y0,z1)],
+      lt=[P(x1,y0,z0),P(x1,y1,z0),P(x1,y1,z1),P(x1,y0,z1)],
+      tp=[P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)];
+  [[tp,1.06],[fr,0.94],[lt,0.8]].forEach(function(f){
+   var pts=f[0].map(function(p){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');
+   s+='<polygon points="'+pts+'" fill="'+sombra(c,Math.min(f[1],1.06)).replace('rgb(','rgb(')+'" stroke="#5b4a30" stroke-width="1.2" stroke-linejoin="round"/>';
+  });
+ });
+ var m=40;
+ return {svg:'<svg viewBox="'+(mnx-m).toFixed(0)+' '+(mny-m).toFixed(0)+' '+(mxx-mnx+2*m).toFixed(0)+' '+(mxy-mny+2*m).toFixed(0)+'" role="img" aria-label="Vista isométrica">'+s+'</svg>',ciclos:O.ciclo||0,n:O.length};
+}
+var h='';
+['a','b'].forEach(function(o){
+ var ab=iso(o,true),ce=iso(o,false);
+ h+='<h2>'+DATA[o].n+'</h2><div class="fila"><div class="caja"><h3>Puertas abiertas</h3>'+ab.svg+'</div><div class="caja"><h3>Puertas cerradas</h3>'+ce.svg+'</div></div>'
+  +'<p class="mu">Piezas dibujadas: '+ab.n+' (abiertas) · '+ce.n+' (cerradas). Pares sin orden claro: '+ab.ciclos+' · '+ce.ciclos+'.</p>';
+});
+document.getElementById('out').innerHTML=h;
+</script>
+</body>
+</html>

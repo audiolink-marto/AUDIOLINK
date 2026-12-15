@@ -1,5 +1,6 @@
-/* DESPIECE RH · despiece-vistas.js · v1.25
+/* DESPIECE RH · despiece-vistas.js · v1.26
    CHANGELOG
+   v1.26 · NOMBRE Y ROLES PARA EL ARMARIO DEL CATÁLOGO (aprobado: «dale»). Campo OPCIONAL `nombre` por caja: si viene, es el nombre que se muestra (chips, información); sin él, todo igual que antes. Roles nuevos solo de color: puerta, frente, barra. Nada más cambia.
    v1.25 · EJES TIPO AUTOCAD EN VEZ DEL CUBO (aprobado por Marto: «deja solo los ejes en el lado inf. izq. como en autocad» y «ok» al resumen). También corrige que en el 3D ampliado (⤢) del boceto el cubo salía gigante: la regla `#b3.full .vv-is svg` del boceto le ganaba en tamaño; ahora las reglas de tamaño y posición llevan !important (no se toca el boceto).
      - Se quita el cubo con sus caras y nombres. Quedan solo tres ejes desde un mismo origen (SVG .vv-ejes, 72 px // ESTIMADO, esquina inferior izquierda, sin clics) que giran con la misma cámara del 3D (rot(CAM.is)).
      - Nombres como el panel del boceto: X = ancho (rojo), Y = fondo, hacia atrás de la mesa (verde), Z = altura, hacia arriba (azul). Colores clásicos de AutoCAD // ESTIMADO. Cada eje lleva punta de flecha y su letra; si apunta casi hacia la cámara (largo proyectado < 0,14 // ESTIMADO) se dibuja como un círculo con su letra.
@@ -193,7 +194,7 @@
    Todo en milímetros. Valores marcados // ESTIMADO sin medir. */
 (function (root) {
   'use strict';
-  const VERSION = '1.25', NS = 'http://www.w3.org/2000/svg';
+  const VERSION = '1.26', NS = 'http://www.w3.org/2000/svg';
   const ZMIN = .6, ZMAX = 4;
   /* preferencias de vista: sobreviven entre montajes */
   let ZOOM = 1, ASP = 'sol', PAN = [0, 0], COL = false, DES = false, COLP = false, PER = 100, VISTA = 'is', RAILP = 50; /* zoom 0,6×-4× // ESTIMADO · aspecto sol/alm · pan en radios de la esfera · perspectiva 0-100 % (v1.11: 100 por defecto, antes 66) */
@@ -212,7 +213,7 @@
   const unico = L => L.filter((b, i, a) => b.g == null || a.findIndex(q => q.g === b.g) === i); /* v1.22 · una entrada por grupo */
   const nomG = (b, c) => b && b.g != null ? nom(c.find(q => q.id === b.g) || b) : nom(b); /* nombre del grupo = el de la caja cuyo id es `g` */
   const envol = (b, c) => { if (!b || b.g == null) return b; const L = c.filter(q => q.g === b.g), mn = k => Math.min(...L.map(q => q[k])), mx = (k, d) => Math.max(...L.map(q => q[k] + q[d])); return Object.assign({}, b, { x: mn('x'), y: mn('y'), z: mn('z'), w: mx('x', 'w') - mn('x'), h: mx('y', 'h') - mn('y'), d: mx('z', 'd') - mn('z') }); }; /* caja envolvente del grupo */
-  const nom = b => { if (NOM[b.id]) return NOM[b.id]; const r = ROLNOM[b.rol] || b.rol, m = /(\d+)(?:@(\d+))?$/.exec(b.id); return r + (m ? ' ' + (/c\d+(?:@\d+)?$/.test(b.id) ? 'c' : '') + m[1] + (m[2] ? ' (col ' + m[2] + ')' : '') : ' (' + b.id + ')'); };
+  const nom = b => { if (b.nombre) return String(b.nombre); if (NOM[b.id]) return NOM[b.id]; const r = ROLNOM[b.rol] || b.rol, m = /(\d+)(?:@(\d+))?$/.exec(b.id); return r + (m ? ' ' + (/c\d+(?:@\d+)?$/.test(b.id) ? 'c' : '') + m[1] + (m[2] ? ' (col ' + m[2] + ')' : '') : ' (' + b.id + ')'); };
   /* v1.9 · orden de la lista: caja (en el orden de NOM) y después los cortes por número y columna */
   const ordenLista = c => { const k = b => { const i = Object.keys(NOM).indexOf(b.id); if (i >= 0) return [0, i, 0]; const m = /(\d+)(?:@(\d+))?$/.exec(b.id); return m ? [1, +m[1], +(m[2] || 0)] : [2, 0, 0]; };
     return c.slice().sort((a, b) => { const x = k(a), y = k(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }); };
@@ -552,6 +553,7 @@
     '@media(pointer:fine){.vv-ic{width:30px;min-width:30px;height:30px;min-height:30px;border-radius:6px}.vv-ic svg{width:18px;height:18px}.vv-sep{height:20px}.vv-tool{gap:4px}.vv-aj{top:40px}.vv-aj .chk{min-height:28px}.vv-chips .b{min-height:26px;padding:0 8px;font-size:.78rem}}' + /* v1.18 · compacto con ratón: 30 / 18 / 20 / 28 / 26 px // ESTIMADO */
     '.vv svg polygon{fill:var(--neutro);stroke:var(--txt);stroke-opacity:.5;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}' +
     '.vv .r-lateral,.vv .r-entrepano,.vv .r-division,.vv .r-tapa{fill:var(--wood2)}.vv .r-base{fill:var(--wood)}.vv .r-fondo{fill:color-mix(in srgb,var(--wood) 55%,var(--bg))}' +
+    '.vv .r-puerta{fill:var(--wood);fill-opacity:.55}.vv .r-frente{fill:var(--wood)}.vv .r-barra{fill:var(--muted)}' +
     '.vv svg polygon.dim{fill:var(--surf-light);fill-opacity:1;stroke-opacity:.25}' +
     '.vv svg polygon.luz{fill:#fff;fill-opacity:.16;stroke:none;pointer-events:none}.vv svg polygon.sombra{fill:#000;fill-opacity:.28;stroke:none;pointer-events:none}' +
     '.vv svg polygon.cortada{stroke:var(--txt);stroke-opacity:.95;stroke-width:1.8px}.vv-arbol:empty{display:none}' + /* v1.10 */
